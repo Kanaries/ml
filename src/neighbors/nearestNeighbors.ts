@@ -1,6 +1,7 @@
 import { BaseEstimator } from '../base';
 import { Params, registerEstimator } from '../base/estimator';
 import { Distance } from '../metrics';
+import { defineHiddenField } from '../tree/utils';
 import { BallTree } from './ballTree';
 import { KDTree } from './kdTree';
 
@@ -25,6 +26,7 @@ export class NearestNeighbors extends BaseEstimator {
     private p: number;
     private trainingState: number[][] = [];
     private nFeaturesState = 0;
+    private searchTree: KDTree | BallTree | null;
 
     constructor(props: NearestNeighborsProps = {}) {
         super();
@@ -37,6 +39,8 @@ export class NearestNeighbors extends BaseEstimator {
         Distance.useDistance(metric);
         this.nNeighbors = nNeighbors; this.radius = radius; this.algorithm = algorithm;
         this.leafSize = leafSize; this.metric = metric; this.p = p;
+        // The fitted rows are serialized. Rebuild the derived index on the first query after loading.
+        defineHiddenField(this, 'searchTree', null);
     }
 
     public getParams(): Params {
@@ -49,6 +53,7 @@ export class NearestNeighbors extends BaseEstimator {
         }
         this.trainingState = X.map(row => row.slice());
         this.nFeaturesState = X[0].length;
+        this.searchTree = null;
     }
 
     private validateQueries(X: number[][]): void {
@@ -61,12 +66,19 @@ export class NearestNeighbors extends BaseEstimator {
         return this.nFeaturesState > 15 ? 'brute' : 'kdTree';
     }
 
-    private query(X: number[][], k: number): { distances: number[][]; indices: number[][] } {
+    private getSearchTree(): KDTree | BallTree | null {
+        if (this.searchTree) return this.searchTree;
         const algorithm = this.resolvedAlgorithm();
-        if (algorithm === 'kdTree' || algorithm === 'ballTree') {
-            const result = algorithm === 'kdTree'
-                ? new KDTree(this.trainingState, this.leafSize, this.metric, this.p).query(X, k)
-                : new BallTree(this.trainingState, this.leafSize, this.metric, this.p).query(X, k);
+        if (algorithm === 'brute') return null;
+        const Tree = algorithm === 'kdTree' ? KDTree : BallTree;
+        this.searchTree = new Tree(this.trainingState, this.leafSize, this.metric, this.p);
+        return this.searchTree;
+    }
+
+    private query(X: number[][], k: number): { distances: number[][]; indices: number[][] } {
+        const tree = this.getSearchTree();
+        if (tree) {
+            const result = tree.query(X, k);
             for (let i = 0; i < result.indices.length; i++) {
                 const pairs = result.indices[i].map((index, j) => ({ index, distance: result.distances[i][j] }))
                     .sort((a, b) => a.distance - b.distance || a.index - b.index);
@@ -102,13 +114,10 @@ export class NearestNeighbors extends BaseEstimator {
         const ownQuery = X === undefined;
         const queries = ownQuery ? this.trainingState : X;
         this.validateQueries(queries);
-        const algorithm = this.resolvedAlgorithm();
+        const tree = this.getSearchTree();
         let result: { distances: number[][]; indices: number[][] };
         const distance = Distance.useDistance(this.metric);
-        if (algorithm === 'kdTree' || algorithm === 'ballTree') {
-            const tree = algorithm === 'kdTree'
-                ? new KDTree(this.trainingState, this.leafSize, this.metric, this.p)
-                : new BallTree(this.trainingState, this.leafSize, this.metric, this.p);
+        if (tree) {
             const indices = tree.queryRadius(queries, radius, false) as number[][];
             result = { indices, distances: indices.map((row, i) => row.map(index => distance(queries[i], this.trainingState[index], this.p))) };
         } else {

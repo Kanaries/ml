@@ -35,3 +35,10 @@ test('dbscan two circles', () => {
     for (let i = 0; i < 20; i++) expected.push(1);
     expect(labels).toEqual(expected);
 });
+
+test('an initially noisy border point belongs to the first cluster to reach it', () => {
+    // The origin has only three neighbors. Both clusters reach it during expansion.
+    const X = [0, -1.8, -1.7, -1.6, -1, 1.8, 1.7, 1.6, 1, 5].map(x => [x]);
+    const dbscan = new DBScan({ eps: 1, minSamples: 4 });
+    expect(dbscan.fitPredict(X)).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 1, -1]);
+});

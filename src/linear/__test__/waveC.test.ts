@@ -12,6 +12,35 @@ test('BayesianRidge posterior mean, precisions, and predictive uncertainty match
     const rows = fixture.rows.map((i: number) => fixture.X[i]); model.predict(rows).forEach((value, i) => expect(value).toBeCloseTo(expected.prediction[i], 8)); model.predictStd(rows).forEach((value, i) => expect(value).toBeCloseTo(expected.std[i], 7));
 });
 
+test('BayesianRidge retains posterior uncertainty in unobserved directions of a wide design', () => {
+    const model = new BayesianRidge({ fitIntercept: false, maxIter: 1 });
+    const direction = [1, 2, 0, 0];
+    model.fit([direction, direction.map(value => -2 * value)], [2, -3]);
+
+    // XᵀX = 5 vvᵀ and Xᵀy = 8v. The data only update the prior along v.
+    const { alpha, lambda, coef, sigma } = model;
+    const precisionAlongDirection = lambda + 25 * alpha;
+    for (let i = 0; i < direction.length; i++) {
+        expect(coef[i]).toBeCloseTo(8 * alpha * direction[i] / precisionAlongDirection, 10);
+        for (let j = 0; j < direction.length; j++) {
+            const projection = 5 * alpha * direction[i] * direction[j] / precisionAlongDirection;
+            expect(sigma[i][j]).toBeCloseTo(((i === j ? 1 : 0) - projection) / lambda, 10);
+        }
+    }
+    expect(model.predictStd([[2, -1, 1, 0]])[0]).toBeCloseTo(Math.sqrt(6 / lambda + 1 / alpha), 10);
+});
+
+test('BayesianRidge fits an interpolating wide design with zero hyperpriors', () => {
+    const X = [[0, 1, 3], [2, 2, 1]];
+    const y = [2, 0];
+    const model = new BayesianRidge({ alpha1: 0, alpha2: 0, lambda1: 0, lambda2: 0 });
+
+    model.fit(X, y);
+
+    model.predict(X).forEach((value, i) => expect(value).toBeCloseTo(y[i], 6));
+    expect(model.predictStd(X).every(Number.isFinite)).toBe(true);
+});
+
 test('ARDRegression prunes the same irrelevant feature as sklearn', () => {
     const fixture = waveC.linear_models, expected = fixture.ard, model = new ARDRegression({ maxIter: 500, tol: 1e-8 }); model.fit(fixture.X, fixture.y);
     model.coef.forEach((value, i) => expect(value).toBeCloseTo(expected.coef[i], 6)); expect(model.intercept).toBeCloseTo(expected.intercept, 6); expect(model.coef[3]).toBe(0);

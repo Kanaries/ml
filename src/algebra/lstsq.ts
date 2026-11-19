@@ -11,13 +11,13 @@ export function lstsq(A: number[][], b: number[]): number[] | false {
     return qr === false ? false : solveUpperTriangular(qr.R, qr.qtb);
 }
 
-/** Upper factor and projected target for callers that also need fit uncertainty. */
-export function leastSquaresQR(A: number[][], b: number[]): { R: number[][]; qtb: number[] } | false {
+/**
+ * Rotate a tall system (n >= p) to an equivalent p x p one: R'R = A'A and
+ * R'qtb = A'b. There is no rank check, so A may have dependent columns.
+ */
+export function reduceQR(A: number[][], b: number[]): { R: number[][]; qtb: number[] } {
     const n = A.length;
-    if (n === 0) return false;
     const p = A[0].length;
-    if (p === 0 || n < p) return false;
-
     const R = A.map(row => row.slice());
     const qtb = b.slice();
 
@@ -52,6 +52,18 @@ export function leastSquaresQR(A: number[][], b: number[]): { R: number[][]; qtb
         for (let i = j + 1; i < n; i++) R[i][j] = 0;
     }
 
+    return { R: R.slice(0, p), qtb: qtb.slice(0, p) };
+}
+
+/** Upper factor and projected target for callers that also need fit uncertainty. */
+export function leastSquaresQR(A: number[][], b: number[]): { R: number[][]; qtb: number[] } | false {
+    const n = A.length;
+    if (n === 0) return false;
+    const p = A[0].length;
+    if (p === 0 || n < p) return false;
+
+    const { R, qtb } = reduceQR(A, b);
+
     // rank check against the largest diagonal magnitude
     let maxDiag = 0;
     for (let j = 0; j < p; j++) maxDiag = Math.max(maxDiag, Math.abs(R[j][j]));
@@ -61,7 +73,7 @@ export function leastSquaresQR(A: number[][], b: number[]): { R: number[][]; qtb
         if (Math.abs(R[j][j]) <= tol) return false;
     }
 
-    return { R: R.slice(0, p), qtb: qtb.slice(0, p) };
+    return { R, qtb };
 }
 
 export function solveUpperTriangular(R: number[][], b: number[]): number[] {

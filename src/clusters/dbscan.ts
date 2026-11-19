@@ -2,6 +2,8 @@ import { ClusterBase } from '../base/cluster';
 import { registerEstimator, Params } from '../base/estimator';
 import { Distance } from '../metrics';
 
+const UNVISITED = -2;
+
 export interface DBScanProps {
     /** neighborhood radius */
     eps?: number;
@@ -44,41 +46,35 @@ export class DBScan extends ClusterBase {
     }
 
     public fitPredict(samplesX: number[][]): number[] {
-        const labels: Array<number | undefined> = new Array(samplesX.length);
-        const visited: boolean[] = new Array(samplesX.length).fill(false);
+        const labels = new Array<number>(samplesX.length).fill(UNVISITED);
         let clusterId = 0;
         for (let i = 0; i < samplesX.length; i++) {
-            if (visited[i]) continue;
-            visited[i] = true;
+            if (labels[i] !== UNVISITED) continue;
             const neighbors = this.regionQuery(samplesX, i);
             if (neighbors.length < this.minSamples) {
                 labels[i] = -1;
-            } else {
-                this.expandCluster(samplesX, i, neighbors, clusterId, labels, visited);
-                clusterId++;
+                continue;
             }
-        }
-        return labels as number[];
-    }
-
-    private expandCluster(samplesX: number[][], pointIndex: number, neighbors: number[], clusterId: number, labels: Array<number | undefined>, visited: boolean[]) {
-        labels[pointIndex] = clusterId;
-        for (let i = 0; i < neighbors.length; i++) {
-            const nIndex = neighbors[i];
-            if (!visited[nIndex]) {
-                visited[nIndex] = true;
-                const nNeighbors = this.regionQuery(samplesX, nIndex);
-                if (nNeighbors.length >= this.minSamples) {
-                    for (const nb of nNeighbors) {
-                        if (neighbors.indexOf(nb) === -1) {
-                            neighbors.push(nb);
-                        }
-                    }
+            labels[i] = clusterId;
+            const queue: number[] = [];
+            this.enqueueNeighbors(neighbors, queue, labels, clusterId);
+            for (let head = 0; head < queue.length; head++) {
+                const next = this.regionQuery(samplesX, queue[head]);
+                if (next.length >= this.minSamples) {
+                    this.enqueueNeighbors(next, queue, labels, clusterId);
                 }
             }
-            if (labels[nIndex] === undefined || labels[nIndex] === -1) {
-                labels[nIndex] = clusterId;
-            }
+            clusterId++;
+        }
+        return labels;
+    }
+
+    private enqueueNeighbors(neighbors: number[], queue: number[], labels: number[], clusterId: number): void {
+        for (const index of neighbors) {
+            if (labels[index] >= 0) continue;
+            // A noise point has already been queried. It can join as a border point.
+            if (labels[index] === UNVISITED) queue.push(index);
+            labels[index] = clusterId;
         }
     }
 
