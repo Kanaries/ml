@@ -8,7 +8,8 @@ const canonicalBaseUrl = (process.env.SEO_CANONICAL_URL ?? 'https://ml.kanaries.
 const hubPages = ['/tools', '/playground'];
 
 const landingPages = [
-  { path: '/tools/outlier-calculator', title: 'Outlier Calculator — Free CSV Tool' },
+  { path: '/tools/outlier-calculator', title: 'Outlier Calculator — IQR, Z-Score, Grubbs & Isolation Forest' },
+  { path: '/tools/quadratic-regression-calculator', title: 'Quadratic Regression Calculator — Equation, Vertex & R², Free' },
   { path: '/tools/polynomial-regression-calculator', title: 'Polynomial Regression Calculator — Free CSV Tool' },
   { path: '/tools/customer-segmentation', title: 'Customer Segmentation Tool — Free CSV Tool' },
 
@@ -51,6 +52,8 @@ const contentPages = [
   '/docs/apis/ensemble/iforest',
   '/docs/apis/decomposition/nmf',
   '/docs/apis/gaussian_process/classifier',
+  '/docs/apis/neural_network/mlpClassifier',
+  '/docs/apis/neural_network/mlpRegressor',
   '/docs/guides/javascript-ml-libraries-comparison',
   '/docs/guides/edge-and-web-workers-ml',
   '/docs/guides/migrating-sklearn-pipeline-to-typescript',
@@ -63,7 +66,14 @@ const contentPages = [
   '/docs/guides/isolation-forest',
   '/docs/sklearn-equivalents',
 ];
-const discoveryFiles = ['/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt'];
+const discoveryFiles = [
+  '/robots.txt',
+  '/sitemap.xml',
+  '/llms.txt',
+  '/llms-full.txt',
+  '/llms/clusters.txt',
+  '/api/agent/catalog.json',
+];
 const expectedRoutes = [...hubPages, ...landingPages.map((page) => page.path), ...contentPages];
 
 async function requestWithMeta(path, options = {}) {
@@ -212,16 +222,20 @@ async function main() {
   await Promise.all(landingPages.map(verifyLandingPage));
   await Promise.all(contentPages.map(verifyContentPage));
 
-  const [robotsRes, sitemapRes, llmsRes, llmsFullRes] = await Promise.all(
+  const [robotsRes, sitemapRes, llmsRes, llmsFullRes, clustersSliceRes, catalogRes] = await Promise.all(
     discoveryFiles.map((path) => requestWithMeta(path)),
   );
-  for (const [idx, res] of [robotsRes, sitemapRes, llmsRes, llmsFullRes].entries()) {
+  for (const [idx, res] of [robotsRes, sitemapRes, llmsRes, llmsFullRes, clustersSliceRes, catalogRes].entries()) {
     assert.equal(res.status, 200, `${discoveryFiles[idx]} returned HTTP ${res.status}`);
   }
   const robots = robotsRes.body;
   const sitemap = sitemapRes.body;
   const llms = llmsRes.body;
   const llmsFull = llmsFullRes.body;
+  const catalogJson = JSON.parse(catalogRes.body);
+  assert.equal(catalogJson.package?.name, '@kanaries/ml', '/api/agent/catalog.json payload is malformed');
+  assert.match(clustersSliceRes.headers.get('x-robots-tag') ?? '', /noindex/i, '/llms/clusters.txt must send X-Robots-Tag: noindex');
+  assert.match(catalogRes.headers.get('x-robots-tag') ?? '', /noindex/i, '/api/agent/catalog.json must send X-Robots-Tag: noindex');
 
   assert.match(robots, new RegExp(`Sitemap: ${canonicalBaseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml`));
   for (const path of expectedRoutes) {

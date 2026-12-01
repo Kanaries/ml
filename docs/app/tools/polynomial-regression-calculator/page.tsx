@@ -46,6 +46,12 @@ const faq: ToolFaq[] = [
 ];
 const related = [
     {
+        href: '/tools/quadratic-regression-calculator',
+        title: 'Quadratic Regression Calculator (y = ax² + bx + c)',
+        description:
+            'Fit a dedicated degree-2 parabola with exact standard coefficients a, b, c, vertex (h, k), and holdout RMSE.',
+    },
+    {
         href: '/docs/guides/choose-polynomial-degree',
         title: 'How to Choose a Polynomial Degree Without Overfitting',
         description:

@@ -1,0 +1,364 @@
+# @kanaries/ml — semi_supervised module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/semi_supervised -->
+
+---
+title: "Semi-Supervised Learning in JavaScript with @kanaries/ml"
+description: "Explore Label Propagation, Label Spreading, and self-training in JavaScript and TypeScript with @kanaries/ml for partially labeled datasets."
+canonical_url: "https://ml.kanaries.net/docs/apis/semi_supervised"
+markdown_url: "https://ml.kanaries.net/docs/apis/semi_supervised/index.html.md"
+---
+# Semi-Supervised Learning in JavaScript
+
+## Module overview
+
+The Semi-Supervised module helps when only part of a dataset is labeled and you want to use structure in the unlabeled portion to improve coverage or model quality. These algorithms are especially relevant for annotation workflows, internal review tools, and product datasets where labels are expensive to obtain.
+
+This module is a strong fit when:
+
+- you have a small labeled subset and a much larger unlabeled pool
+- similarity structure between samples is meaningful
+- you want to bootstrap labels before training a final supervised model
+
+## JavaScript implementation
+
+`@kanaries/ml` provides semi-supervised learning algorithms in JavaScript and TypeScript so teams can connect labeling interfaces, graph construction, and propagation-based learning inside the same browser or Node.js stack. This is particularly useful in product environments where annotation and model-assisted labeling need to interact closely.
+
+If someone searches for "semi-supervised learning in JavaScript" or "Label Propagation in TypeScript", this module is the right entry point.
+
+## Quick navigation
+
+- [Label Propagation](/docs/apis/semi_supervised/labelPropagation.md): direct graph-based label spreading through neighborhoods
+- [Label Spreading](/docs/apis/semi_supervised/labelSpreading.md): smoother, regularized label diffusion
+- [Self-Training Classifier](/docs/apis/semi_supervised/selfTrainingClassifier.md): confidence-based pseudo-labeling around a probabilistic classifier
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use [Label Propagation](/docs/apis/semi_supervised/labelPropagation.md) when neighborhood structure is reliable and direct propagation is acceptable.
+2. Use [Label Spreading](/docs/apis/semi_supervised/labelSpreading.md) when you want a smoother and more regularized alternative.
+3. Use [Self-Training Classifier](/docs/apis/semi_supervised/selfTrainingClassifier.md) when a supervised probability model is more appropriate than a similarity graph.
+4. Validate propagated labels on a trusted subset before using them to train downstream models.
+
+### JavaScript deployment notes
+
+- Treat these algorithms as tools for label bootstrapping and data improvement, not just final prediction endpoints.
+- Keep graph construction and labeling workflows close together so human review can stay in the loop.
+- Compare semi-supervised output against a supervised-only baseline to confirm the unlabeled data is actually helping.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/semi_supervised/labelPropagation -->
+
+---
+title: "Label Propagation in JavaScript with @kanaries/ml"
+description: "Propagate labels across partially labeled datasets in JavaScript and TypeScript with LabelPropagation in @kanaries/ml for browser and Node.js workflows."
+canonical_url: "https://ml.kanaries.net/docs/apis/semi_supervised/labelPropagation"
+markdown_url: "https://ml.kanaries.net/docs/apis/semi_supervised/labelPropagation.md"
+---
+# Label Propagation in JavaScript
+
+## Algorithm overview
+
+LabelPropagation spreads labels through similarity graphs to leverage unlabeled data in transductive settings.
+
+This algorithm is especially useful when:
+
+- Only a small subset of samples is labeled.
+- Similarity graph structure reflects class continuity.
+- You need to bootstrap labels before training a final supervised model.
+
+## JavaScript implementation
+
+@kanaries/ml exposes Label Propagation in JavaScript for semi-supervised workflows where only a small portion of the dataset is labeled. This is useful for browser-based data tools, internal review apps, or Node.js services that want to spread labels through a similarity graph before downstream supervised training.
+
+Keeping the algorithm in JS makes it easier to combine labeling interfaces, graph construction, and model-assisted annotation inside one product experience.
+
+## Quick start
+
+### LabelPropagation: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.semi_supervised import LabelPropagation
+
+X = [[0, 0], [0.1, 0.2], [1, 1], [1.1, 0.9]]
+y = [0, -1, 1, -1]
+
+model = LabelPropagation()
+model.fit(X, y)
+pred = model.predict(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { SemiSupervised } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [1, 1], [1.1, 0.9]];
+const y = [0, -1, 1, -1];
+
+const model = new SemiSupervised.LabelPropagation();
+model.fit(X, y);
+const pred = model.predict(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { SemiSupervised } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [1, 1], [1.1, 0.9]];
+const y = [0, -1, 1, -1];
+
+const model = new SemiSupervised.LabelPropagation();
+model.fit(X, y);
+const pred = model.predict(X);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface LabelPropagationOptions {
+    kernel?: 'rbf' | 'knn' | ((X: number[][], Y: number[][]) => number[][]);
+    gamma?: number;
+    nNeighbors?: number;
+    maxIter?: number;
+    tol?: number;
+}
+constructor(options: LabelPropagationOptions = {})
+```
+
+Label propagation assigns labels to unlabeled data by propagating
+information from labeled points across a graph defined by a kernel.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+
+### Implementation workflow
+
+1. Build feature representations and seed reliable initial labels.
+2. Fit LabelPropagation and inspect propagated label confidence.
+3. Validate on known labels and tune graph-related hyperparameters.
+
+### JavaScript deployment notes
+
+- Use Label Propagation when the similarity graph is meaningful and labels can reasonably spread through neighborhoods.
+- Validate propagated labels on a trusted subset before using them downstream.
+- It works best as a label-bootstrapping step, not as a replacement for careful annotation strategy.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/semi_supervised/labelSpreading -->
+
+---
+title: "Label Spreading in JavaScript with @kanaries/ml"
+description: "Run regularized semi-supervised learning in JavaScript and TypeScript with LabelSpreading in @kanaries/ml. Includes quick start, options, and API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/semi_supervised/labelSpreading"
+markdown_url: "https://ml.kanaries.net/docs/apis/semi_supervised/labelSpreading.md"
+---
+# Label Spreading in JavaScript
+
+## Algorithm overview
+
+LabelSpreading performs smoother semi-supervised label diffusion with regularization to reduce over-confident propagation.
+
+This algorithm is especially useful when:
+
+- You want semi-supervised learning with stronger stability than pure propagation.
+- Graph neighborhoods are useful but somewhat noisy.
+- You need better robustness for low-label datasets.
+
+## JavaScript implementation
+
+@kanaries/ml provides Label Spreading in JavaScript for semi-supervised problems where you want a smoother, regularized alternative to raw label propagation. That is useful for annotation tools and partially labeled datasets where graph-based learning should be robust to noisy neighborhoods.
+
+Because the implementation runs in JS, teams can connect interactive labeling workflows, similarity features, and propagation-based learning without a separate Python service layer.
+
+## Quick start
+
+### LabelSpreading: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.semi_supervised import LabelSpreading
+
+X = [[0, 0], [0.1, 0.2], [1, 1], [1.1, 0.9]]
+y = [0, -1, 1, -1]
+
+model = LabelSpreading(alpha=0.2)
+model.fit(X, y)
+pred = model.predict(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { SemiSupervised } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [1, 1], [1.1, 0.9]];
+const y = [0, -1, 1, -1];
+
+const model = new SemiSupervised.LabelSpreading({ alpha: 0.2 });
+model.fit(X, y);
+const pred = model.predict(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { SemiSupervised } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [1, 1], [1.1, 0.9]];
+const y = [0, -1, 1, -1];
+
+const model = new SemiSupervised.LabelSpreading({ alpha: 0.2 });
+model.fit(X, y);
+const pred = model.predict(X);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface LabelSpreadingOptions {
+    kernel?: 'rbf' | 'knn' | ((X: number[][], Y: number[][]) => number[][]);
+    gamma?: number;
+    nNeighbors?: number;
+    alpha?: number;
+    maxIter?: number;
+    tol?: number;
+}
+constructor(options: LabelSpreadingOptions = {})
+```
+
+Label spreading assigns labels to unlabeled data using a normalized graph
+and soft clamping controlled by `alpha`.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+
+### Implementation workflow
+
+1. Create labeled/unlabeled split and construct feature graph inputs.
+2. Fit LabelSpreading and monitor convergence behavior.
+3. Tune kernel and regularization parameters with validation labels.
+
+### JavaScript deployment notes
+
+- Prefer Label Spreading when graph noise or over-confident propagation is a concern.
+- Tune kernel and regularization settings against a validation subset of known labels.
+- Use it to improve label coverage before training a final supervised model rather than as the only production model.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/semi_supervised/selfTrainingClassifier -->
+
+---
+title: "Self-Training Classifier in JavaScript"
+description: "Run semi-supervised pseudo-labeling in JavaScript and TypeScript with SemiSupervised.SelfTrainingClassifier from @kanaries/ml for browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/semi_supervised/selfTrainingClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/semi_supervised/selfTrainingClassifier.md"
+---
+# Self-Training Classifier in JavaScript
+
+## Algorithm overview
+
+In many real-world applications—support ticket tagging, anomaly triage, document classification—labeling thousands of rows is expensive while unlabeled data is abundant. **Self-Training** turns any supervised classifier that emits class probabilities (`predictProba`) into a **semi-supervised learner**:
+
+1. Fit the base classifier on the initially labeled rows (every row whose target `y[i] !== -1`).
+2. Score all remaining unlabeled rows (`y[i] === -1`) with `predictProba()`.
+3. Promote the most confident unlabeled predictions into pseudo-labels (either all rows exceeding `threshold` or the top `kBest` rows) and refit.
+4. Repeat until no unlabeled rows qualify, all rows are labeled, or `maxIter` rounds finish.
+
+Self-training works best when your base classifier's probabilities are reasonably calibrated—consider wrapping uncalibrated models with [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md) or choosing probabilistic learners like [`Bayes.GaussianNB`](/docs/apis/bayes/gaussianNB.md) or [`Linear.LogisticRegression`](/docs/apis/linear/logisticRegression.md).
+
+## JavaScript implementation
+
+`SemiSupervised.SelfTrainingClassifier` wraps any registered `@kanaries/ml` classifier exposing `predictProba()` in pure TypeScript for browser and Node.js workflows. Unlabeled targets follow scikit-learn's `-1` sentinel convention, and the fitted meta-estimator serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes, SemiSupervised } from '@kanaries/ml';
+
+const model = new SemiSupervised.SelfTrainingClassifier({
+  estimator: new Bayes.GaussianNB(),
+  threshold: 0.8,
+  maxIter: 10,
+});
+model.fit([[-3], [-2], [-1], [1], [2], [3]], [0, 0, -1, -1, 1, 1]);
+console.log({
+  transduction: model.transduction,
+  termination: model.terminationCondition,
+});
+```
+
+### SelfTrainingClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.naive_bayes import GaussianNB
+from sklearn.semi_supervised import SelfTrainingClassifier
+
+clf = SelfTrainingClassifier(
+  estimator=GaussianNB(),
+  threshold=0.8,
+  criterion="threshold",
+  max_iter=10,
+)
+clf.fit(X, y_with_minus_one)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes, SemiSupervised } from '@kanaries/ml';
+
+const clf = new SemiSupervised.SelfTrainingClassifier({
+estimator: new Bayes.GaussianNB(),
+threshold: 0.8,
+criterion: 'threshold',
+maxIter: 10,
+});
+clf.fit(X, yWithMinusOne);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new SemiSupervised.SelfTrainingClassifier(props)`
+
+| Parameter   | Type                     | Default       | Description                                                                        |
+| ----------- | ------------------------ | ------------- | ---------------------------------------------------------------------------------- |
+| `estimator` | `ClassifierBase`         | *required*    | Any registered classifier implementing `fit()`, `predict()`, and `predictProba()`. |
+| `criterion` | `'threshold' \| 'kBest'` | `'threshold'` | Selection policy for promoting unlabeled rows to pseudo-labels.                    |
+| `threshold` | `number`                 | `0.75`        | Minimum maximum-class probability required when `criterion: 'threshold'`.          |
+| `kBest`     | `number`                 | `10`          | Maximum rows promoted per iteration when `criterion: 'kBest'`.                     |
+| `maxIter`   | `number`                 | `10`          | Maximum self-training rounds.                                                      |
+
+### Methods & fitted properties
+
+- `fit(X, y)` / `predict(X)` / `predictProba(X)` — trains semi-supervised model (`-1` marks unlabeled rows) and predicts labels or probabilities.
+- Properties: `transduction` (final labels including pseudo-labels; remaining unlabeled stay `-1`), `labeledIteration` (`0` for original seed labels, `1..nIter` for pseudo-labeled rows, `-1` if unlabeled), `nIter`, and `terminationCondition`.
+- **Related pages**: [LabelPropagation](/docs/apis/semi_supervised/labelPropagation.md), [LabelSpreading](/docs/apis/semi_supervised/labelSpreading.md), [Probability Calibration](/docs/apis/calibration/index.html.md).

@@ -1,0 +1,235 @@
+# @kanaries/ml — multioutput module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/multioutput -->
+
+---
+title: "Multi-Output Machine Learning in JavaScript"
+description: "Predict multiple correlated binary labels or numeric targets in JavaScript and TypeScript using ClassifierChain and RegressorChain from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/multioutput"
+markdown_url: "https://ml.kanaries.net/docs/apis/multioutput/index.html.md"
+---
+# Multi-Output Machine Learning in JavaScript
+
+## Module overview
+
+Standard classifiers and regressors predict a single scalar target `y[i]` per observation. Many practical problems instead require predicting **multiple correlated outputs simultaneously**—such as multi-label tagging (assigning several topic tags to one article) or joint forecasting (predicting both `revenue` and `order_count` from the same customer features).
+
+Fitting completely independent models per target ignores relationships *between* the targets themselves. **Chain meta-estimators** preserve those correlations by ordering targets into a sequence and feeding earlier target predictions forward as extra input features for subsequent models in the chain.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides two scikit-learn-compatible chain wrappers under `import { MultiOutput } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes:
+
+| Estimator                                                                  | Target matrix `Y`                         | Base estimator            | Use case                                                                |
+| -------------------------------------------------------------------------- | ----------------------------------------- | ------------------------- | ----------------------------------------------------------------------- |
+| [`MultiOutput.ClassifierChain`](/docs/apis/multioutput/classifierChain.md) | Binary `0/1` matrix `[nSamples][nLabels]` | Any registered classifier | Multi-label classification where labels co-occur or exclude one another |
+| [`MultiOutput.RegressorChain`](/docs/apis/multioutput/regressorChain.md)   | Continuous matrix `[nSamples][nTargets]`  | Any registered regressor  | Multi-target regression where outputs share strong correlations         |
+
+Both wrappers clone the prototype estimator safely, support explicit or seeded random target ordering (`order`), optionally use out-of-fold cross-validation (`cv`) to prevent target leakage while building augmented training columns, and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes, MultiOutput } from '@kanaries/ml';
+
+const chain = new MultiOutput.ClassifierChain({
+  estimator: new Bayes.GaussianNB(),
+  order: [0, 1],
+});
+chain.fit([[0], [1], [2]], [[0, 0], [0, 1], [1, 1]]);
+console.log(chain.predict([[1.5]]));
+```
+
+## Ordering and cross-validation guidance
+
+- **Choosing `order`**: Place easier-to-predict or causally upstream targets first in the chain so downstream links receive cleaner features. When no natural causal order exists, set `order: 'random'` with a fixed `randomState` or compare multiple orders via cross-validation.
+- **Enabling `cv`**: Setting `cv: 3` or `cv: 5` trains downstream links on out-of-fold upstream predictions instead of ground-truth targets, reducing train/inference mismatch.
+
+## Related pages
+
+- [ClassifierChain API Reference](/docs/apis/multioutput/classifierChain.md)
+- [RegressorChain API Reference](/docs/apis/multioutput/regressorChain.md)
+- [Multiclass Wrappers (`OneVsRest` / `OneVsOne`)](/docs/apis/multiclass/index.html.md)
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/multioutput/classifierChain -->
+
+---
+title: "ClassifierChain in JavaScript and TypeScript"
+description: "Model label dependencies in multi-label classification in JavaScript and TypeScript with MultiOutput.ClassifierChain from @kanaries/ml for browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/multioutput/classifierChain"
+markdown_url: "https://ml.kanaries.net/docs/apis/multioutput/classifierChain.md"
+---
+# ClassifierChain in JavaScript and TypeScript
+
+## Algorithm overview
+
+**ClassifierChain** solves multi-label binary classification (`Y` of shape `[nSamples][nLabels]`) while capturing correlations among output labels. Instead of fitting `L` completely isolated binary classifiers, it arranges the `L` labels in a sequence (`order`):
+
+1. Classifier `0` predicts the first label from the original feature matrix `X`.
+2. Classifier `1` receives `[X, label_0]` as input to predict the second label.
+3. Classifier `k` receives `[X, label_0, ..., label_{k-1}]`, allowing co-occurrence and mutual-exclusion patterns across labels to directly inform later predictions.
+
+During inference (`predict` / `predictProba`), each link feeds its predicted output forward down the chain. Setting `cv` (for example `cv: 3`) uses out-of-fold predictions rather than ground-truth labels during training, aligning training-time and test-time distributions.
+
+## JavaScript implementation
+
+`MultiOutput.ClassifierChain` accepts any registered single-output `@kanaries/ml` classifier (such as `Bayes.GaussianNB`, `Linear.LogisticRegression`, or `Tree.DecisionTreeClassifier`), runs synchronously in browsers and Node.js, supports explicit or `'random'` seeded ordering, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes, MultiOutput } from '@kanaries/ml';
+
+const X = [[0], [1], [2]];
+const testX = [[1.5]];
+const chain = new MultiOutput.ClassifierChain({
+  estimator: new Bayes.GaussianNB(),
+  order: [0, 1],
+});
+chain.fit(X, [[0, 0], [0, 1], [1, 1]]);
+const labels = chain.predict(testX);
+console.log(labels);
+```
+
+### ClassifierChain: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.multioutput import ClassifierChain
+from sklearn.naive_bayes import GaussianNB
+
+chain = ClassifierChain(estimator=GaussianNB(), order=[0, 1], random_state=42)
+chain.fit(X_train, Y_train)
+preds = chain.predict(X_test)
+proba = chain.predict_proba(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes, MultiOutput } from '@kanaries/ml';
+
+const chain = new MultiOutput.ClassifierChain({
+estimator: new Bayes.GaussianNB(),
+order: [0, 1],
+randomState: 42,
+});
+chain.fit(XTrain, YTrain);
+const preds = chain.predict(XTest);
+const proba = chain.predictProba(XTest);
+```
+
+## Detailed API reference
+
+### `new MultiOutput.ClassifierChain(props)`
+
+| Parameter     | Type                   | Default            | Description                                                                                                            |
+| ------------- | ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `estimator`   | `ClassifierBase`       | *required*         | Prototype binary classifier cloned once per label in the chain.                                                        |
+| `order`       | `number[] \| 'random'` | `[0, 1, ..., L-1]` | Explicit permutation of label indices or `'random'` for a shuffled chain order.                                        |
+| `cv`          | `number \| null`       | `null`             | When set (`≥ 2`), generates out-of-fold predictions for upstream chain columns during `fit()` to reduce exposure bias. |
+| `randomState` | `number`               | `undefined`        | Seed for `'random'` order and CV splits.                                                                               |
+
+### Methods & properties
+
+- `fit(X, Y)` / `predict(X)` / `predictProba(X)` (requires base estimator to implement `predictProba`) / `score(X, Y)` (exact-match subset accuracy).
+- `chainOrder` and `estimators` return defensive copies of the resolved order and fitted members.
+- **Related pages**: [RegressorChain](/docs/apis/multioutput/regressorChain.md), [Multi-Output Overview](/docs/apis/multioutput/index.html.md), [Multiclass Wrappers](/docs/apis/multiclass/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/multioutput/regressorChain -->
+
+---
+title: "RegressorChain in JavaScript and TypeScript"
+description: "Predict multiple correlated continuous targets in JavaScript and TypeScript with MultiOutput.RegressorChain from @kanaries/ml. Includes live playground."
+canonical_url: "https://ml.kanaries.net/docs/apis/multioutput/regressorChain"
+markdown_url: "https://ml.kanaries.net/docs/apis/multioutput/regressorChain.md"
+---
+# RegressorChain in JavaScript and TypeScript
+
+## Algorithm overview
+
+**RegressorChain** predicts multiple continuous targets (`Y` of shape `[nSamples][nTargets]`) simultaneously while modeling dependencies across outputs. Targets are arranged in a sequence (`order`): the first regressor predicts target `order[0]` from `X`, the second regressor predicts `order[1]` from `[X, target_0]`, and each subsequent regressor augments `X` with all preceding targets in the chain.
+
+This design is especially valuable when outputs obey physical, financial, or temporal coupling—for example predicting both item demand and fulfillment cost, or multi-step horizon values where earlier predictions strongly inform later ones.
+
+## JavaScript implementation
+
+`MultiOutput.RegressorChain` wraps any registered single-output `@kanaries/ml` regressor in pure TypeScript for browser and Node.js runtimes. Prefer regularized base learners like [`Linear.RidgeRegression`](/docs/apis/linear/ridgeRegression.md) when correlated target columns could introduce collinearity into augmented matrices. Setting `cv` uses out-of-fold predictions during training so downstream models adapt to realistic upstream prediction error. Fitted chains serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive regressor chain playground
+
+Tune the Ridge base estimator and modify the dataset below. A two-output `MultiOutput.RegressorChain` is fitted live in your browser; the chart renders its first target while both outputs interact across the chain.
+
+> The HTML version includes an interactive Regressor Chain playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/multioutput/regressorChain).
+
+## Quick start example
+
+```ts
+import { Linear, MultiOutput } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const targets = [[0, 1], [1, 3], [2, 5], [3, 7]];
+const testX = [[4]];
+const chain = new MultiOutput.RegressorChain({
+  estimator: new Linear.RidgeRegression({ alpha: 1 }),
+  order: [1, 0],
+});
+chain.fit(X, targets);
+const predictions = chain.predict(testX);
+console.log(predictions);
+```
+
+### RegressorChain: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.multioutput import RegressorChain
+from sklearn.linear_model import Ridge
+
+chain = RegressorChain(estimator=Ridge(alpha=1.0), order=[1, 0], random_state=42)
+chain.fit(X_train, Y_train)
+preds = chain.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear, MultiOutput } from '@kanaries/ml';
+
+const chain = new MultiOutput.RegressorChain({
+estimator: new Linear.RidgeRegression({ alpha: 1.0 }),
+order: [1, 0],
+randomState: 42,
+});
+chain.fit(XTrain, YTrain);
+const preds = chain.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new MultiOutput.RegressorChain(props)`
+
+| Parameter     | Type                   | Default            | Description                                                               |
+| ------------- | ---------------------- | ------------------ | ------------------------------------------------------------------------- |
+| `estimator`   | `RegressorBase`        | *required*         | Prototype single-output regressor cloned for each target in the chain.    |
+| `order`       | `number[] \| 'random'` | `[0, 1, ..., T-1]` | Order in which targets are predicted and appended as features.            |
+| `cv`          | `number \| null`       | `null`             | Integer fold count (`≥ 2`) for out-of-fold upstream training predictions. |
+| `randomState` | `number`               | `undefined`        | Seed for `'random'` chain order.                                          |
+
+### Methods & properties
+
+- `fit(X, Y)` / `predict(X)` / `score(X, Y)` (mean R² across all outputs).
+- `chainOrder` and `estimators` expose defensive copies of the resolved order and fitted regressors.
+- **Related pages**: [ClassifierChain](/docs/apis/multioutput/classifierChain.md), [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [Multi-Output Overview](/docs/apis/multioutput/index.html.md).

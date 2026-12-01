@@ -36,6 +36,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     },
     {
+      url: `${siteUrl}/tools/quadratic-regression-calculator`,
+      lastModified: appPageLastModified('tools/quadratic-regression-calculator/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    {
       url: `${siteUrl}/tools/polynomial-regression-calculator`,
       lastModified: appPageLastModified('tools/polynomial-regression-calculator/page.tsx'),
       changeFrequency: 'monthly',

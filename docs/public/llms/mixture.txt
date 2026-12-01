@@ -1,0 +1,329 @@
+# @kanaries/ml — mixture module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/mixture -->
+
+---
+title: "Gaussian Mixture Models in JavaScript"
+description: "Fit Gaussian Mixture and Variational Bayesian Mixture models in JavaScript and TypeScript with @kanaries/ml for soft clustering and density estimation."
+canonical_url: "https://ml.kanaries.net/docs/apis/mixture"
+markdown_url: "https://ml.kanaries.net/docs/apis/mixture/index.html.md"
+---
+# Gaussian Mixture Models in JavaScript
+
+## Module overview
+
+**Gaussian Mixture Models (GMMs)** represent a dataset as a weighted combination of multivariate Gaussian distributions. Unlike hard-assignment partitioners such as [K-Means](/docs/apis/clusters/kmeans.md), mixture models assign every observation a **soft membership probability** (`predictProba`) across components and estimate the full data log-density (`scoreSamples`), making them well suited for elliptical clusters, overlapping subpopulations, and density-based anomaly scoring.
+
+Use `Mixture` models when:
+
+- Clusters have different sizes, variances, or diagonal/tilted orientations where spherical K-Means boundaries fail.
+- You need calibrated cluster responsibilities (`predictProba`) rather than a single hard label.
+- You want principled model selection via **AIC** and **BIC** (`GaussianMixture`) or automatic pruning of excess components via a Dirichlet-process prior (`BayesianGaussianMixture`).
+
+## JavaScript implementation
+
+`@kanaries/ml` provides two scikit-learn-compatible mixture estimators under `import { Mixture } from '@kanaries/ml'`, written in pure TypeScript for browsers and Node.js:
+
+| Estimator                                                                            | Fitting algorithm                                                           | Covariance types                            | Best for                                                                         |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`Mixture.GaussianMixture`](/docs/apis/mixture/gaussian-mixture.md)                  | Expectation-Maximization (EM) in the log domain                             | `'full'`, `'tied'`, `'diag'`, `'spherical'` | Soft clustering, density estimation, AIC/BIC selection of `nComponents`          |
+| [`Mixture.BayesianGaussianMixture`](/docs/apis/mixture/bayesian-gaussian-mixture.md) | Variational Bayesian inference (Dirichlet Process / Dirichlet Distribution) | `'full'`, `'diag'`                          | Automatic pruning of redundant components when the true cluster count is unknown |
+
+Both classes extend `ClusterBase`, support reproducible `randomState` seeds, multiple restarts (`nInit`), and full JSON serialization with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Mixture, Datasets } from '@kanaries/ml';
+
+const { X } = Datasets.makeBlobs({ nSamples: 150, centers: 3, clusterStd: 0.7, randomState: 42 });
+
+const gmm = new Mixture.GaussianMixture({
+  nComponents: 3,
+  covarianceType: 'full',
+  nInit: 3,
+  randomState: 42,
+});
+
+gmm.fit(X);
+const labels = gmm.predict(X);
+const probs = gmm.predictProba(X);
+const bic = gmm.bic(X);
+```
+
+## Choosing between GMM, Bayesian GMM, and K-Means
+
+- Choose **[K-Means](/docs/apis/clusters/kmeans.md)** or **[E-Means](/docs/apis/clusters/eMeans.md)** when you want fast, spherical hard clustering on large vector sets.
+- Choose **[GaussianMixture](/docs/apis/mixture/gaussian-mixture.md)** when clusters are elliptical or overlapping, you need log-densities (`scoreSamples`), or you plan to pick `nComponents` with `aic()` / `bic()`.
+- Choose **[BayesianGaussianMixture](/docs/apis/mixture/bayesian-gaussian-mixture.md)** when you prefer to set an upper bound on `nComponents` and let variational priors shrink unused component weights toward zero automatically.
+- **Related pages**: [GaussianMixture](/docs/apis/mixture/gaussian-mixture.md), [BayesianGaussianMixture](/docs/apis/mixture/bayesian-gaussian-mixture.md), [Clustering Algorithms](/docs/apis/clusters/index.html.md), [Kernel Density Estimation](/docs/apis/kernel/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/mixture/gaussian-mixture -->
+
+---
+title: "GaussianMixture (GMM) in JavaScript"
+description: "Run Expectation-Maximization Gaussian Mixture Models in JavaScript and TypeScript with @kanaries/ml. Supports full, diag, tied, and spherical covariances."
+canonical_url: "https://ml.kanaries.net/docs/apis/mixture/gaussian-mixture"
+markdown_url: "https://ml.kanaries.net/docs/apis/mixture/gaussian-mixture.md"
+---
+# GaussianMixture (GMM) in JavaScript
+
+## Algorithm overview
+
+**GaussianMixture (GMM)** models continuous observations as draws from `nComponents` multivariate Gaussian distributions, each parameterized by a mixing weight, a mean vector, and a covariance matrix. Parameters are estimated with **Expectation-Maximization (EM)**:
+
+1. **E-step**: compute log-domain responsibilities (posterior probability that each sample belongs to each component) using numerically stable `logsumexp`.
+2. **M-step**: update component weights, means, and covariances from weighted sufficient statistics, adding `regCovar` to covariance diagonals to prevent singular matrices.
+3. **Convergence**: stop when the improvement in average per-sample log-likelihood drops below `tol` or `maxIter` is reached, keeping the highest lower-bound run across `nInit` restarts.
+
+GMMs shine when clusters vary in spread or orientation, when observations sit in overlap zones where soft probabilities matter, or when low log-density (`scoreSamples`) is used to flag anomalies.
+
+## JavaScript implementation
+
+`Mixture.GaussianMixture` in `@kanaries/ml` mirrors `sklearn.mixture.GaussianMixture` with camelCase options and zero native dependencies. Because all E-step log-densities and Cholesky decompositions execute in pure TypeScript, you can fit GMMs directly in browser data-exploration apps, Web Workers, or Node.js analytics services—and export fitted models via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Mixture, Datasets } from '@kanaries/ml';
+
+const { X } = Datasets.makeBlobs({ nSamples: 60, centers: 3, clusterStd: 0.6, randomState: 42 });
+
+const gmm = new Mixture.GaussianMixture({
+  nComponents: 3,
+  covarianceType: 'full',
+  nInit: 3,
+  randomState: 42,
+});
+
+gmm.fit(X);
+console.log({
+  labels: gmm.predict(X.slice(0, 5)),
+  proba: gmm.predictProba(X.slice(0, 2)),
+  bic: gmm.bic(X),
+});
+```
+
+### GaussianMixture: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.mixture import GaussianMixture
+
+gmm = GaussianMixture(
+  n_components=3,
+  covariance_type="full",
+  n_init=5,
+  random_state=42,
+)
+gmm.fit(X)
+labels = gmm.predict(X)
+probs = gmm.predict_proba(X)
+log_density = gmm.score_samples(X)
+bic_score = gmm.bic(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Mixture } from '@kanaries/ml';
+
+const gmm = new Mixture.GaussianMixture({
+nComponents: 3,
+covarianceType: 'full',
+nInit: 5,
+randomState: 42,
+});
+
+gmm.fit(X);
+const labels = gmm.predict(X);
+const probs = gmm.predictProba(X);
+const logDensity = gmm.scoreSamples(X);
+const bicScore = gmm.bic(X);
+```
+
+### Selecting `nComponents` with BIC
+
+Lower BIC (Bayesian Information Criterion) balances goodness of fit against parameter count:
+
+```ts
+import { Mixture, Datasets } from '@kanaries/ml';
+
+const { X } = Datasets.makeBlobs({ nSamples: 90, centers: 3, clusterStd: 0.7, randomState: 7 });
+const candidates = [2, 3, 4].map((k) => {
+  const model = new Mixture.GaussianMixture({ nComponents: k, nInit: 2, randomState: 7 });
+  model.fit(X);
+  return { k, bic: model.bic(X), aic: model.aic(X) };
+});
+
+candidates.sort((a, b) => a.bic - b.bic);
+console.log('Best k by BIC:', candidates[0]);
+```
+
+## Detailed API reference
+
+### `new Mixture.GaussianMixture(props?)`
+
+| Parameter        | Type                                        | Default     | Description                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nComponents`    | `number`                                    | `1`         | Positive integer number of mixture components.                                                                                                                                                                   |
+| `covarianceType` | `'full' \| 'tied' \| 'diag' \| 'spherical'` | `'full'`    | Covariance structure: `'full'` (each component has its own `d×d` covariance), `'tied'` (shared `d×d`), `'diag'` (axis-aligned per-component variances), or `'spherical'` (single scalar variance per component). |
+| `tol`            | `number`                                    | `1e-3`      | Convergence threshold on the change in average per-sample log-likelihood.                                                                                                                                        |
+| `regCovar`       | `number`                                    | `1e-6`      | Non-negative diagonal regularization keeping covariance matrices positive definite.                                                                                                                              |
+| `maxIter`        | `number`                                    | `100`       | Maximum EM iterations per initialization.                                                                                                                                                                        |
+| `nInit`          | `number`                                    | `1`         | Number of EM restarts; the run with the highest lower bound is retained.                                                                                                                                         |
+| `initParams`     | `'kmeans' \| 'random'`                      | `'kmeans'`  | Initial responsibility assignment strategy.                                                                                                                                                                      |
+| `randomState`    | `number`                                    | `undefined` | Seed for deterministic initialization.                                                                                                                                                                           |
+| `weightsInit`    | `number[]`                                  | `undefined` | Optional initial component weights (length `nComponents`).                                                                                                                                                       |
+| `meansInit`      | `number[][]`                                | `undefined` | Optional initial means (`[nComponents][nFeatures]`).                                                                                                                                                             |
+| `precisionsInit` | `Covariances`                               | `undefined` | Optional initial precision matrices matching `covarianceType` shape.                                                                                                                                             |
+
+### Methods & properties
+
+| Member                                       | Signature                       | Description                                                                         |
+| -------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `fit`                                        | `(X: number[][]) => this`       | Fits the mixture parameters with EM and returns `this`.                             |
+| `predict`                                    | `(X: number[][]) => number[]`   | Returns the most likely component index (`0..nComponents-1`) per row.               |
+| `predictProba`                               | `(X: number[][]) => number[][]` | Returns posterior component responsibilities `[nSamples][nComponents]`.             |
+| `fitPredict`                                 | `(X: number[][]) => number[]`   | Fits on `X` and returns component labels.                                           |
+| `scoreSamples`                               | `(X: number[][]) => number[]`   | Computes per-sample log probability density `log p(x)`.                             |
+| `score`                                      | `(X: number[][]) => number`     | Returns the average per-sample log-likelihood across `X`.                           |
+| `aic` / `bic`                                | `(X: number[][]) => number`     | Computes Akaike / Bayesian Information Criterion for model selection.               |
+| `getWeights` / `getMeans` / `getCovariances` | `() => ... \| null`             | Inspects learned mixing weights, means, and covariance structures.                  |
+| `getLowerBound` / `getLowerBoundHistory`     | `() => number` / `number[]`     | Returns the final average log-likelihood and per-iteration trace.                   |
+| `converged` / `nIter`                        | `boolean` / `number`            | Public properties indicating EM convergence and iteration count of the winning run. |
+
+### Practical guidance
+
+- **Feature scaling**: Standardize skewed or high-magnitude features with [`StandardScaler`](/docs/apis/utils/preprocessing.md) before fitting `'full'` or `'spherical'` mixtures so one feature does not dominate covariance conditioning.
+- **High-dimensional datasets**: Prefer `covarianceType: 'diag'` when `nFeatures` is large relative to `nSamples` to avoid overfitting full `d×d` covariance matrices and to keep browser fit times fast.
+- **Related pages**: [Mixture Models Overview](/docs/apis/mixture/index.html.md), [BayesianGaussianMixture](/docs/apis/mixture/bayesian-gaussian-mixture.md), [K-Means Clustering](/docs/apis/clusters/kmeans.md), [Model Serialization](/docs/apis/serialization/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/mixture/bayesian-gaussian-mixture -->
+
+---
+title: "BayesianGaussianMixture in JavaScript"
+description: "Fit Variational Bayesian Gaussian Mixture Models with Dirichlet Process priors in JavaScript and TypeScript using @kanaries/ml for automatic cluster pruning."
+canonical_url: "https://ml.kanaries.net/docs/apis/mixture/bayesian-gaussian-mixture"
+markdown_url: "https://ml.kanaries.net/docs/apis/mixture/bayesian-gaussian-mixture.md"
+---
+# BayesianGaussianMixture in JavaScript
+
+## Algorithm overview
+
+A **Bayesian Gaussian Mixture Model** replaces maximum-likelihood EM estimation with **variational Bayesian inference** over mixture weights, component means, and precisions. By placing a stick-breaking **Dirichlet Process** prior (or finite Dirichlet distribution prior) on the mixing weights and a Gaussian-Wishart prior on each component's parameters, the model penalizes unnecessary complexity automatically.
+
+In practice, this means you can set `nComponents` to an upper bound (for example, `8`) and let variational inference concentrate weight onto the active clusters while shrinking redundant components toward zero weight—avoiding brittle manual grid searches over cluster counts when the true number of groups is uncertain.
+
+## JavaScript implementation
+
+`Mixture.BayesianGaussianMixture` in `@kanaries/ml` implements Bishop's PRML variational inference updates (matching `sklearn.mixture.BayesianGaussianMixture`) in pure TypeScript for browser and Node.js runtimes. It supports both `'dirichletProcess'` (default) and `'dirichletDistribution'` weight priors with `'full'` and `'diag'` covariance parametrizations, deterministic `randomState` seeding, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Mixture, Datasets } from '@kanaries/ml';
+
+const { X } = Datasets.makeBlobs({ nSamples: 60, centers: 2, clusterStd: 0.6, randomState: 42 });
+
+const bgmm = new Mixture.BayesianGaussianMixture({
+  nComponents: 5,
+  covarianceType: 'full',
+  weightConcentrationPriorType: 'dirichletProcess',
+  weightConcentrationPrior: 0.1,
+  randomState: 42,
+});
+
+bgmm.fit(X);
+const weights = bgmm.getWeights() ?? [];
+const activeComponents = weights.filter((w) => w > 0.05).length;
+console.log({ activeComponents, labels: bgmm.predict(X.slice(0, 5)) });
+```
+
+### BayesianGaussianMixture: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.mixture import BayesianGaussianMixture
+
+bgmm = BayesianGaussianMixture(
+  n_components=8,
+  covariance_type="full",
+  weight_concentration_prior_type="dirichlet_process",
+  weight_concentration_prior=0.1,
+  random_state=42,
+)
+bgmm.fit(X)
+labels = bgmm.predict(X)
+weights = bgmm.weights_
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Mixture } from '@kanaries/ml';
+
+const bgmm = new Mixture.BayesianGaussianMixture({
+nComponents: 8,
+covarianceType: 'full',
+weightConcentrationPriorType: 'dirichletProcess',
+weightConcentrationPrior: 0.1,
+randomState: 42,
+});
+
+bgmm.fit(X);
+const labels = bgmm.predict(X);
+const weights = bgmm.getWeights();
+```
+
+## Detailed API reference
+
+### `new Mixture.BayesianGaussianMixture(props?)`
+
+| Parameter                      | Type                                            | Default               | Description                                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nComponents`                  | `number`                                        | `1`                   | Upper bound on the number of mixture components.                                                                                                                                   |
+| `covarianceType`               | `'full' \| 'diag'`                              | `'full'`              | Covariance parametrization. (`'tied'` and `'spherical'` are not implemented and throw a clear error.)                                                                              |
+| `weightConcentrationPriorType` | `'dirichletProcess' \| 'dirichletDistribution'` | `'dirichletProcess'`  | Prior family on component weights. `'dirichletProcess'` uses stick-breaking to favor fewer active components; `'dirichletDistribution'` places a symmetric finite Dirichlet prior. |
+| `weightConcentrationPrior`     | `number`                                        | `1 / nComponents`     | Concentration parameter controlling sparsity of active components. Smaller values push unused component weights closer to zero.                                                    |
+| `meanPrecisionPrior`           | `number`                                        | `1`                   | Precision prior on component means. Smaller values allow component means to move further from `meanPrior`.                                                                         |
+| `meanPrior`                    | `number[]`                                      | empirical mean of `X` | Prior center for component means.                                                                                                                                                  |
+| `degreesOfFreedomPrior`        | `number`                                        | `nFeatures`           | Wishart degrees-of-freedom prior; must exceed `nFeatures - 1`.                                                                                                                     |
+| `covariancePrior`              | `number[][] \| number[]`                        | empirical covariance  | `d×d` matrix for `'full'` or length-`d` variance vector for `'diag'`.                                                                                                              |
+| `tol`                          | `number`                                        | `1e-3`                | Convergence threshold on the variational lower-bound change.                                                                                                                       |
+| `regCovar`                     | `number`                                        | `1e-6`                | Non-negative diagonal regularization.                                                                                                                                              |
+| `maxIter`                      | `number`                                        | `100`                 | Maximum variational EM iterations per restart.                                                                                                                                     |
+| `nInit`                        | `number`                                        | `1`                   | Number of restarts; retains the run with the highest variational lower bound.                                                                                                      |
+| `initParams`                   | `'kmeans' \| 'random'`                          | `'kmeans'`            | Responsibility initialization method.                                                                                                                                              |
+| `randomState`                  | `number`                                        | `undefined`           | Seed for reproducible runs.                                                                                                                                                        |
+
+### Methods & properties
+
+| Member                                       | Signature                                | Description                                                                |
+| -------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| `fit`                                        | `(X: number[][]) => this`                | Runs variational inference and returns `this`.                             |
+| `predict`                                    | `(X: number[][]) => number[]`            | Assigns each sample to its highest-responsibility component.               |
+| `predictProba`                               | `(X: number[][]) => number[][]`          | Returns variational posterior responsibilities `[nSamples][nComponents]`.  |
+| `fitPredict`                                 | `(X: number[][]) => number[]`            | Fits on `X` and returns component labels.                                  |
+| `scoreSamples` / `score`                     | `(X: number[][]) => number[]` / `number` | Computes per-sample / average predictive log probability density.          |
+| `getWeights` / `getMeans` / `getCovariances` | `() => ... \| null`                      | Inspects posterior expected weights, means, and covariances.               |
+| `getLowerBound` / `getLowerBoundHistory`     | `() => number` / `number[]`              | Returns the variational evidence lower bound (ELBO) and convergence trace. |
+| `converged` / `nIter`                        | `boolean` / `number`                     | Convergence flag and iteration count for the winning run.                  |
+
+### Tuning tips
+
+- Lower `weightConcentrationPrior` (for example `0.01` to `0.1`) to prune redundant clusters more aggressively; raise it (for example `1.0` to `10.0`) when expecting many balanced subpopulations.
+- Inspect `getWeights()` after fitting to see how many components carry meaningful mass (for instance `weight > 0.02`).
+- **Related pages**: [GaussianMixture](/docs/apis/mixture/gaussian-mixture.md), [Mixture Models Overview](/docs/apis/mixture/index.html.md), [HDBSCAN](/docs/apis/clusters/hdbscan.md).

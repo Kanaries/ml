@@ -60,7 +60,7 @@ const predictions = model.predict(testX);
 | `sklearn.ensemble.GradientBoostingRegressor` | [`Ensemble.GradientBoostingRegressor`](/docs/apis/ensemble/gradientBoostingRegressor) | Stage-wise regression ensemble |
 | `xgboost.XGBClassifier` | [`Ensemble.XGBoostClassifier`](/docs/apis/ensemble/xgboostClassifier) | XGBoost-style estimator in the ensemble namespace |
 | `xgboost.XGBRegressor` | [`Ensemble.XGBoostRegressor`](/docs/apis/ensemble/xgboostRegressor) | XGBoost-style regression |
-| `sklearn.neighbors.KNeighborsClassifier` | [`Neighbors.KNearestNeighbors`](/docs/apis/neighbors/knn) | Positional `k`, weighting, and distance options |
+| `sklearn.neighbors.KNeighborsClassifier` | [`Neighbors.KNeighborsClassifier`](/docs/apis/neighbors/knn) | Props object `{ kNeighbors, weightType, distanceType }` (also `KNearestNeighbors`) |
 | `sklearn.neighbors.KNeighborsRegressor` | [`Neighbors.KNeighborsRegressor`](/docs/apis/neighbors/kneighborsRegressor) | Neighbor regression |
 | `sklearn.neighbors.RadiusNeighborsClassifier` | [`Neighbors.RadiusNeighborsClassifier`](/docs/apis/neighbors/radiusNeighborsClassifier) | Radius-based classification |
 | `sklearn.neighbors.RadiusNeighborsRegressor` | [`Neighbors.RadiusNeighborsRegressor`](/docs/apis/neighbors/radiusNeighborsRegressor) | Radius-based regression |
@@ -91,7 +91,15 @@ const predictions = model.predict(testX);
 | `sklearn.naive_bayes.CategoricalNB` | [`Bayes.CategoricalNB`](/docs/apis/bayes/categoricalNB) | Encoded categorical features |
 | `sklearn.semi_supervised.LabelPropagation` | [`SemiSupervised.LabelPropagation`](/docs/apis/semi_supervised/labelPropagation) | Graph-based propagation |
 | `sklearn.semi_supervised.LabelSpreading` | [`SemiSupervised.LabelSpreading`](/docs/apis/semi_supervised/labelSpreading) | Regularized label spreading |
+| `sklearn.neural_network.MLPClassifier` | [`NeuralNetwork.MLPClassifier`](/docs/apis/neural_network/mlpClassifier) | Minibatch Adam/SGD classifier with `predictProba` and `earlyStopping` |
+| `sklearn.neural_network.MLPRegressor` | [`NeuralNetwork.MLPRegressor`](/docs/apis/neural_network/mlpRegressor) | Minibatch Adam/SGD regressor with squared loss and validation R² |
 | `sklearn.neural_network.BernoulliRBM` | [`NeuralNetwork.BernoulliRBM`](/docs/apis/neural_network/bernoulliRBM) | Bernoulli restricted Boltzmann machine |
+| `sklearn.ensemble.HistGradientBoostingClassifier` / `Regressor` | [`Ensemble.HistGradientBoostingClassifier` / `Regressor`](/docs/apis/ensemble/histGradientBoosting) | Binned histogram boosting with native `NaN` missing-value handling |
+| `sklearn.gaussian_process.GaussianProcessClassifier` / `Regressor` | [`GaussianProcess.GaussianProcessClassifier` / `Regressor`](/docs/apis/gaussian_process) | RBF kernel GP with predictive uncertainty (`returnStd`) and Laplace classification |
+| `sklearn.kernel_approximation.RBFSampler` / `Nystroem` | [`Kernel.RBFSampler` / `Nystroem`](/docs/apis/kernel) | Random Fourier features and Nyström low-rank kernel approximations |
+| `sklearn.feature_extraction.text.TfidfVectorizer` / `CountVectorizer` | [`FeatureExtraction.TfidfVectorizer` / `CountVectorizer`](/docs/apis/feature_extraction) | Sparse `CSRMatrix` text feature extraction compatible with Naive Bayes |
+| `sklearn.neighbors.LocalOutlierFactor` | [`Neighbors.LocalOutlierFactor`](/docs/apis/neighbors/localOutlierFactor) | Local density outlier detection (novelty & unsupervised modes) |
+| `sklearn.covariance.EllipticEnvelope` | [`Covariance.EllipticEnvelope`](/docs/apis/covariance/ellipticEnvelope) | Robust FAST-MCD multivariate Gaussian outlier envelope |
 | `sklearn.pipeline.Pipeline` / `make_pipeline` | [`Pipeline` / `makePipeline`](/docs/apis/pipeline) | Sequential steps with `step__param` tuning & `toJSON()` |
 | `sklearn.compose.ColumnTransformer` | [`ColumnTransformer`](/docs/apis/pipeline/column-transformer) | Per-column transformers using numeric column indices |
 | `sklearn.pipeline.FeatureUnion` | [`FeatureUnion`](/docs/apis/pipeline/feature-union) | Parallel horizontal feature concatenation |

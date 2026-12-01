@@ -150,8 +150,8 @@ export function ToolPageLayout({
         <footer className={styles.footer}>
           <span>Powered by @kanaries/ml — the scikit-learn-style ML library for JavaScript</span>
           <span className={styles.footerLinks}>
-            <a href="https://www.npmjs.com/package/@kanaries/ml">npm</a>
-            <a href="https://github.com/Kanaries/ml">GitHub</a>
+            <a className="AhrefsAnalytics-event-npm-click" href="https://www.npmjs.com/package/@kanaries/ml">npm</a>
+            <a className="AhrefsAnalytics-event-github-click" href="https://github.com/Kanaries/ml">GitHub</a>
           </span>
         </footer>
       </div>

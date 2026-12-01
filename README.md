@@ -3,37 +3,36 @@
 [![npm version](https://img.shields.io/npm/v/%40kanaries%2Fml)](https://www.npmjs.com/package/@kanaries/ml)
 [![npm downloads](https://img.shields.io/npm/dm/%40kanaries%2Fml)](https://www.npmjs.com/package/@kanaries/ml)
 ![CI](https://github.com/kanaries/ml/actions/workflows/ci.yml/badge.svg)
-![License](https://img.shields.io/github/license/kanaries/ml?color=%23FF7575)
+![License](https://github.com/kanaries/ml/blob/master/LICENSE)
 
-**@kanaries/ml** is a machine learning library for JavaScript and TypeScript with a scikit-learn-style API. Train and run classification, regression, clustering, dimensionality reduction, and anomaly detection models directly in the browser or in Node.js — no Python service required. If you know scikit-learn, you already know most of this library: estimators follow the same `fit` / `predict` workflow, naming, and options wherever practical.
+**@kanaries/ml** is a zero-dependency classical machine learning library for JavaScript and TypeScript with a **scikit-learn-style API** covering **93 / 118 scikit-learn 1.5 estimators (78.8%) and 65 / 88 transformers (73.9%)**. Train, serialize, and run classification, regression, clustering, dimensionality reduction, text TF-IDF, and anomaly detection models directly in the browser, Node.js, or edge runtimes (Cloudflare Workers, Vercel Edge) — no Python backend or native `node-gyp` binaries required.
 
-[Documentation](https://ml.kanaries.net/docs) · [Interactive ML Tools](https://ml.kanaries.net/tools) · [Algorithm Playgrounds](https://ml.kanaries.net/playground) · [API Reference](https://ml.kanaries.net/docs/apis) · [npm](https://www.npmjs.com/package/@kanaries/ml) · [Issues](https://github.com/Kanaries/ml/issues)
+[Documentation](https://ml.kanaries.net/docs) · [Interactive ML Tools](https://ml.kanaries.net/tools) · [Algorithm Playgrounds](https://ml.kanaries.net/playground) · [API Reference](https://ml.kanaries.net/docs/apis) · [sklearn Equivalents](https://ml.kanaries.net/docs/sklearn-equivalents) · [llms.txt](https://ml.kanaries.net/llms.txt) · [npm](https://www.npmjs.com/package/@kanaries/ml) · [Issues](https://github.com/Kanaries/ml/issues)
 
 ## Features
 
-- **50+ estimators** across classification, regression, clustering, dimensionality reduction, manifold learning, anomaly detection, and semi-supervised learning
-- **scikit-learn-style API** — `fit`, `predict`, `fitPredict`, transformers, and metrics that mirror the Python ecosystem
-- **Gradient boosting and ensembles** — `XGBoostClassifier`/`XGBoostRegressor`, `GradientBoosting`, `AdaBoost` (multiclass via SAMME), `RandomForest`, `Bagging`, and `IsolationForest`
-- **Model selection built in** — `KFold`, `StratifiedKFold`, group-aware splitters, `GridSearchCV`, `RandomizedSearchCV`, and `crossValScore`
-- **Sparse text pipelines** — `CountVectorizer`, `TfidfTransformer`, and `TfidfVectorizer` feed CSR matrices directly to sparse-aware Naive Bayes models
-- **Evaluation metrics** — accuracy, precision/recall/F1, confusion matrix, ROC curve, ROC AUC, precision-recall curve, MSE, R², adjusted Rand index
-- **Runs anywhere JavaScript runs** — browsers, Node.js, and edge runtimes, with Web Worker support via `asyncMode`
-- **TypeScript-first** — written in TypeScript with full type definitions shipped
-- **Zero runtime dependencies** — nothing else gets pulled into your bundle
+- **78.8% scikit-learn estimator parity** — 93 estimators and 65 transformers across 30+ modules, verified by fixture parity tests against scikit-learn ([coverage report](./docs/coverage-vs-sklearn.md))
+- **Composable `Pipeline` & `ColumnTransformer`** — chain scaling, imputation, encoding, `FeatureUnion`, and estimators without train/test leakage
+- **Portable JSON model persistence** — `model.toJSON()` and `loadModel()` save and restore full fitted models and pipelines across browser `localStorage`, edge KV, and Node.js
+- **Modern gradient boosting & ensembles** — `HistGradientBoostingClassifier`/`Regressor` (native `NaN` handling), `XGBoostClassifier`/`Regressor`, `GradientBoosting`, `RandomForest`, `ExtraTrees`, `AdaBoost` (SAMME), `Bagging`, and `IsolationForest`
+- **Clustering & vector workloads** — `KMeans` (`k-means++`), `EMeans` (moving-average dense vector clustering), `DBSCAN`, `HDBSCAN`, `OPTICS`, `MeanShift`, `Birch`, `BisectingKMeans`, `AffinityPropagation`, and `GaussianMixture` / `BayesianGaussianMixture`
+- **Tabular neural networks & Gaussian processes** — `MLPClassifier`, `MLPRegressor`, `BernoulliRBM`, `GaussianProcessClassifier`, and `GaussianProcessRegressor`
+- **Sparse text pipelines** — `CountVectorizer`, `TfidfTransformer`, and `TfidfVectorizer` feed `CSRMatrix` directly into sparse-aware Naive Bayes models
+- **Model selection & inspection** — `KFold`, `StratifiedKFold`, `GroupKFold`, `TimeSeriesSplit`, `GridSearchCV`, `RandomizedSearchCV`, `crossValScore`, `permutationImportance`, and `partialDependence`
+- **Runs anywhere JavaScript runs** — browsers, Node.js, and edge runtimes, with Web Worker / worker-thread support via `utils.asyncMode`, subpath imports (`@kanaries/ml/clusters`), full TypeScript types, and **zero runtime dependencies**
 
-Try the library without installing anything: use the free browser-based [confusion matrix and F1 calculator](https://ml.kanaries.net/tools/confusion-matrix-calculator), [logistic regression calculator](https://ml.kanaries.net/tools/logistic-regression-calculator), or [interactive algorithm playgrounds](https://ml.kanaries.net/playground). Explore [PCA](https://ml.kanaries.net/playground/pca), [KNN](https://ml.kanaries.net/playground/knn), [gradient descent](https://ml.kanaries.net/playground/gradient-descent), [K-Means](https://ml.kanaries.net/playground/kmeans), [decision trees](https://ml.kanaries.net/playground/decision-tree), and [Random Forest](https://ml.kanaries.net/playground/random-forest) locally with JavaScript/Python comparison code.
-
-Analyze your own CSV: [find outliers](https://ml.kanaries.net/tools/outlier-calculator), [fit a polynomial curve](https://ml.kanaries.net/tools/polynomial-regression-calculator), or [group customers from features and RFM](https://ml.kanaries.net/tools/customer-segmentation). Each tool runs in your browser and exports results and reproducible code.
+Try `@kanaries/ml` without installing anything: open the browser-based [outlier calculator (IQR, Z-score, Grubbs & Isolation Forest)](https://ml.kanaries.net/tools/outlier-calculator), [quadratic regression calculator](https://ml.kanaries.net/tools/quadratic-regression-calculator), [linear & Ridge regression calculator](https://ml.kanaries.net/tools/linear-regression-calculator), [confusion matrix & F1 calculator](https://ml.kanaries.net/tools/confusion-matrix-calculator), [ROC-AUC & PR curve calculator](https://ml.kanaries.net/tools/roc-auc-calculator), [logistic regression calculator](https://ml.kanaries.net/tools/logistic-regression-calculator), [polynomial regression calculator](https://ml.kanaries.net/tools/polynomial-regression-calculator), or [customer segmentation & RFM tool](https://ml.kanaries.net/tools/customer-segmentation). Explore interactive [PCA](https://ml.kanaries.net/playground/pca), [KNN](https://ml.kanaries.net/playground/knn), [gradient descent](https://ml.kanaries.net/playground/gradient-descent), [K-Means](https://ml.kanaries.net/playground/kmeans), [decision tree](https://ml.kanaries.net/playground/decision-tree), and [Random Forest](https://ml.kanaries.net/playground/random-forest) playgrounds with side-by-side JS and Python code.
 
 ## How it compares
 
-@kanaries/ml focuses on **classical machine learning** — the scikit-learn side of ML — rather than deep learning:
+`@kanaries/ml` focuses on **classical tabular, clustering, anomaly-detection, and text ML** — the scikit-learn side of ML — rather than GPU deep learning. See the [detailed runtime comparison guide](https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison).
 
 | Library | Focus | Choose it when |
 | --- | --- | --- |
-| **@kanaries/ml** | Classical ML with a scikit-learn-style API | You work with tabular data — classification, regression, clustering, anomaly detection — and want it in JS/TS without a Python backend |
-| **TensorFlow.js** | Deep learning, GPU-accelerated tensors | You need neural networks, computer vision, or NLP models in the browser |
-| **ml.js** | Collection of standalone numeric/ML packages | You want individual algorithms as separate small packages |
+| **@kanaries/ml** | Classical ML with a scikit-learn-style API (zero deps, pure TS) | You work with tabular data, clustering, anomaly detection, TF-IDF, or pipelines in browser, Node.js, or Edge without a Python backend |
+| **TensorFlow.js / ONNX Runtime Web** | Deep learning, GPU-accelerated tensor graphs | You need CNNs, audio/vision models, or transformer embeddings (pair them with `@kanaries/ml` for downstream clustering or anomaly detection) |
+| **Pyodide** | Full CPython + NumPy + scikit-learn in WASM | You are building an in-browser Python notebook and can afford a 15–40 MB WASM cold start |
+| **ml.js** | Collection of standalone numeric/ML packages | You want individual independent packages rather than a unified `Pipeline` + serialization ecosystem |
 
 ## Installation
 
@@ -43,31 +42,45 @@ npm install @kanaries/ml
 yarn add @kanaries/ml
 ```
 
-## Quick Start
+Import from the root package or use **subpath imports** (`@kanaries/ml/clusters`, `@kanaries/ml/ensemble`, `@kanaries/ml/linear`, `@kanaries/ml/pipeline`, `@kanaries/ml/metrics`, etc.) to keep browser and edge bundles lean:
 
 ```ts
-import { Neighbors } from '@kanaries/ml';
+import { KMeans } from '@kanaries/ml/clusters';
+import { IsolationForest } from '@kanaries/ml/ensemble';
+```
+
+## Quick Start
+
+### End-to-End Pipeline & Portable JSON Serialization
+
+```ts
+import { Pipeline, loadModel, Linear, utils, Metrics } from '@kanaries/ml';
 
 const trainX = [
-    [0.12, 0.2, /* ... */ 0.2],
-    [0.21, 0.3, /* ... */ 0.2],
+    [1.0, 100], [1.4, 105], [2.0, 110],
+    [8.0, 20],  [8.6, 18],  [9.1, 15],
 ];
-const trainY = [0, 1];
+const trainY = [0, 0, 0, 1, 1, 1];
 
-const knn = new Neighbors.KNearestNeighbors(3, 'distance', 'euclidean');
-knn.fit(trainX, trainY);
+const pipe = new Pipeline({
+    steps: [
+        ['scaler', new utils.Preprocessing.StandardScaler()],
+        ['clf', new Linear.LogisticRegression({ learningRate: 0.1, maxIter: 400 })],
+    ],
+});
+pipe.fit(trainX, trainY);
 
-const testX = [
-    [0.52, 0.72, /* ... */ 0.24],
-    [0.11, 0.98, /* ... */ 0.32],
-];
-const result = knn.predict(testX);
-console.log(result);
+// Persist anywhere (localStorage, Cloudflare KV, S3, Postgres) and restore without Python
+const json = JSON.stringify(pipe.toJSON());
+const restored = loadModel(json) as typeof pipe;
+
+const preds = restored.predict([[1.5, 104], [8.4, 19]]);
+console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
 ```
 
 ## Python vs JavaScript / TypeScript Examples
 
-If you already know scikit-learn, the fastest way to understand `@kanaries/ml` is to compare the same workflow side by side.
+All modern constructors in `@kanaries/ml` accept a single **options object** (preferred over legacy positional arguments).
 
 ### LogisticRegression
 
@@ -135,7 +148,7 @@ import { Clusters } from '@kanaries/ml';
 
 const X = [[0, 0], [0.2, 0.1], [4, 4], [4.1, 4.2]];
 
-const model = new Clusters.KMeans(2);
+const model = new Clusters.KMeans({ n_clusters: 2, random_state: 0 });
 const labels = model.fitPredict(X);
 ```
 
@@ -173,7 +186,7 @@ import { Tree } from '@kanaries/ml';
 const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
 const y = [0, 1, 1, 0];
 
-const clf = new Tree.DecisionTreeClassifier({ max_depth: 3, criterion: 'gini' });
+const clf = new Tree.DecisionTreeClassifier({ max_depth: 3, criterion: 'gini', randomState: 0 });
 clf.fit(X, y);
 const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
 ```
@@ -199,7 +212,7 @@ X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]]
 
 clf = IsolationForest(n_estimators=50, contamination=0.25, random_state=0)
 clf.fit(X)
-pred = clf.predict(X)
+pred = clf.predict(X) # -1 anomaly, 1 normal
 ```
 
 </td>
@@ -210,47 +223,61 @@ import { Ensemble } from '@kanaries/ml';
 
 const X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]];
 
-const clf = new Ensemble.IsolationForest(256, 50, 0.25);
+const clf = new Ensemble.IsolationForest({
+    subsampling_size: 256,
+    tree_num: 50,
+    contamination: 0.25,
+    random_state: 0,
+});
 clf.fit(X);
-const pred = clf.predict(X);
+const pred = clf.predict(X); // 1 anomaly, 0 normal
 ```
 
 </td>
 </tr>
 </table>
 
-For side-by-side Python and JavaScript examples across the algorithm docs, see [the documentation site](https://ml.kanaries.net/docs/apis).
+For the full class-by-class mapping from Python to TypeScript, see [scikit-learn Equivalents in JS & TypeScript](https://ml.kanaries.net/docs/sklearn-equivalents).
 
-## Supported Algorithms
+## Supported Modules & Algorithms
 
+- **[Pipeline & Serialization](https://ml.kanaries.net/docs/apis/pipeline)**: `Pipeline`, `makePipeline`, `ColumnTransformer`, `FeatureUnion`, `model.toJSON()`, `loadModel()`
+- **[Ensemble](https://ml.kanaries.net/docs/apis/ensemble)**: `HistGradientBoostingClassifier`, `HistGradientBoostingRegressor`, `XGBoostClassifier`, `XGBoostRegressor`, `GradientBoostingClassifier`, `GradientBoostingRegressor`, `RandomForestClassifier`, `RandomForestRegressor`, `ExtraTreesClassifier`, `ExtraTreesRegressor`, `AdaBoostClassifier`, `AdaBoostRegressor`, `BaggingClassifier`, `BaggingRegressor`, `IsolationForest`, `VotingClassifier`, `VotingRegressor`, `StackingClassifier`, `StackingRegressor`
 - **[Tree](https://ml.kanaries.net/docs/apis/tree)**: `DecisionTreeClassifier`, `DecisionTreeRegressor`, `ExtraTreeClassifier`, `ExtraTreeRegressor`
-- **[Ensemble](https://ml.kanaries.net/docs/apis/ensemble)**: `RandomForestClassifier`, `RandomForestRegressor`, `ExtraTreesClassifier`, `ExtraTreesRegressor`, `GradientBoostingClassifier`, `GradientBoostingRegressor`, `XGBoostClassifier`, `XGBoostRegressor`, `AdaBoostClassifier`, `AdaBoostRegressor`, `BaggingClassifier`, `BaggingRegressor`, `IsolationForest`
-- **[Linear Models](https://ml.kanaries.net/docs/apis/linear)**: `LinearRegression`, `LogisticRegression`, `PolynomialRegression`, `Ridge`, `Lasso`, `ElasticNet`, `HuberRegressor`, `RANSACRegressor`, `TheilSenRegressor`, `QuantileRegressor`, `BayesianRidge`, `ARDRegression`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`
-- **[Support Vector Machines](https://ml.kanaries.net/docs/apis/svm)**: `SVC`, `NuSVC` (SMO dual solvers, one-vs-one multiclass, linear/rbf/poly/sigmoid kernels), `LinearSVC`, `LinearSVR`
+- **[Linear Models](https://ml.kanaries.net/docs/apis/linear)**: `LinearRegression`, `LogisticRegression`, `PolynomialRegression`, `RidgeRegression` (`Ridge`), `RidgeClassifier`, `LassoRegression` (`Lasso`), `ElasticNet`, `SGDClassifier`, `SGDRegressor`, `Perceptron`, `HuberRegressor`, `RANSACRegressor`, `TheilSenRegressor`, `QuantileRegressor`, `BayesianRidge`, `ARDRegression`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`
+- **[Support Vector Machines](https://ml.kanaries.net/docs/apis/svm)**: `SVC`, `NuSVC`, `SVR`, `NuSVR`, `OneClassSVM`, `LinearSVC`, `LinearSVR`
 - **[Neighbors](https://ml.kanaries.net/docs/apis/neighbors)**: `KNeighborsClassifier` (`KNearestNeighbors`), `KNeighborsRegressor`, `RadiusNeighborsClassifier`, `RadiusNeighborsRegressor`, `NearestNeighbors`, `NearestCentroid`, `LocalOutlierFactor`, `BallTree`, `KDTree`
 - **[Naive Bayes](https://ml.kanaries.net/docs/apis/bayes)**: `GaussianNB`, `MultinomialNB`, `ComplementNB`, `BernoulliNB`, `CategoricalNB`
-- **[Clustering](https://ml.kanaries.net/docs/apis/clusters)**: `KMeans`, `Birch`, `AffinityPropagation`, `BisectingKMeans`, `DBSCAN` (`DBScan`), `HDBSCAN` (`HDBScan`), `OPTICS`, `MeanShift`
-- **[Text Feature Extraction](https://ml.kanaries.net/docs/apis/feature_extraction)**: `CountVectorizer`, `TfidfTransformer`, `TfidfVectorizer`, `HashingVectorizer`, `DictVectorizer`, `FeatureHasher`
+- **[Clustering](https://ml.kanaries.net/docs/apis/clusters)**: `KMeans`, `MiniBatchKMeans`, `EMeans`, `DBSCAN`, `HDBSCAN`, `OPTICS`, `MeanShift`, `AgglomerativeClustering`, `SpectralClustering`, `Birch`, `AffinityPropagation`, `BisectingKMeans`, `kmeansPlusPlus`
+- **[Mixture Models](https://ml.kanaries.net/docs/apis/mixture)**: `GaussianMixture`, `BayesianGaussianMixture`
+- **[Discriminant Analysis](https://ml.kanaries.net/docs/apis/discriminant-analysis)**: `LDA` (`LinearDiscriminantAnalysis`), `QDA` (`QuadraticDiscriminantAnalysis`)
+- **[Neural Network](https://ml.kanaries.net/docs/apis/neural_network)**: `MLPClassifier`, `MLPRegressor`, `BernoulliRBM`
+- **[Gaussian Processes](https://ml.kanaries.net/docs/apis/gaussian_process)**: `GaussianProcessClassifier`, `GaussianProcessRegressor`
+- **[Kernel Methods](https://ml.kanaries.net/docs/apis/kernel)**: `KernelRidge`, `KernelDensity`, `RBFSampler`, `Nystroem`
+- **[Text & Feature Extraction](https://ml.kanaries.net/docs/apis/feature_extraction)**: `CountVectorizer`, `TfidfTransformer`, `TfidfVectorizer`, `HashingVectorizer`, `DictVectorizer`, `FeatureHasher`
 - **[Decomposition](https://ml.kanaries.net/docs/apis/decomposition)**: `PCA`, `TruncatedSVD`, `SparsePCA`, `KernelPCA`, `FastICA`, `NMF`, `IncrementalPCA`, `FactorAnalysis`, `LatentDirichletAllocation`
 - **[Cross Decomposition](https://ml.kanaries.net/docs/apis/cross_decomposition)**: `PLSRegression`, `CCA`
 - **[Manifold Learning](https://ml.kanaries.net/docs/apis/manifold)**: `TSNE`, `MDS`, `SpectralEmbedding`, `LocallyLinearEmbedding` (`LLE`), `Isomap`
 - **[Covariance](https://ml.kanaries.net/docs/apis/covariance)**: `EmpiricalCovariance`, `ShrunkCovariance`, `LedoitWolf`, `OAS`, `GraphicalLasso`, `MinCovDet`, `EllipticEnvelope`
 - **[Feature Selection](https://ml.kanaries.net/docs/apis/feature_selection)**: `SelectFromModel`, `RFE`, `RFECV`, `chi2`, `fClassif`, `mutualInfoClassif`, `mutualInfoRegression`
+- **[Calibration, Multiclass, Multi-Output, Isotonic, Impute & Dummy](https://ml.kanaries.net/docs/apis)**: `CalibratedClassifierCV`, `OneVsRestClassifier`, `OneVsOneClassifier`, `MultiOutputClassifier`, `MultiOutputRegressor`, `ClassifierChain`, `RegressorChain`, `IsotonicRegression`, `IterativeImputer`, `DummyClassifier`, `DummyRegressor`, `TransformedTargetRegressor`, `GaussianRandomProjection`, `SparseRandomProjection`
 - **[Semi-Supervised](https://ml.kanaries.net/docs/apis/semi_supervised)**: `LabelPropagation`, `LabelSpreading`, `SelfTrainingClassifier`
-- **[Multi-Output](https://ml.kanaries.net/docs/apis/multioutput)**: `MultiOutputClassifier`, `MultiOutputRegressor`, `ClassifierChain`, `RegressorChain`
-- **[Imputation](https://ml.kanaries.net/docs/apis/impute)**: `IterativeImputer`
-- **[Neural Network](https://ml.kanaries.net/docs/apis/neural_network)**: `BernoulliRBM`
-- **[Metrics](https://ml.kanaries.net/docs/apis/metrics)**: `accuracyScore`, `precisionScore`, `recallScore`, `f1Score`, `precisionRecallFscoreSupport`, `confusionMatrix`, `rocCurve`, `rocAucScore`, `precisionRecallCurve`, `meanSquaredError`, `r2Score`, `adjustedRandScore`
-- **[Utilities](https://ml.kanaries.net/docs/apis/utils)**: preprocessing scalers, `SplineTransformer`, `TargetEncoder`, `MultiLabelBinarizer`, `permutationImportance`, `partialDependence`, splitters, search/CV helpers, linear algebra helpers and math functions
-- **Composition / kernels / projections**: `TransformedTargetRegressor`, `KernelRidge`, `KernelDensity`, `GaussianRandomProjection`, `SparseRandomProjection`
+- **[Metrics, Datasets, Sparse Data & Utilities](https://ml.kanaries.net/docs/apis/metrics)**: classification/regression/clustering metrics, `CSRMatrix`, `Datasets` generators (`makeBlobs`, `makeMoons`, `makeClassification`, etc.), scalers, encoders, `permutationImportance`, `partialDependence`, splitters, `GridSearchCV`, `RandomizedSearchCV`, and `utils.asyncMode`
 
-`KNearstNeighbors` remains available as a deprecated compatibility alias of `KNearestNeighbors`.
+## For AI Agents & Coding Assistants
+
+`@kanaries/ml` publishes structured, agent-readable discovery artifacts so coding and research agents can choose estimators and write exact TypeScript without hallucinations:
+
+- **Canonical LLM index**: [`https://ml.kanaries.net/llms.txt`](https://ml.kanaries.net/llms.txt) (task routing, sklearn equivalents, guides, and module links)
+- **Per-module compact context**: `https://ml.kanaries.net/llms/{module}.txt` (e.g. `/llms/clusters.txt`, `/llms/ensemble.txt`, `/llms/pipeline.txt`)
+- **Machine-readable API & parameter catalog**: [`https://ml.kanaries.net/api/agent/catalog.json`](https://ml.kanaries.net/api/agent/catalog.json) (also bundled inside npm at `@kanaries/ml/catalog.json` and `@kanaries/ml/llms.txt`)
+- **Agent search endpoint**: `https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}`
+- **Context7 config**: [`context7.json`](./context7.json)
+- **Agent Skill**: [`skills/kanaries-ml/SKILL.md`](./skills/kanaries-ml/SKILL.md)
 
 ## Advanced Features
 
 ### Model selection
-
-Tune hyperparameters and validate models the same way you would in scikit-learn:
 
 ```ts
 import { utils, Tree } from '@kanaries/ml';
@@ -264,9 +291,9 @@ search.fit(X, y);
 console.log(search.bestParams, search.bestScore);
 ```
 
-### asyncMode
+### Non-blocking execution with `asyncMode`
 
-`asyncMode` runs a synchronous function in a worker (Web Worker or Node.js worker thread) and returns a `Promise`, keeping UIs responsive during training:
+`utils.asyncMode` runs a synchronous function inside a Web Worker (browser) or `worker_threads` (Node.js) and returns a `Promise`:
 
 ```ts
 import { utils } from '@kanaries/ml';
@@ -277,40 +304,23 @@ const runAsync = utils.asyncMode(heavy);
 const result = await runAsync(5);
 ```
 
-### trainTestSplit
-
-`utils.Sampling.trainTestSplit` splits samples into train/test sets and supports reproducible shuffling with `randomState`:
-
-```ts
-import { utils } from '@kanaries/ml';
-
-const X = [[1], [2], [3], [4], [5]];
-const y = [0, 0, 1, 1, 1];
-
-const { XTrain, XTest, yTrain, yTest } = utils.Sampling.trainTestSplit(X, y, {
-    testSize: 0.4,
-    randomState: 42,
-});
-```
-
-## Documentation
-
-Full guides, algorithm explanations, and API references live at **[ml.kanaries.net/docs](https://ml.kanaries.net/docs)**. Every algorithm page includes runnable JavaScript examples with their Python equivalents.
-
 ## Development
 
 ```sh
 # Install dependencies
 yarn
 
-# Run tests
+# Run unit & sklearn-parity tests
 npm run test
 
-# Build the library
+# Build the library (root + subpath exports + type definitions)
 yarn build
 
-# Start the example development server
-yarn dev
+# Test packed ESM, CJS, subpath, and TypeScript consumers
+yarn test:package
+
+# Regenerate coverage report vs scikit-learn 1.5
+npm run coverage:sklearn
 ```
 
 ## License

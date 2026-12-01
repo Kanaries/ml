@@ -1,20 +1,71 @@
 # @kanaries/ml Documentation
 
-> @kanaries/ml is a scikit-learn-style machine learning library for JavaScript and TypeScript that runs in browser and Node.js environments.
+> @kanaries/ml is a zero-dependency, scikit-learn-style classical machine learning library for JavaScript and TypeScript (93/118 sklearn 1.5 estimators, 78.8% parity; 65/88 transformers) running in browsers, Node.js, and edge runtimes.
 
-Use the Markdown links below for retrieval and reading. HTML pages are the canonical human-facing documentation. The API follows familiar `fit`, `predict`, and transformation patterns for classical machine learning.
+Use the Markdown links below or the machine-readable JSON catalog for retrieval and coding. HTML pages are the canonical human-facing documentation. Always prefer props-object constructors (e.g. `new Clusters.KMeans({ n_clusters: 3 })`) and `model.toJSON()` / `loadModel()` for persistence.
 
 Package: https://www.npmjs.com/package/@kanaries/ml
 Repository: https://github.com/Kanaries/ml
 Human documentation: https://ml.kanaries.net/docs
+Interactive ML tools: https://ml.kanaries.net/tools
+Algorithm playgrounds: https://ml.kanaries.net/playground
 Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
+Machine-readable API catalog (JSON): https://ml.kanaries.net/api/agent/catalog.json
+Per-module compact context: https://ml.kanaries.net/llms/{module}.txt
+Full documentation snapshot: https://ml.kanaries.net/llms-full.txt
 
 ## Start here
 
 - [Build JavaScript Machine Learning with @kanaries/ml](https://ml.kanaries.net/docs/index.html.md): Train and deploy scikit-learn-style ML models in JavaScript and TypeScript with @kanaries/ml. Installation, quickstart examples, guides, and full API docs.
 - [JavaScript Machine Learning APIs with @kanaries/ml](https://ml.kanaries.net/docs/apis/index.html.md): Browse @kanaries/ml JavaScript and TypeScript ML APIs: clustering, linear models, trees, ensembles, SVM, decomposition, metrics, and preprocessing utilities.
 
+## Quick Task-to-Estimator Routing
+
+| Task | Recommended @kanaries/ml API | Subpath import | Compact module context |
+| --- | --- | --- | --- |
+| Classification (tabular) | `Ensemble.HistGradientBoostingClassifier`, `Ensemble.RandomForestClassifier`, `Linear.LogisticRegression`, `NeuralNetwork.MLPClassifier`, `SVM.SVC` | `@kanaries/ml/ensemble`, `@kanaries/ml/linear` | https://ml.kanaries.net/llms/ensemble.txt |
+| Regression (tabular / robust) | `Linear.LinearRegression`, `Linear.RidgeRegression`, `Linear.LassoRegression`, `Linear.HuberRegressor`, `Ensemble.HistGradientBoostingRegressor`, `NeuralNetwork.MLPRegressor` | `@kanaries/ml/linear`, `@kanaries/ml/ensemble` | https://ml.kanaries.net/llms/linear.txt |
+| Clustering & embeddings | `Clusters.KMeans`, `Clusters.EMeans`, `Clusters.HDBSCAN`, `Clusters.DBSCAN`, `Mixture.GaussianMixture` | `@kanaries/ml/clusters`, `@kanaries/ml/mixture` | https://ml.kanaries.net/llms/clusters.txt |
+| Anomaly detection | `Ensemble.IsolationForest` (1=anomaly, 0=normal), `Neighbors.LocalOutlierFactor`, `Covariance.EllipticEnvelope`, `SVM.OneClassSVM` | `@kanaries/ml/ensemble`, `@kanaries/ml/neighbors` | https://ml.kanaries.net/llms/ensemble.txt |
+| Dimensionality reduction | `Decomposition.PCA`, `Decomposition.TruncatedSVD`, `Decomposition.NMF`, `Manifold.TSNE`, `Manifold.Isomap` | `@kanaries/ml/decomposition`, `@kanaries/ml/manifold` | https://ml.kanaries.net/llms/decomposition.txt |
+| Text & TF-IDF (sparse CSR) | `FeatureExtraction.TfidfVectorizer`, `FeatureExtraction.CountVectorizer` + `Bayes.MultinomialNB` | `@kanaries/ml/feature_extraction`, `@kanaries/ml/bayes` | https://ml.kanaries.net/llms/feature_extraction.txt |
+| Pipelines & serialization | `Pipeline`, `makePipeline`, `ColumnTransformer`, `FeatureUnion`, `model.toJSON()`, `loadModel()` | `@kanaries/ml/pipeline`, `@kanaries/ml/base` | https://ml.kanaries.net/llms/pipeline.txt |
+| Metrics & model selection | `Metrics` (`f1Score`, `rocAucScore`, `confusionMatrix`, `r2Score`), `utils.ModelSelection.GridSearchCV`, `utils.asyncMode` | `@kanaries/ml/metrics`, `@kanaries/ml/utils` | https://ml.kanaries.net/llms/metrics.txt |
+
+## Essential Routing, Migration & Guides
+
+- [scikit-learn Equivalents in JS & TypeScript](https://ml.kanaries.net/docs/sklearn-equivalents.md): Translate Python scikit-learn estimators and workflows to JavaScript and TypeScript with a searchable @kanaries/ml API mapping and compatibility notes.
+- [JS ML Libraries vs TensorFlow.js & Pyodide](https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md): Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for browser and Node.js ML across bundle size, classical tabular algorithms, and edge runtimes.
+- [Classical ML in Edge & Web Workers (JS/TS)](https://ml.kanaries.net/docs/guides/edge-and-web-workers-ml.md): Run classical ML training and inference in Cloudflare Workers, Vercel Edge, and browser Web Workers with pure TypeScript @kanaries/ml and JSON models.
+- [Migrate a scikit-learn Pipeline to TypeScript](https://ml.kanaries.net/docs/guides/migrating-sklearn-pipeline-to-typescript.md): Port a Python scikit-learn Pipeline, ColumnTransformer, cross-validation, and joblib artifact workflow to TypeScript with @kanaries/ml and loadModel().
+- [Isolation Forest in JavaScript: Guide & Demo](https://ml.kanaries.net/docs/guides/isolation-forest.md): Learn how Isolation Forest detects anomalies, tune contamination and tree count in an interactive browser demo, and run it in JavaScript with @kanaries/ml.
+- [IQR vs Z-Score vs Isolation Forest Compared](https://ml.kanaries.net/docs/guides/outlier-methods.md): See why a robust fence, a mean-based score and a multivariate anomaly detector can disagree, with a reproducible CSV example.
+- [How to Find Outliers in a CSV File Without Python](https://ml.kanaries.net/docs/guides/find-outliers-csv.md): Review unusual CSV values with IQR, Z-score and modified Z-score, preserve original records, and export flags without uploading your data.
+- [How to Choose a Polynomial Degree Safely](https://ml.kanaries.net/docs/guides/choose-polynomial-degree.md): Compare polynomial fits using held-out errors and residuals instead of choosing the curve with the highest training R².
+- [How Outliers Change a Regression Line](https://ml.kanaries.net/docs/guides/outliers-regression.md): Inspect leverage and residuals with paired fits before deciding whether an unusual observation should be corrected or retained.
+- [Customer Segmentation from CSV: RFM Guide](https://ml.kanaries.net/docs/guides/customer-segmentation-csv.md): Turn dated transactions into recency, frequency and monetary features, then inspect reproducible K-Means customer groups in your browser.
+- [RFM Scoring vs K-Means Customer Segmentation](https://ml.kanaries.net/docs/guides/rfm-vs-kmeans.md): Compare explicit RFM score rules with distance-based customer clusters, including ties, skew, stability and how to validate a segment.
+
+## Interactive Browser Tools & Playgrounds
+
+- [Outlier Calculator](https://ml.kanaries.net/tools/outlier-calculator): Detect CSV or number-list outliers with IQR (1.5x Tukey fences), Z-score, Modified Z-score, Grubbs test (alpha=0.05), and multivariate Isolation Forest.
+- [Quadratic Regression Calculator](https://ml.kanaries.net/tools/quadratic-regression-calculator): Fit y = ax^2 + bx + c to CSV data, recover standard coefficients and vertex (h, k), check R^2 and holdout RMSE, and export JS/Python code.
+- [Linear & Ridge Regression Calculator](https://ml.kanaries.net/tools/linear-regression-calculator): Fit single or multi-feature OLS and L2 Ridge regression on CSV data with R^2, Adjusted R^2, RMSE, coefficients, and residuals.
+- [Logistic Regression Calculator](https://ml.kanaries.net/tools/logistic-regression-calculator): Fit binary logistic regression on CSV data with odds ratios, sigmoid/decision boundary charts, and instant predictions.
+- [Polynomial Regression Calculator](https://ml.kanaries.net/tools/polynomial-regression-calculator): Compare degree 1-6 polynomial curves on CSV data with fixed 80/20 holdout RMSE and residual plots.
+- [Confusion Matrix & F1 Calculator](https://ml.kanaries.net/tools/confusion-matrix-calculator): Compute accuracy, precision, recall, specificity, F1 (macro/micro/weighted), MCC, and Cohen kappa for 2-class or multiclass predictions.
+- [ROC-AUC & PR Curve Calculator](https://ml.kanaries.net/tools/roc-auc-calculator): Plot ROC and Precision-Recall curves from CSV scores, tune thresholds, find Youden J and Best F1, and compute Brier score.
+- [Customer Segmentation & RFM Tool](https://ml.kanaries.net/tools/customer-segmentation): Segment numeric customer CSVs or raw transaction logs (RFM) using K-Means directly in the browser.
+- [PCA Visualization Playground](https://ml.kanaries.net/playground/pca): Inspect explained variance, principal axes, and interactive 2D projections on multivariate data.
+- [KNN Visualization Playground](https://ml.kanaries.net/playground/knn): Draw labeled points and inspect live k-Nearest Neighbors decision boundaries, metrics, and weighted voting.
+- [Gradient Descent Visualization](https://ml.kanaries.net/playground/gradient-descent): Compare SGD, Momentum, and Adam optimization trajectories on convex and non-convex surfaces.
+- [K-Means Clustering Playground](https://ml.kanaries.net/playground/kmeans): Step through centroid initialization, cluster assignments, and inertia updates on blobs and moons.
+- [Decision Tree Visualization](https://ml.kanaries.net/playground/decision-tree): Tune depth and split criteria while connecting 2D decision regions to the fitted tree rules.
+- [Random Forest Playground](https://ml.kanaries.net/playground/random-forest): Compare a single decision tree against a bootstrap-aggregated Random Forest on noisy classes.
+
 ## Pipeline
+
+Compact module snapshot: https://ml.kanaries.net/llms/pipeline.txt
 
 - [ML Pipelines in JavaScript](https://ml.kanaries.net/docs/apis/pipeline/index.html.md): Chain preprocessing, feature extraction, and ML estimators in JavaScript or TypeScript with Pipeline and makePipeline from @kanaries/ml for browser and Node.js.
 - [ColumnTransformer in JavaScript](https://ml.kanaries.net/docs/apis/pipeline/column-transformer.md): Apply different scalers, encoders, or transformers to specific feature columns in JavaScript and TypeScript with ColumnTransformer from @kanaries/ml.
@@ -22,9 +73,13 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Serialization
 
+Compact module snapshot: https://ml.kanaries.net/llms/serialization.txt
+
 - [Model Serialization in JavaScript](https://ml.kanaries.net/docs/apis/serialization/index.html.md): Save and load trained @kanaries/ml models in browser or Node.js using toJSON(), loadModel(), and fromJSON() with full Pipeline and typed-state support.
 
 ## Clustering
+
+Compact module snapshot: https://ml.kanaries.net/llms/clusters.txt
 
 - [Clustering in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/clusters/index.html.md): Explore clustering algorithms in JavaScript and TypeScript with @kanaries/ml, including K-Means, DBSCAN, HDBSCAN, Mean Shift, OPTICS, and clustering utilities.
 - [K-Means in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/clusters/kmeans.md): Run K-Means clustering in JavaScript and TypeScript with @kanaries/ml. Includes k-means++ restarts, sample weights, inertia, serialization, and live demo.
@@ -38,11 +93,15 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Mixture Models
 
+Compact module snapshot: https://ml.kanaries.net/llms/mixture.txt
+
 - [Gaussian Mixture Models in JavaScript](https://ml.kanaries.net/docs/apis/mixture/index.html.md): Fit Gaussian Mixture and Variational Bayesian Mixture models in JavaScript and TypeScript with @kanaries/ml for soft clustering and density estimation.
 - [GaussianMixture (GMM) in JavaScript](https://ml.kanaries.net/docs/apis/mixture/gaussian-mixture.md): Run Expectation-Maximization Gaussian Mixture Models in JavaScript and TypeScript with @kanaries/ml. Supports full, diag, tied, and spherical covariances.
 - [BayesianGaussianMixture in JavaScript](https://ml.kanaries.net/docs/apis/mixture/bayesian-gaussian-mixture.md): Fit Variational Bayesian Gaussian Mixture Models with Dirichlet Process priors in JavaScript and TypeScript using @kanaries/ml for automatic cluster pruning.
 
 ## Linear Models
+
+Compact module snapshot: https://ml.kanaries.net/llms/linear.txt
 
 - [Linear Models in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/linear/index.html.md): Explore linear regression, logistic regression, regularized regression, and linear classification in JavaScript and TypeScript with @kanaries/ml.
 - [Linear Regression in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/linear/linearRegression.md): Fit ordinary least squares linear regression in JavaScript and TypeScript with @kanaries/ml. Includes interactive playground, sklearn comparison, and API docs.
@@ -58,11 +117,15 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Discriminant Analysis
 
+Compact module snapshot: https://ml.kanaries.net/llms/discriminant-analysis.txt
+
 - [Discriminant Analysis in JavaScript](https://ml.kanaries.net/docs/apis/discriminant-analysis/index.html.md): Run Linear (LDA) and Quadratic (QDA) Discriminant Analysis in JavaScript and TypeScript with @kanaries/ml for classification and supervised projection.
 - [Linear Discriminant Analysis in JS](https://ml.kanaries.net/docs/apis/discriminant-analysis/lda.md): Run Linear Discriminant Analysis (LDA) classification and supervised projection in JavaScript and TypeScript with @kanaries/ml using SVD or eigen solvers.
 - [Quadratic Discriminant Analysis in JS](https://ml.kanaries.net/docs/apis/discriminant-analysis/qda.md): Train Quadratic Discriminant Analysis (QDA) classifiers with per-class covariances in JavaScript and TypeScript using @kanaries/ml for browser and Node.js.
 
 ## Tree
+
+Compact module snapshot: https://ml.kanaries.net/llms/tree.txt
 
 - [Tree Models in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/tree/index.html.md): Explore decision trees and extra trees in JavaScript and TypeScript with @kanaries/ml for interpretable tabular classification and regression.
 - [Decision Tree Classifier in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/tree/decisionTreeClassifier.md): Train interpretable decision tree classifiers in JavaScript and TypeScript with @kanaries/ml. Includes interactive playground, sklearn comparison, and API docs.
@@ -71,6 +134,8 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 - [Extra Tree Regressor in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/tree/extraTreeRegressor.md): Fit randomized ExtraTreeRegressor models in JavaScript and TypeScript with @kanaries/ml. Includes live playground, quick start code, and API reference.
 
 ## Ensemble
+
+Compact module snapshot: https://ml.kanaries.net/llms/ensemble.txt
 
 - [Ensemble Learning in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/ensemble/index.html.md): Explore ensemble learning algorithms in JavaScript and TypeScript with @kanaries/ml, including Isolation Forest, AdaBoost, random forests, and bagging models.
 - [Isolation Forest in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/ensemble/iforest.md): Detect anomalies in JavaScript and TypeScript with IsolationForest in @kanaries/ml. Includes contamination tuning, anomaly scoring, and sklearn comparison.
@@ -90,21 +155,31 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Calibration
 
+Compact module snapshot: https://ml.kanaries.net/llms/calibration.txt
+
 - [Probability Calibration in JavaScript](https://ml.kanaries.net/docs/apis/calibration/index.html.md): Calibrate classifier probabilities with Platt scaling and isotonic regression in JavaScript and TypeScript using CalibratedClassifierCV from @kanaries/ml.
 
 ## Multiclass
+
+Compact module snapshot: https://ml.kanaries.net/llms/multiclass.txt
 
 - [Multiclass Wrappers (OvR & OvO) in JS](https://ml.kanaries.net/docs/apis/multiclass/index.html.md): Turn any binary classifier into a multiclass model in JavaScript and TypeScript with OneVsRestClassifier and OneVsOneClassifier from @kanaries/ml.
 
 ## Isotonic Regression
 
+Compact module snapshot: https://ml.kanaries.net/llms/isotonic.txt
+
 - [Isotonic Regression in JavaScript](https://ml.kanaries.net/docs/apis/isotonic/index.html.md): Fit monotonic non-decreasing or non-increasing 1D curves in JavaScript and TypeScript with IsotonicRegression and PAVA from @kanaries/ml.
 
 ## Dummy Baselines
 
+Compact module snapshot: https://ml.kanaries.net/llms/dummy.txt
+
 - [Dummy Baselines in JavaScript](https://ml.kanaries.net/docs/apis/dummy/index.html.md): Benchmark classifiers and regressors against simple baseline strategies in JavaScript and TypeScript using DummyClassifier and DummyRegressor from @kanaries/ml.
 
 ## Covariance
+
+Compact module snapshot: https://ml.kanaries.net/llms/covariance.txt
 
 - [Robust Covariance in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/covariance/index.html.md): Estimate empirical, shrinkage, sparse Graphical Lasso, and robust FAST-MCD covariance matrices in JavaScript and TypeScript with @kanaries/ml.
 - [MinCovDet (FAST-MCD) in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/covariance/minCovDet.md): Estimate outlier-resistant multivariate location, covariance, and Mahalanobis distances in JavaScript and TypeScript with MinCovDet from @kanaries/ml.
@@ -113,11 +188,15 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Feature Selection
 
+Compact module snapshot: https://ml.kanaries.net/llms/feature_selection.txt
+
 - [Feature Selection in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/feature_selection/index.html.md): Prune noisy and redundant tabular columns in JavaScript and TypeScript using SelectFromModel, RFE, RFECV, chi2, ANOVA F, and mutual information in @kanaries/ml.
 - [SelectFromModel, RFE, and RFECV in JavaScript](https://ml.kanaries.net/docs/apis/feature_selection/selectors.md): Run model-based and recursive feature selection in JavaScript and TypeScript with SelectFromModel, RFE, and RFECV from @kanaries/ml for browser and Node.js.
 - [Univariate Feature Selection in JavaScript](https://ml.kanaries.net/docs/apis/feature_selection/univariate.md): Rank features with chi2, ANOVA F (fClassif), and k-NN mutual information in JavaScript and TypeScript using FeatureSelection from @kanaries/ml.
 
 ## Feature Extraction
+
+Compact module snapshot: https://ml.kanaries.net/llms/feature_extraction.txt
 
 - [Text Feature Extraction in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/feature_extraction/index.html.md): Convert raw text and dictionaries into sparse CSR count and TF-IDF matrices in JavaScript and TypeScript with @kanaries/ml for browser and Node.js NLP.
 - [CountVectorizer in JavaScript and TypeScript](https://ml.kanaries.net/docs/apis/feature_extraction/countVectorizer.md): Tokenize raw text into sparse CSR bag-of-words and n-gram count matrices in JavaScript and TypeScript with FeatureExtraction.CountVectorizer from @kanaries/ml.
@@ -127,10 +206,14 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Imputation
 
+Compact module snapshot: https://ml.kanaries.net/llms/impute.txt
+
 - [Missing-Value Imputation in JavaScript](https://ml.kanaries.net/docs/apis/impute/index.html.md): Handle NaN missing values in tabular JavaScript and TypeScript ML pipelines with IterativeImputer (MICE) from @kanaries/ml in browser and Node.js.
 - [IterativeImputer in JavaScript and TypeScript](https://ml.kanaries.net/docs/apis/impute/iterativeImputer.md): Impute missing NaN features using multivariate round-robin regression (MICE) in JavaScript and TypeScript with Impute.IterativeImputer from @kanaries/ml.
 
 ## Neighbors
+
+Compact module snapshot: https://ml.kanaries.net/llms/neighbors.txt
 
 - [Nearest-Neighbor Algorithms in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/neighbors/index.html.md): Explore k-nearest neighbors, radius neighbors, centroid classifiers, Ball Tree, and KD Tree in JavaScript and TypeScript with @kanaries/ml.
 - [k-Nearest Neighbors in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/neighbors/knn.md): Classify data with k-Nearest Neighbors (KNN) in JavaScript and TypeScript using @kanaries/ml. Includes distance metrics, sklearn comparison, and API docs.
@@ -145,6 +228,8 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## SVM
 
+Compact module snapshot: https://ml.kanaries.net/llms/svm.txt
+
 - [Support Vector Machines in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/svm/index.html.md): Explore SVC, NuSVC, LinearSVC, and LinearSVR in JavaScript and TypeScript with @kanaries/ml for margin-based classification and regression.
 - [Support Vector Classifier (SVC) in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/svm/SVC.md): Train support vector classifiers with linear, RBF, and polynomial kernels in JavaScript and TypeScript using SVC in @kanaries/ml.
 - [NuSVC in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/svm/NuSVC.md): Learn what NuSVC does, when to use it, and how to run NuSVC in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications.
@@ -152,6 +237,8 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 - [Linear SVR in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/svm/LinearSVR.md): Learn what Linear SVR does, when to use it, and how to run LinearSVR in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications.
 
 ## Naive Bayes
+
+Compact module snapshot: https://ml.kanaries.net/llms/bayes.txt
 
 - [Naive Bayes in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/bayes/index.html.md): Explore Gaussian, Multinomial, Complement, Bernoulli, and Categorical Naive Bayes in JavaScript and TypeScript with @kanaries/ml.
 - [GaussianNB in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/bayes/gaussianNB.md): Train Gaussian Naive Bayes classifiers for continuous numeric features in JavaScript and TypeScript with Bayes.GaussianNB from @kanaries/ml.
@@ -161,6 +248,8 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 - [Categorical Naive Bayes in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/bayes/categoricalNB.md): Classify categorical features with CategoricalNB in JavaScript and TypeScript using @kanaries/ml. Includes smoothing options, examples, and API reference.
 
 ## Decomposition
+
+Compact module snapshot: https://ml.kanaries.net/llms/decomposition.txt
 
 - [Dimensionality Reduction in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/decomposition/index.html.md): Explore PCA, Kernel PCA, FastICA, NMF, Incremental PCA, Sparse PCA, and Truncated SVD in JavaScript and TypeScript with @kanaries/ml.
 - [PCA in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/decomposition/pca.md): Learn what PCA does, when to use it, and how to run PCA in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications.
@@ -175,11 +264,15 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Kernel Methods
 
+Compact module snapshot: https://ml.kanaries.net/llms/kernel.txt
+
 - [Kernel Ridge, Density & Approximation in JS](https://ml.kanaries.net/docs/apis/kernel/index.html.md): Use @kanaries/ml for kernel regression, density estimation and approximate nonlinear feature maps in JavaScript or TypeScript in the browser or Node.js.
 - [RBFSampler Random Fourier Features in JavaScript](https://ml.kanaries.net/docs/apis/kernel/rbfSampler.md): Approximate RBF kernels with random Fourier features in JavaScript and TypeScript using RBFSampler in @kanaries/ml for dense or sparse linear models.
 - [Nyström Kernel Approximation in JavaScript](https://ml.kanaries.net/docs/apis/kernel/nystroem.md): Use @kanaries/ml to build nonlinear features from sampled landmarks with the Nyström method in JavaScript or TypeScript for browser and Node.js models.
 
 ## Gaussian Processes
+
+Compact module snapshot: https://ml.kanaries.net/llms/gaussian_process.txt
 
 - [Gaussian Processes in JavaScript and TypeScript](https://ml.kanaries.net/docs/apis/gaussian_process/index.html.md): Run Gaussian Process regression with uncertainty bands and Laplace GP classification in JavaScript and TypeScript using @kanaries/ml in browser and Node.js.
 - [Gaussian Process Regression in JavaScript](https://ml.kanaries.net/docs/apis/gaussian_process/regressor.md): Fit a smooth curve and predict its uncertainty with GaussianProcessRegressor in @kanaries/ml, using the same JavaScript API in the browser and Node.js.
@@ -187,17 +280,25 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Cross Decomposition
 
+Compact module snapshot: https://ml.kanaries.net/llms/cross_decomposition.txt
+
 - [PLS Regression and CCA in JavaScript](https://ml.kanaries.net/docs/apis/cross_decomposition/index.html.md): Model paired multivariate feature and target blocks in JavaScript and TypeScript with CrossDecomposition.PLSRegression and CCA from @kanaries/ml.
 
 ## Random Projection
+
+Compact module snapshot: https://ml.kanaries.net/llms/random_projection.txt
 
 - [Gaussian & Sparse Random Projection in JS](https://ml.kanaries.net/docs/apis/random_projection/index.html.md): Compress wide feature matrices with Johnson-Lindenstrauss GaussianRandomProjection and SparseRandomProjection in JavaScript and TypeScript via @kanaries/ml.
 
 ## Compose
 
+Compact module snapshot: https://ml.kanaries.net/llms/compose.txt
+
 - [Transformed Target Regression in JavaScript](https://ml.kanaries.net/docs/apis/compose/index.html.md): Wrap any regressor with invertible log or custom target transforms in JavaScript and TypeScript using Compose.TransformedTargetRegressor from @kanaries/ml.
 
 ## Manifold
+
+Compact module snapshot: https://ml.kanaries.net/llms/manifold.txt
 
 - [Manifold Learning in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/manifold/index.html.md): Explore t-SNE, MDS, Spectral Embedding, and Locally Linear Embedding in JavaScript and TypeScript with @kanaries/ml for visualization and neighborhood analysis.
 - [Multidimensional Scaling (MDS) in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/manifold/MDS.md): Project pairwise distances into low-dimensional coordinates with Multidimensional Scaling (MDS) in JavaScript and TypeScript using @kanaries/ml.
@@ -208,10 +309,16 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Neural Network
 
-- [Lightweight Neural Models in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/neural_network/index.html.md): Explore Bernoulli RBM in JavaScript and TypeScript with @kanaries/ml for feature learning and latent representation workflows.
+Compact module snapshot: https://ml.kanaries.net/llms/neural_network.txt
+
+- [Neural Network Models in JavaScript](https://ml.kanaries.net/docs/apis/neural_network/index.html.md): Train MLPClassifier, MLPRegressor, and BernoulliRBM neural models in JavaScript and TypeScript with @kanaries/ml for browser, Node.js, and edge pipelines.
+- [MLPClassifier in JavaScript](https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier.md): Train multi-layer perceptron classifiers in JavaScript and TypeScript with MLPClassifier from @kanaries/ml using Adam or SGD in browser and Node.js.
+- [MLPRegressor in JavaScript](https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor.md): Train multi-layer perceptron regressors in JavaScript and TypeScript with MLPRegressor from @kanaries/ml using Adam or SGD in browser and Node.js.
 - [Bernoulli RBM in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/neural_network/bernoulliRBM.md): Learn what Bernoulli RBM does, when to use it, and how to run BernoulliRBM in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications.
 
 ## Semi-Supervised
+
+Compact module snapshot: https://ml.kanaries.net/llms/semi_supervised.txt
 
 - [Semi-Supervised Learning in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/semi_supervised/index.html.md): Explore Label Propagation, Label Spreading, and self-training in JavaScript and TypeScript with @kanaries/ml for partially labeled datasets.
 - [Label Propagation in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/semi_supervised/labelPropagation.md): Propagate labels across partially labeled datasets in JavaScript and TypeScript with LabelPropagation in @kanaries/ml for browser and Node.js workflows.
@@ -220,23 +327,33 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Multi-Output
 
+Compact module snapshot: https://ml.kanaries.net/llms/multioutput.txt
+
 - [Multi-Output Machine Learning in JavaScript](https://ml.kanaries.net/docs/apis/multioutput/index.html.md): Predict multiple correlated binary labels or numeric targets in JavaScript and TypeScript using ClassifierChain and RegressorChain from @kanaries/ml.
 - [ClassifierChain in JavaScript and TypeScript](https://ml.kanaries.net/docs/apis/multioutput/classifierChain.md): Model label dependencies in multi-label classification in JavaScript and TypeScript with MultiOutput.ClassifierChain from @kanaries/ml for browser and Node.js.
 - [RegressorChain in JavaScript and TypeScript](https://ml.kanaries.net/docs/apis/multioutput/regressorChain.md): Predict multiple correlated continuous targets in JavaScript and TypeScript with MultiOutput.RegressorChain from @kanaries/ml. Includes live playground.
 
 ## Datasets
 
+Compact module snapshot: https://ml.kanaries.net/llms/datasets.txt
+
 - [Synthetic ML Datasets in JavaScript](https://ml.kanaries.net/docs/apis/datasets/index.html.md): Generate reproducible synthetic datasets (makeBlobs, makeMoons, makeCircles, makeClassification, makeRegression) in JavaScript and TypeScript with @kanaries/ml.
 
 ## Sparse Data (CSRMatrix)
+
+Compact module snapshot: https://ml.kanaries.net/llms/data.txt
 
 - [CSRMatrix Sparse Matrices in JS](https://ml.kanaries.net/docs/apis/data/index.html.md): Represent high-dimensional sparse text and tabular features efficiently in JavaScript and TypeScript with CSRMatrix from @kanaries/ml for browser and Node.js.
 
 ## Metrics
 
+Compact module snapshot: https://ml.kanaries.net/llms/metrics.txt
+
 - [Metrics in JavaScript and TypeScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/metrics/index.html.md): Compute classification, regression, clustering, ROC/PR curve, and pairwise distance metrics in JavaScript and TypeScript with @kanaries/ml.
 
 ## Utilities
+
+Compact module snapshot: https://ml.kanaries.net/llms/utils.txt
 
 - [Machine Learning Utilities in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/utils/index.html.md): Use @kanaries/ml JavaScript ML utilities for preprocessing, train/test splitting, cross-validation, statistics, sampling, and Web Worker async execution.
 - [Preprocessing Utilities in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/utils/preprocessing.md): Scale numeric columns, encode categories, impute missing values, and filter features in JavaScript and TypeScript with utils.Preprocessing from @kanaries/ml.
@@ -250,22 +367,12 @@ Agent search: https://ml.kanaries.net/api/agent/search?q={query}&limit={1-20}
 
 ## Algebra
 
+Compact module snapshot: https://ml.kanaries.net/llms/algebra.txt
+
 - [Algebra Utilities in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/algebra/index.html.md): Run lightweight matrix transpose, determinants, Gaussian elimination, cofactors, and matrix inversion in JavaScript and TypeScript with @kanaries/ml Algebra.
 
 ## KMath
 
+Compact module snapshot: https://ml.kanaries.net/llms/KMath.txt
+
 - [KMath Utilities in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/KMath/index.html.md): Compute sums, expected mean, sample/population variance, standard deviation, and covariance in JavaScript and TypeScript with KMath from @kanaries/ml.
-
-## Optional
-
-- [How to Choose a Polynomial Degree Safely](https://ml.kanaries.net/docs/guides/choose-polynomial-degree.md): Compare polynomial fits using held-out errors and residuals instead of choosing the curve with the highest training R².
-- [Customer Segmentation from CSV: RFM Guide](https://ml.kanaries.net/docs/guides/customer-segmentation-csv.md): Turn dated transactions into recency, frequency and monetary features, then inspect reproducible K-Means customer groups in your browser.
-- [Classical ML in Edge & Web Workers (JS/TS)](https://ml.kanaries.net/docs/guides/edge-and-web-workers-ml.md): Run classical ML training and inference in Cloudflare Workers, Vercel Edge, and browser Web Workers with pure TypeScript @kanaries/ml and JSON models.
-- [How to Find Outliers in a CSV File Without Python](https://ml.kanaries.net/docs/guides/find-outliers-csv.md): Review unusual CSV values with IQR, Z-score and modified Z-score, preserve original records, and export flags without uploading your data.
-- [Isolation Forest in JavaScript: Guide & Demo](https://ml.kanaries.net/docs/guides/isolation-forest.md): Learn how Isolation Forest detects anomalies, tune contamination and tree count in an interactive browser demo, and run it in JavaScript with @kanaries/ml.
-- [JS ML Libraries vs TensorFlow.js & Pyodide](https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md): Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for browser and Node.js ML across bundle size, classical tabular algorithms, and edge runtimes.
-- [Migrate a scikit-learn Pipeline to TypeScript](https://ml.kanaries.net/docs/guides/migrating-sklearn-pipeline-to-typescript.md): Port a Python scikit-learn Pipeline, ColumnTransformer, cross-validation, and joblib artifact workflow to TypeScript with @kanaries/ml and loadModel().
-- [IQR vs Z-Score vs Isolation Forest Compared](https://ml.kanaries.net/docs/guides/outlier-methods.md): See why a robust fence, a mean-based score and a multivariate anomaly detector can disagree, with a reproducible CSV example.
-- [How Outliers Change a Regression Line](https://ml.kanaries.net/docs/guides/outliers-regression.md): Inspect leverage and residuals with paired fits before deciding whether an unusual observation should be corrected or retained.
-- [RFM Scoring vs K-Means Customer Segmentation](https://ml.kanaries.net/docs/guides/rfm-vs-kmeans.md): Compare explicit RFM score rules with distance-based customer clusters, including ties, skew, stability and how to validate a segment.
-- [scikit-learn Equivalents in JS & TypeScript](https://ml.kanaries.net/docs/sklearn-equivalents.md): Translate Python scikit-learn estimators and workflows to JavaScript and TypeScript with a searchable @kanaries/ml API mapping and compatibility notes.

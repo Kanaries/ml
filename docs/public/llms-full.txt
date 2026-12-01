@@ -2154,7 +2154,7 @@ A **Compressed Sparse Row matrix (`CSRMatrix`)** stores only non-zero entries ac
 
 ## Quick start example
 
-### CSRMatrix vs scipy.sparse.csr_matrix: Python and JavaScript / TypeScript
+### CSRMatrix vs scipy.sparse.csr\_matrix: Python and JavaScript / TypeScript
 
 The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
 
@@ -3827,12 +3827,12 @@ Both `n_estimators`/`nEstimators`, `learning_rate`/`learningRate`, and `randomSt
 
 ### Parameters
 
-| name          | type                  | default      | description                                                     |
-| ------------- | --------------------- | ------------ | --------------------------------------------------------------- |
-| estimator     | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
-| n_estimators  | number                | 50           | Number of boosting rounds                                       |
-| learning_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
-| randomState   | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
+| name           | type                  | default      | description                                                     |
+| -------------- | --------------------- | ------------ | --------------------------------------------------------------- |
+| estimator      | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
+| n\_estimators  | number                | 50           | Number of boosting rounds                                       |
+| learning\_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
+| randomState    | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
 
 ### Algorithm
 
@@ -4335,7 +4335,7 @@ interface GradientBoostingClassifierProps {
 constructor(props: GradientBoostingClassifierProps = {})
 ```
 
-Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -4469,7 +4469,7 @@ interface GradientBoostingRegressorProps {
 constructor(props: GradientBoostingRegressorProps = {})
 ```
 
-Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -4692,12 +4692,12 @@ new Ensemble.IsolationForest(props?: {
 
 ### Parameters
 
-| name             | type             | default   | description                                   |
-| ---------------- | ---------------- | --------- | --------------------------------------------- |
-| subsampling_size | number           | 256       | Number of samples used to build each tree     |
-| tree_num         | number           | 100       | Number of isolation trees in the forest       |
-| contamination    | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
-| random_state     | number           | undefined | Seed for deterministic subsampling and splits |
+| name              | type             | default   | description                                   |
+| ----------------- | ---------------- | --------- | --------------------------------------------- |
+| subsampling\_size | number           | 256       | Number of samples used to build each tree     |
+| tree\_num         | number           | 100       | Number of isolation trees in the forest       |
+| contamination     | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
+| random\_state     | number           | undefined | Seed for deterministic subsampling and splits |
 
 ### Algorithm
 
@@ -5102,7 +5102,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -5248,7 +5248,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -6231,7 +6231,7 @@ This is especially useful when someone searches for "machine learning in JavaScr
 - **[SVM](/docs/apis/svm/index.html.md)**: train support vector models for classification and regression.
 - **[Tree](/docs/apis/tree/index.html.md)**: use interpretable decision tree and extra tree models.
 - **[Bayes](/docs/apis/bayes/index.html.md)**: apply naive Bayes models to binary or categorical features.
-- **[Neural Network](/docs/apis/neural_network/index.html.md)**: learn compact representations with Bernoulli RBM.
+- **[Neural Network](/docs/apis/neural_network/index.html.md)**: train tabular `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` models in pure TypeScript.
 - **[Semi-Supervised](/docs/apis/semi_supervised/index.html.md)**: spread labels through partially labeled datasets.
 - **[Multi-Output](/docs/apis/multioutput/index.html.md)**: predict related label or regression targets with estimator chains.
 - **[Datasets](/docs/apis/datasets/index.html.md)**: generate seeded synthetic datasets (`makeBlobs`, `makeMoons`, `makeCircles`, `makeClassification`, `makeRegression`).
@@ -10005,46 +10005,314 @@ A Restricted Boltzmann Machine with binary visible units and hidden units. The m
 <!-- Source: https://ml.kanaries.net/docs/apis/neural_network -->
 
 ---
-title: "Lightweight Neural Models in JavaScript with @kanaries/ml"
-description: "Explore Bernoulli RBM in JavaScript and TypeScript with @kanaries/ml for feature learning and latent representation workflows."
+title: "Neural Network Models in JavaScript"
+description: "Train MLPClassifier, MLPRegressor, and BernoulliRBM neural models in JavaScript and TypeScript with @kanaries/ml for browser, Node.js, and edge pipelines."
 canonical_url: "https://ml.kanaries.net/docs/apis/neural_network"
 markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/index.html.md"
 ---
-# Lightweight Neural Models in JavaScript
+# Neural Network Models in JavaScript
 
 ## Module overview
 
-The Neural Network module currently focuses on lightweight representation learning rather than full deep learning stacks. It is useful when you want to learn latent features inside a JavaScript pipeline and then feed those features into downstream models or visual workflows.
+The Neural Network module in `@kanaries/ml` provides lightweight, zero-dependency feedforward networks and representation learners designed for classical tabular datasets. Rather than pulling in a heavy GPU tensor stack for small-to-medium numeric tables, you can train multi-layer perceptrons (`MLPClassifier`, `MLPRegressor`) or binary feature learners (`BernoulliRBM`) directly inside your JavaScript application.
 
 This module is a strong fit when:
 
-- your data can benefit from compact learned representations
-- you want a JS-native feature-learning step before a classifier or regressor
-- you are building experimentation or educational workflows around latent features
+- Your tabular features exhibit nonlinear interactions that linear models struggle to capture.
+- You need a portable neural classifier or regressor that serializes to JSON (`toJSON()` / `loadModel()`) and runs in browser tabs, Node.js APIs, or edge functions.
+- You want unsupervised binary latent feature extraction with `BernoulliRBM` ahead of a downstream linear model.
 
 ## JavaScript implementation
 
-`@kanaries/ml` provides lightweight neural feature-learning utilities in JavaScript and TypeScript so teams can keep representation learning close to the rest of the application stack. This is especially useful when transformed features need to flow directly into additional JS models, UI-driven exploration, or Node.js preprocessing stages.
+`@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
 
-If someone searches for "Bernoulli RBM in JavaScript" or "feature learning in TypeScript", this module is the right entry point.
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow\.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
 
 ## Quick navigation
 
-- [Bernoulli RBM](/docs/apis/neural_network/bernoulliRBM.md): learn latent binary features from binary or binarized inputs
+- [MLPClassifier](/docs/apis/neural_network/mlpClassifier.md): binary and multiclass feedforward neural classifier with `predictProba()` and Adam/SGD solvers.
+- [MLPRegressor](/docs/apis/neural_network/mlpRegressor.md): nonlinear feedforward neural regressor with squared loss and validation R² early stopping.
+- [Bernoulli RBM](/docs/apis/neural_network/bernoulliRBM.md): unsupervised latent binary feature extractor trained with contrastive divergence.
 
 ## Detailed module guide
 
-### How to choose an algorithm
+### How to choose an estimator
 
-1. Start with [Bernoulli RBM](/docs/apis/neural_network/bernoulliRBM.md) when your inputs are binary or can be meaningfully binarized.
-2. Use the learned features as an experimental preprocessing step before downstream classifiers or regressors.
-3. Compare downstream lift against raw features before adopting the representation in production.
+1. Start with [MLPClassifier](/docs/apis/neural_network/mlpClassifier.md) for nonlinear binary or multiclass classification on scaled tabular inputs.
+2. Choose [MLPRegressor](/docs/apis/neural_network/mlpRegressor.md) when continuous targets depend nonlinearly on multiple numeric features.
+3. Use [Bernoulli RBM](/docs/apis/neural_network/bernoulliRBM.md) when your inputs are binary or binarized and you want compact latent features before a downstream classifier.
 
 ### JavaScript deployment notes
 
-- Keep datasets moderate in size when running iterative representation learning in the browser.
-- Use this module mainly for preprocessing, feature learning, and experimentation rather than as a complete neural stack.
-- Pair learned features with simpler downstream estimators when you want the rest of the pipeline to remain easy to operate.
+- Always pair `MLPClassifier` and `MLPRegressor` with `utils.Preprocessing.StandardScaler` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) so gradients converge cleanly.
+- Set `randomState` for deterministic training and benchmark against simpler baselines like `Linear.LogisticRegression`, `Linear.RidgeRegression`, or `Ensemble.HistGradientBoostingClassifier`.
+- Offload larger browser training loops with [`utils.asyncMode`](/docs/apis/utils/asyncMode.md) to keep UI rendering smooth.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier -->
+
+---
+title: "MLPClassifier in JavaScript"
+description: "Train multi-layer perceptron classifiers in JavaScript and TypeScript with MLPClassifier from @kanaries/ml using Adam or SGD in browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier.md"
+---
+# MLPClassifier in JavaScript
+
+## Algorithm overview
+
+`MLPClassifier` (Multi-Layer Perceptron Classifier) is a feedforward neural network trained with minibatch backpropagation and cross-entropy loss. Unlike linear classifiers that separate classes with a single hyperplane, one or more hidden layers with nonlinear activations (`relu`, `tanh`, or `logistic`) allow an MLP to learn curved, interacting decision boundaries directly from tabular features.
+
+An MLP classifier is a strong fit when:
+
+- Your numeric features have nonlinear interactions that linear or logistic regression cannot separate cleanly.
+- You want calibrated probability estimates via `predictProba()` for binary or multiclass targets.
+- Your dataset is tabular and moderate in size, where a lightweight neural network trains in milliseconds without requiring a GPU tensor framework.
+
+## JavaScript implementation
+
+`@kanaries/ml` ships a pure TypeScript implementation of `MLPClassifier` under the `NeuralNetwork` namespace that runs in browsers, Node.js, and serverless edge runtimes with zero native dependencies. It mirrors scikit-learn's stochastic training path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight regularization `alpha`, learning-rate schedules, and early stopping) while integrating cleanly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md).
+
+Always standardize continuous input features with `utils.Preprocessing.StandardScaler` before fitting `MLPClassifier` so gradients stay well-conditioned across columns of different magnitudes.
+
+## Quick start
+
+### MLPClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.neural_network import MLPClassifier
+
+X = [
+  [-1.2, -1.0], [-0.9, -1.3], [1.1, 1.2], [1.3, 0.9],
+  [-1.1, 1.2], [-1.3, 0.8], [1.0, -1.1], [1.2, -0.9],
+]
+y = [0, 0, 0, 0, 1, 1, 1, 1]
+
+clf = MLPClassifier(hidden_layer_sizes=(8,), activation='relu', max_iter=300, random_state=42)
+clf.fit(X, y)
+print(clf.predict([[1.0, 1.0], [-1.0, 1.0]]))
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [
+[-1.2, -1.0], [-0.9, -1.3], [1.1, 1.2], [1.3, 0.9],
+[-1.1, 1.2], [-1.3, 0.8], [1.0, -1.1], [1.2, -0.9],
+];
+const y = [0, 0, 0, 0, 1, 1, 1, 1];
+
+const clf = new NeuralNetwork.MLPClassifier({
+hiddenLayerSizes: [8],
+activation: 'relu',
+maxIter: 300,
+randomState: 42,
+});
+clf.fit(X, y);
+console.log(clf.predict([[1.0, 1.0], [-1.0, 1.0]]));
+```
+
+### Quick JavaScript example
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [
+  [-1.2, -1.0], [-0.9, -1.3], [1.1, 1.2], [1.3, 0.9],
+  [-1.1, 1.2], [-1.3, 0.8], [1.0, -1.1], [1.2, -0.9],
+];
+const y = [0, 0, 0, 0, 1, 1, 1, 1];
+
+const clf = new NeuralNetwork.MLPClassifier({
+  hiddenLayerSizes: [8],
+  activation: 'relu',
+  solver: 'adam',
+  learningRateInit: 0.02,
+  maxIter: 300,
+  randomState: 42,
+});
+
+clf.fit(X, y);
+const predictions = clf.predict([[1.0, 1.0], [-1.0, 1.0]]);
+const probabilities = clf.predictProba([[1.0, 1.0], [-1.0, 1.0]]);
+console.log({ predictions, probabilities, nIter: clf.nIter });
+```
+
+## Detailed API reference
+
+```ts
+new NeuralNetwork.MLPClassifier(props?: MLPClassifierProps)
+```
+
+### Constructor options
+
+| Option                           | Type                                           | Default                  | Description                                                                          |
+| -------------------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `hiddenLayerSizes`               | `number[]`                                     | `[100]`                  | Number of neurons in each hidden layer, e.g. `[32, 16]`.                             |
+| `activation`                     | `'identity' \| 'logistic' \| 'tanh' \| 'relu'` | `'relu'`                 | Hidden layer activation function.                                                    |
+| `solver`                         | `'adam' \| 'sgd'`                              | `'adam'`                 | Weight optimizer. Note: `lbfgs` is not implemented.                                  |
+| `alpha`                          | `number`                                       | `1e-4`                   | L2 regularization strength applied to weights (not biases).                          |
+| `batchSize`                      | `number \| 'auto'`                             | `'auto'`                 | Minibatch size; `'auto'` uses `Math.min(200, nSamples)`.                             |
+| `learningRate`                   | `'constant' \| 'invscaling' \| 'adaptive'`     | `'constant'`             | Learning-rate schedule used when `solver: 'sgd'`.                                    |
+| `learningRateInit`               | `number`                                       | `1e-3`                   | Initial step size for `adam` or `sgd`.                                               |
+| `maxIter`                        | `number`                                       | `200`                    | Maximum number of training epochs.                                                   |
+| `shuffle`                        | `boolean`                                      | `true`                   | Shuffle training samples at the start of each epoch.                                 |
+| `randomState`                    | `number`                                       | `undefined`              | Optional seed for reproducible weight init and shuffling.                            |
+| `tol`                            | `number`                                       | `1e-4`                   | Convergence tolerance over `nIterNoChange` epochs.                                   |
+| `earlyStopping`                  | `boolean`                                      | `false`                  | Hold out the tail `validationFraction` of rows and restore best validation accuracy. |
+| `validationFraction`             | `number`                                       | `0.1`                    | Fraction of training rows reserved when `earlyStopping: true`.                       |
+| `momentum` / `nesterovsMomentum` | `number` / `boolean`                           | `0.9` / `true`           | Momentum parameters for `solver: 'sgd'`.                                             |
+| `beta1` / `beta2` / `epsilon`    | `number`                                       | `0.9` / `0.999` / `1e-8` | Exponential decay and stability parameters for `solver: 'adam'`.                     |
+| `nIterNoChange`                  | `number`                                       | `10`                     | Patience epochs without improvement before stopping early.                           |
+
+### Methods and properties
+
+- `fit(trainX: number[][], trainY: number[]): void` — trains binary (single sigmoid output) or multiclass (softmax output) weights.
+- `predict(testX: number[][]): number[]` — returns predicted class labels.
+- `predictProba(testX: number[][]): number[][]` — returns per-class probabilities ordered by `clf.classes`.
+- `classes: number[]`, `lossCurve: number[]`, `nIter: number` — inspect learned class labels, per-epoch loss, and completed epochs.
+- `getParams()`, `setParams()`, `clone()`, `toJSON()` — full [`@kanaries/ml` estimator contract](/docs/apis/serialization/index.html.md) for `Pipeline` and portable JSON deployment.
+
+### scikit-learn compatibility notes
+
+- Only stochastic solvers (`'adam'` and `'sgd'`) are supported; `'lbfgs'` is omitted to keep the bundle small.
+- When `earlyStopping: true`, `@kanaries/ml` holds out the deterministic tail `validationFraction` of rows rather than a shuffled stratified split. Shuffle your dataset before fitting if rows are ordered by class.
+- Pair `MLPClassifier` with `utils.Preprocessing.StandardScaler` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) and wrap heavy browser fits with [`utils.asyncMode`](/docs/apis/utils/asyncMode.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor -->
+
+---
+title: "MLPRegressor in JavaScript"
+description: "Train multi-layer perceptron regressors in JavaScript and TypeScript with MLPRegressor from @kanaries/ml using Adam or SGD in browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor.md"
+---
+# MLPRegressor in JavaScript
+
+## Algorithm overview
+
+`MLPRegressor` (Multi-Layer Perceptron Regressor) fits a feedforward neural network to predict continuous numeric targets by minimizing squared error loss with minibatch backpropagation. Hidden layers with nonlinear activations (`relu`, `tanh`, or `logistic`) enable smooth curve approximation and multi-feature interaction modeling without manually engineering polynomial cross-terms.
+
+An MLP regressor is well suited when:
+
+- The target responds nonlinearly to combinations of continuous features.
+- Linear, Ridge, or low-degree polynomial regression leaves systematic residual structure.
+- You want a compact, serializable neural regressor that trains and predicts directly in JavaScript without deploying a Python inference service or GPU runtime.
+
+## JavaScript implementation
+
+`@kanaries/ml` implements `MLPRegressor` in pure TypeScript under the `NeuralNetwork` namespace for browsers, Node.js, and edge runtimes. It follows scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight decay `alpha`, and optional early stopping tracked on validation R²) and supports portable JSON persistence via [`toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md).
+
+Because gradient-based networks are sensitive to feature scale, wrap `MLPRegressor` behind `utils.Preprocessing.StandardScaler` in a [`Pipeline`](/docs/apis/pipeline/index.html.md) whenever input columns have different units or ranges.
+
+## Quick start
+
+### MLPRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.neural_network import MLPRegressor
+
+X = [[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]]
+y = [4.0, 1.0, 0.0, 1.0, 4.0, 9.0]
+
+reg = MLPRegressor(hidden_layer_sizes=(16,), activation='relu', max_iter=500, random_state=42)
+reg.fit(X, y)
+print(reg.predict([[1.5], [2.5]]))
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]];
+const y = [4.0, 1.0, 0.0, 1.0, 4.0, 9.0];
+
+const reg = new NeuralNetwork.MLPRegressor({
+hiddenLayerSizes: [16],
+activation: 'relu',
+learningRateInit: 0.02,
+maxIter: 500,
+randomState: 42,
+});
+reg.fit(X, y);
+console.log(reg.predict([[1.5], [2.5]]));
+```
+
+### Quick JavaScript example
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]];
+const y = [4.0, 1.0, 0.0, 1.0, 4.0, 9.0];
+
+const reg = new NeuralNetwork.MLPRegressor({
+  hiddenLayerSizes: [16],
+  activation: 'relu',
+  solver: 'adam',
+  learningRateInit: 0.02,
+  maxIter: 500,
+  randomState: 42,
+});
+
+reg.fit(X, y);
+const predictions = reg.predict([[1.5], [2.5]]);
+console.log({ predictions, finalLoss: reg.lossCurve.at(-1), nIter: reg.nIter });
+```
+
+## Detailed API reference
+
+```ts
+new NeuralNetwork.MLPRegressor(props?: MLPRegressorProps)
+```
+
+### Constructor options
+
+| Option                           | Type                                           | Default                  | Description                                                                                |
+| -------------------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `hiddenLayerSizes`               | `number[]`                                     | `[100]`                  | Neuron counts for each hidden layer, e.g. `[32, 16]`.                                      |
+| `activation`                     | `'identity' \| 'logistic' \| 'tanh' \| 'relu'` | `'relu'`                 | Activation applied after each hidden layer.                                                |
+| `solver`                         | `'adam' \| 'sgd'`                              | `'adam'`                 | Stochastic optimizer (`lbfgs` is not implemented).                                         |
+| `alpha`                          | `number`                                       | `1e-4`                   | L2 penalty strength applied to layer weights.                                              |
+| `batchSize`                      | `number \| 'auto'`                             | `'auto'`                 | Minibatch size; `'auto'` uses `Math.min(200, nSamples)`.                                   |
+| `learningRate`                   | `'constant' \| 'invscaling' \| 'adaptive'`     | `'constant'`             | Step-size schedule for `solver: 'sgd'`.                                                    |
+| `learningRateInit`               | `number`                                       | `1e-3`                   | Initial learning rate.                                                                     |
+| `maxIter`                        | `number`                                       | `200`                    | Maximum number of training epochs.                                                         |
+| `shuffle`                        | `boolean`                                      | `true`                   | Shuffle samples each epoch during training.                                                |
+| `randomState`                    | `number`                                       | `undefined`              | Optional seed for reproducible training.                                                   |
+| `tol`                            | `number`                                       | `1e-4`                   | Improvement tolerance over `nIterNoChange` epochs.                                         |
+| `earlyStopping`                  | `boolean`                                      | `false`                  | Reserve the tail `validationFraction` of rows and keep weights with highest validation R². |
+| `validationFraction`             | `number`                                       | `0.1`                    | Validation fraction when `earlyStopping: true`.                                            |
+| `momentum` / `nesterovsMomentum` | `number` / `boolean`                           | `0.9` / `true`           | SGD momentum settings.                                                                     |
+| `beta1` / `beta2` / `epsilon`    | `number`                                       | `0.9` / `0.999` / `1e-8` | Adam optimizer hyperparameters.                                                            |
+| `nIterNoChange`                  | `number`                                       | `10`                     | Patience epochs without improvement before early stop.                                     |
+
+### Methods and properties
+
+- `fit(trainX: number[][], trainY: number[]): void` — fits a single continuous target with identity output activation and squared loss `mean((y - p)^2) / 2`.
+- `predict(testX: number[][]): number[]` — returns continuous predictions for each input row.
+- `lossCurve: number[]`, `nIter: number` — inspect training convergence and epochs completed.
+- `getParams()`, `setParams()`, `clone()`, `toJSON()` — compatible with [`Pipeline`](/docs/apis/pipeline/index.html.md), [`ModelSelection`](/docs/apis/utils/modelSelection.md), and [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+### scikit-learn compatibility notes
+
+- Supports single-target regression (`y: number[]`); for correlated multi-target regression, wrap with [`MultiOutput.RegressorChain`](/docs/apis/multioutput/regressorChain.md) or `MultiOutputRegressor`.
+- Only `'adam'` and `'sgd'` solvers are implemented (`'lbfgs'` is omitted).
+- Early stopping uses a deterministic tail holdout split rather than a shuffled split; shuffle rows before `fit()` if your dataset is sorted.
 
 ---
 
@@ -11515,7 +11783,7 @@ constructor(props: SVCProps = {})
 
 - `C` (number, default `1`): regularization strength, inversely proportional to the margin softness
 - `kernel` ('linear' | 'rbf' | 'poly' | 'sigmoid', default `'rbf'`): kernel type
-- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n_features x Var(X)), `'auto'` = 1 / n_features
+- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n\_features x Var(X)), `'auto'` = 1 / n\_features
 - `degree` (number, default `3`): degree of the polynomial kernel
 - `coef0` (number, default `0`): independent term of the `poly` and `sigmoid` kernels
 - `tol` (number, default `1e-3`): KKT-violation tolerance for SMO convergence
@@ -11641,7 +11909,7 @@ The classifier follows CART/sklearn split semantics:
 
 - **Criterion:** `gini` or `entropy` impurity, chosen via `criterion`.
 - **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values, and the convention is `x <= threshold` goes left (sklearn's convention).
-- **max_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
 - **Non-separable samples:** when no feature separates the samples in a node (for example duplicate rows with conflicting labels), the node becomes a leaf that predicts the majority class rather than creating empty children.
 
 ### Methods
@@ -11760,7 +12028,7 @@ The regressor follows CART/sklearn split semantics:
 
 - **Split criterion:** each candidate split minimizes the weighted sum of squared errors `n_l * var_l + n_r * var_r` (evaluated with a sorted prefix-sum scan), not the unweighted variance sum.
 - **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values (computed overflow-safe as `a/2 + b/2`), and the convention is `x <= threshold` goes left (sklearn's convention).
-- **max_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
 
 ### Methods
 
@@ -13181,7 +13449,7 @@ description: "Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for br
 canonical_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison"
 markdown_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md"
 ---
-# JS ML Libraries vs TensorFlow.js & Pyodide
+# JS ML Libraries vs TensorFlow\.js & Pyodide
 
 ## Why choosing the right JavaScript ML runtime matters
 
@@ -13193,20 +13461,20 @@ Picking the wrong runtime usually leads to one of three costly mistakes:
 - Trying to hand-build **decision trees, Isolation Forest, DBSCAN, or TF-IDF pipelines** on top of a neural-network tensor framework that was never designed for tree splits or sparse CSR text matrices.
 - Relying on native C++ Node.js bindings (`node-gyp`) that fail to install on ARM laptops, break in Cloudflare Workers / Vercel Edge, and cannot run in the browser at all.
 
-This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
+This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow\.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
 
 ## Side-by-side comparison matrix
 
-| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow.js (`@tensorflow/tfjs`)                                    | `scikitjs`                                                     | Pyodide (CPython + scikit-learn in WASM)                                       |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
-| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
-| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                               | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
-| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                           | Impractical for standard edge memory & cold-start budgets                      |
-| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn           | Complete scikit-learn coverage                                                 |
-| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                        | Complete scikit-learn pipelines                                                |
-| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                           | `pickle` / `joblib` inside WASM virtual filesystem                             |
-| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow.js backend                                          | Single-threaded WASM CPU                                                       |
+| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow\.js (`@tensorflow/tfjs`)                                   | `scikitjs`                                                      | Pyodide (CPython + scikit-learn in WASM)                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow\.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
+| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow\.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
+| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                                | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
+| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                            | Impractical for standard edge memory & cold-start budgets                      |
+| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn            | Complete scikit-learn coverage                                                 |
+| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                         | Complete scikit-learn pipelines                                                |
+| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                            | `pickle` / `joblib` inside WASM virtual filesystem                             |
+| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow\.js backend                                          | Single-threaded WASM CPU                                                       |
 
 ## When to choose each library
 
@@ -13220,15 +13488,15 @@ Choose `@kanaries/ml` when you need:
 - **Tiny cold starts in Node.js & Edge functions**: load a trained [`Pipeline`](/docs/apis/pipeline/index.html.md) JSON artifact with [`loadModel()`](/docs/apis/serialization/index.html.md) in sub-millisecond time inside Cloudflare Workers, Vercel Edge, or AWS Lambda without Python sidecars.
 - **Full tabular ML ergonomics in TypeScript**: combine [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), [`IterativeImputer`](/docs/apis/impute/iterativeImputer.md), [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md), [`CSRMatrix`](/docs/apis/data/index.html.md), [`CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and [`Metrics`](/docs/apis/metrics/index.html.md) with strong static typing.
 
-### 2. Choose TensorFlow.js (or ONNX Runtime Web) for neural networks & GPU inference
+### 2. Choose TensorFlow\.js (or ONNX Runtime Web) for neural networks & GPU inference
 
-If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
+If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow\.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
 
-A very common hybrid architecture uses **TensorFlow.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
+A very common hybrid architecture uses **TensorFlow\.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
 
-### 3. Choose `scikitjs` only if you are already standardized on TensorFlow.js tensors
+### 3. Choose `scikitjs` only if you are already standardized on TensorFlow\.js tensors
 
-`scikitjs` wraps TensorFlow.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
+`scikitjs` wraps TensorFlow\.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow\.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
 
 ### 4. Choose Pyodide when you need verbatim Python notebooks in the browser
 
@@ -13263,7 +13531,7 @@ console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
 
 ## Summary decision checklist
 
-1. **Deep learning / vision / GPU tensors?** → TensorFlow.js or ONNX Runtime Web.
+1. **Deep learning / vision / GPU tensors?** → TensorFlow\.js or ONNX Runtime Web.
 2. **In-browser Python IDE / exact CPython scientific stack?** → Pyodide.
 3. **Classical tabular ML, clustering, anomaly detection, TF-IDF, or lightweight Edge/Web Worker inference in TypeScript?** → `@kanaries/ml`.
 
@@ -13316,7 +13584,7 @@ See the complete lookup table in [scikit-learn Equivalents in JS & TypeScript](/
 
 Notice the two primary syntactic shifts when porting from Python to TypeScript:
 
-1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
+1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake\_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
 2. **Numeric column indices**: `ColumnTransformer` selects slices by zero-based column indices (`number[]`) over numeric `number[][]` matrices rather than pandas DataFrame column name strings. Keep a small `COLUMNS` constant map in TypeScript so feature ordering stays self-documenting and type-safe.
 
 ### End-to-End Tabular Pipeline: Python vs TypeScript: Python and JavaScript / TypeScript
@@ -13624,7 +13892,7 @@ markdown_url: "https://ml.kanaries.net/docs/index.html.md"
 
 Prefer to begin with a live example? Open the [interactive machine learning tools](/tools), explore the [algorithm playgrounds](/playground), plot [ROC-AUC & Precision-Recall curves](/tools/roc-auc-calculator), fit [linear or Ridge regression on CSV data](/tools/linear-regression-calculator), calculate [confusion-matrix metrics](/tools/confusion-matrix-calculator), or fit a [logistic regression model](/tools/logistic-regression-calculator) directly in your browser. The playground collection includes interactive [PCA](/playground/pca), [KNN](/playground/knn), [gradient descent](/playground/gradient-descent), and [K-Means](/playground/kmeans) visualizations.
 
-Analyze your own CSV: [find outliers](/tools/outlier-calculator), [fit a polynomial curve](/tools/polynomial-regression-calculator), or [group customers from features and RFM](/tools/customer-segmentation). Each tool runs in your browser and exports results and reproducible code.
+Analyze your own CSV: [find outliers (IQR, Z-score, Grubbs, Isolation Forest)](/tools/outlier-calculator), [fit a quadratic parabola](/tools/quadratic-regression-calculator), [fit a polynomial curve](/tools/polynomial-regression-calculator), or [group customers from features and RFM](/tools/customer-segmentation). Each tool runs in your browser and exports results and reproducible code.
 
 ## Why teams choose @kanaries/ml
 
@@ -13734,76 +14002,84 @@ const predictions = model.predict(testX);
 
 ## Estimator and function equivalents
 
-| scikit-learn Python API                                              | @kanaries/ml JavaScript / TypeScript API                                                   | Notes                                                           |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `sklearn.linear_model.LinearRegression`                              | [`Linear.LinearRegression`](/docs/apis/linear/linearRegression.md)                         | `fit`, `predict`, weights, and bias                             |
-| `sklearn.linear_model.LogisticRegression`                            | [`Linear.LogisticRegression`](/docs/apis/linear/logisticRegression.md)                     | Gradient-based JS options differ from sklearn solver options    |
-| `sklearn.linear_model.Ridge`                                         | [`Linear.RidgeRegression`](/docs/apis/linear/ridgeRegression.md)                           | L2-regularized regression                                       |
-| `sklearn.linear_model.RidgeClassifier`                               | [`Linear.RidgeClassifier`](/docs/apis/linear/ridgeClassifier.md)                           | Linear classification with L2 penalty                           |
-| `sklearn.linear_model.Lasso`                                         | [`Linear.LassoRegression`](/docs/apis/linear/lassoRegression.md)                           | L1-regularized regression                                       |
-| `sklearn.linear_model.ElasticNet`                                    | [`Linear.ElasticNet`](/docs/apis/linear/elasticNet.md)                                     | Combined L1 and L2 regularization                               |
-| `sklearn.preprocessing.PolynomialFeatures` + regression              | [`Linear.PolynomialRegression`](/docs/apis/linear/polynomialRegression.md)                 | Integrated polynomial regression helper                         |
-| `sklearn.tree.DecisionTreeClassifier`                                | [`Tree.DecisionTreeClassifier`](/docs/apis/tree/decisionTreeClassifier.md)                 | Gini/entropy, depth, and minimum split controls                 |
-| `sklearn.tree.DecisionTreeRegressor`                                 | [`Tree.DecisionTreeRegressor`](/docs/apis/tree/decisionTreeRegressor.md)                   | Regression tree                                                 |
-| `sklearn.tree.ExtraTreeClassifier`                                   | [`Tree.ExtraTreeClassifier`](/docs/apis/tree/extraTreeClassifier.md)                       | Randomized thresholds                                           |
-| `sklearn.tree.ExtraTreeRegressor`                                    | [`Tree.ExtraTreeRegressor`](/docs/apis/tree/extraTreeRegressor.md)                         | Randomized regression tree                                      |
-| `sklearn.ensemble.RandomForestClassifier`                            | [`Ensemble.RandomForestClassifier`](/docs/apis/ensemble/randomForestClassifier.md)         | Bootstrap aggregation and feature subsampling                   |
-| `sklearn.ensemble.RandomForestRegressor`                             | [`Ensemble.RandomForestRegressor`](/docs/apis/ensemble/randomForestRegressor.md)           | Forest regression                                               |
-| `sklearn.ensemble.IsolationForest`                                   | [`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)                               | JS labels: `1` anomaly, `0` normal; sklearn uses `-1` and `1`   |
-| `sklearn.ensemble.BaggingClassifier`                                 | [`Ensemble.BaggingClassifier`](/docs/apis/ensemble/baggingClassifier.md)                   | Bootstrap ensemble                                              |
-| `sklearn.ensemble.AdaBoostClassifier`                                | [`Ensemble.AdaBoostClassifier`](/docs/apis/ensemble/adaboostClassifier.md)                 | Includes multiclass SAMME behavior                              |
-| `sklearn.ensemble.AdaBoostRegressor`                                 | [`Ensemble.AdaBoostRegressor`](/docs/apis/ensemble/adaboostRegressor.md)                   | Boosted regression                                              |
-| `sklearn.ensemble.GradientBoostingClassifier`                        | [`Ensemble.GradientBoostingClassifier`](/docs/apis/ensemble/gradientBoostingClassifier.md) | Stage-wise classification ensemble                              |
-| `sklearn.ensemble.GradientBoostingRegressor`                         | [`Ensemble.GradientBoostingRegressor`](/docs/apis/ensemble/gradientBoostingRegressor.md)   | Stage-wise regression ensemble                                  |
-| `xgboost.XGBClassifier`                                              | [`Ensemble.XGBoostClassifier`](/docs/apis/ensemble/xgboostClassifier.md)                   | XGBoost-style estimator in the ensemble namespace               |
-| `xgboost.XGBRegressor`                                               | [`Ensemble.XGBoostRegressor`](/docs/apis/ensemble/xgboostRegressor.md)                     | XGBoost-style regression                                        |
-| `sklearn.neighbors.KNeighborsClassifier`                             | [`Neighbors.KNearestNeighbors`](/docs/apis/neighbors/knn.md)                               | Positional `k`, weighting, and distance options                 |
-| `sklearn.neighbors.KNeighborsRegressor`                              | [`Neighbors.KNeighborsRegressor`](/docs/apis/neighbors/kneighborsRegressor.md)             | Neighbor regression                                             |
-| `sklearn.neighbors.RadiusNeighborsClassifier`                        | [`Neighbors.RadiusNeighborsClassifier`](/docs/apis/neighbors/radiusNeighborsClassifier.md) | Radius-based classification                                     |
-| `sklearn.neighbors.RadiusNeighborsRegressor`                         | [`Neighbors.RadiusNeighborsRegressor`](/docs/apis/neighbors/radiusNeighborsRegressor.md)   | Radius-based regression                                         |
-| `sklearn.neighbors.NearestCentroid`                                  | [`Neighbors.NearestCentroid`](/docs/apis/neighbors/nearestCentroid.md)                     | Class-centroid classifier                                       |
-| `sklearn.neighbors.BallTree`                                         | [`Neighbors.BallTree`](/docs/apis/neighbors/ballTree.md)                                   | Spatial neighbor index                                          |
-| `sklearn.neighbors.KDTree`                                           | [`Neighbors.KDTree`](/docs/apis/neighbors/kdTree.md)                                       | Axis-partitioned neighbor index                                 |
-| `sklearn.cluster.KMeans`                                             | [`Clusters.KMeans`](/docs/apis/clusters/kmeans.md)                                         | `fitPredict`, centroids, inertia, seeds, and restarts           |
-| `sklearn.cluster.kmeans_plusplus`                                    | [`Clusters.kmeansPlusPlus`](/docs/apis/clusters/kmeansPlusPlus.md)                         | Center initialization                                           |
-| `sklearn.cluster.DBSCAN`                                             | [`Clusters.DBScan`](/docs/apis/clusters/dbscan.md)                                         | Note JavaScript class capitalization                            |
-| `sklearn.cluster.OPTICS`                                             | [`Clusters.OPTICS`](/docs/apis/clusters/optics.md)                                         | Density ordering                                                |
-| `sklearn.cluster.MeanShift`                                          | [`Clusters.MeanShift`](/docs/apis/clusters/meanShift.md)                                   | Mode-seeking clustering                                         |
-| `hdbscan.HDBSCAN`                                                    | [`Clusters.HDBScan`](/docs/apis/clusters/hdbscan.md)                                       | HDBSCAN-style density clustering                                |
-| `sklearn.decomposition.PCA`                                          | [`Decomposition.PCA`](/docs/apis/decomposition/pca.md)                                     | `fitTransform`, components, variance, inverse transform         |
-| `sklearn.decomposition.TruncatedSVD`                                 | [`Decomposition.TruncatedSVD`](/docs/apis/decomposition/truncatedSVD.md)                   | Low-rank decomposition without centering                        |
-| `sklearn.decomposition.SparsePCA`                                    | [`Decomposition.SparsePCA`](/docs/apis/decomposition/sparsePCA.md)                         | Sparse components                                               |
-| `sklearn.manifold.TSNE`                                              | [`Manifold.TSNE`](/docs/apis/manifold/tsne.md)                                             | Nonlinear visualization embedding                               |
-| `sklearn.manifold.MDS`                                               | [`Manifold.MDS`](/docs/apis/manifold/MDS.md)                                               | Dissimilarity-preserving embedding                              |
-| `sklearn.manifold.SpectralEmbedding`                                 | [`Manifold.SpectralEmbedding`](/docs/apis/manifold/spectralEmbedding.md)                   | Graph spectral embedding                                        |
-| `sklearn.manifold.LocallyLinearEmbedding`                            | [`Manifold.LocallyLinearEmbedding`](/docs/apis/manifold/lle.md)                            | Local linear manifold embedding                                 |
-| `sklearn.svm.SVC`                                                    | [`SVM.SVC`](/docs/apis/svm/SVC.md)                                                         | Linear, RBF, polynomial, and sigmoid kernels                    |
-| `sklearn.svm.NuSVC`                                                  | [`SVM.NuSVC`](/docs/apis/svm/NuSVC.md)                                                     | Nu-parameterized classification                                 |
-| `sklearn.svm.LinearSVC`                                              | [`SVM.LinearSVC`](/docs/apis/svm/LinearSVC.md)                                             | Linear support vector classification                            |
-| `sklearn.svm.LinearSVR`                                              | [`SVM.LinearSVR`](/docs/apis/svm/LinearSVR.md)                                             | Linear support vector regression                                |
-| `sklearn.naive_bayes.GaussianNB`                                     | [`Bayes.GaussianNB`](/docs/apis/bayes/gaussianNB.md)                                       | Continuous Gaussian features                                    |
-| `sklearn.naive_bayes.MultinomialNB`                                  | [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md)                                 | Non-negative count features                                     |
-| `sklearn.naive_bayes.ComplementNB`                                   | [`Bayes.ComplementNB`](/docs/apis/bayes/complementNB.md)                                   | Imbalanced count classification                                 |
-| `sklearn.naive_bayes.BernoulliNB`                                    | [`Bayes.BernoulliNB`](/docs/apis/bayes/bernoulliNB.md)                                     | Binary features                                                 |
-| `sklearn.naive_bayes.CategoricalNB`                                  | [`Bayes.CategoricalNB`](/docs/apis/bayes/categoricalNB.md)                                 | Encoded categorical features                                    |
-| `sklearn.semi_supervised.LabelPropagation`                           | [`SemiSupervised.LabelPropagation`](/docs/apis/semi_supervised/labelPropagation.md)        | Graph-based propagation                                         |
-| `sklearn.semi_supervised.LabelSpreading`                             | [`SemiSupervised.LabelSpreading`](/docs/apis/semi_supervised/labelSpreading.md)            | Regularized label spreading                                     |
-| `sklearn.neural_network.BernoulliRBM`                                | [`NeuralNetwork.BernoulliRBM`](/docs/apis/neural_network/bernoulliRBM.md)                  | Bernoulli restricted Boltzmann machine                          |
-| `sklearn.pipeline.Pipeline` / `make_pipeline`                        | [`Pipeline` / `makePipeline`](/docs/apis/pipeline/index.html.md)                           | Sequential steps with `step__param` tuning & `toJSON()`         |
-| `sklearn.compose.ColumnTransformer`                                  | [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md)                           | Per-column transformers using numeric column indices            |
-| `sklearn.pipeline.FeatureUnion`                                      | [`FeatureUnion`](/docs/apis/pipeline/feature-union.md)                                     | Parallel horizontal feature concatenation                       |
-| `joblib.dump` / `joblib.load`                                        | [`model.toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md)                 | Portable JSON model persistence in browser & Node.js            |
-| `sklearn.mixture.GaussianMixture`                                    | [`Mixture.GaussianMixture`](/docs/apis/mixture/gaussian-mixture.md)                        | EM soft clustering with AIC, BIC, and 4 covariance types        |
-| `sklearn.mixture.BayesianGaussianMixture`                            | [`Mixture.BayesianGaussianMixture`](/docs/apis/mixture/bayesian-gaussian-mixture.md)       | Variational Bayesian GMM with Dirichlet Process prior           |
-| `sklearn.discriminant_analysis.LinearDiscriminantAnalysis`           | [`DiscriminantAnalysis.LDA`](/docs/apis/discriminant-analysis/lda.md)                      | SVD/eigen solvers, shrinkage, and supervised `transform()`      |
-| `sklearn.discriminant_analysis.QuadraticDiscriminantAnalysis`        | [`DiscriminantAnalysis.QDA`](/docs/apis/discriminant-analysis/qda.md)                      | Per-class quadratic decision boundaries with `regParam`         |
-| `sklearn.calibration.CalibratedClassifierCV`                         | [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md)               | Out-of-fold sigmoid (Platt) or isotonic calibration             |
-| `sklearn.multiclass.OneVsRestClassifier`                             | [`Multiclass.OneVsRestClassifier`](/docs/apis/multiclass/index.html.md)                    | One binary classifier per class with `estimator__param`         |
-| `sklearn.multiclass.OneVsOneClassifier`                              | [`Multiclass.OneVsOneClassifier`](/docs/apis/multiclass/index.html.md)                     | Pairwise voting with confidence tie-breaking                    |
-| `sklearn.isotonic.IsotonicRegression`                                | [`Isotonic.IsotonicRegression`](/docs/apis/isotonic/index.html.md)                         | Monotonic 1D PAVA regression with `'clip'`/`'nan'`/`'raise'`    |
-| `sklearn.dummy.DummyClassifier` / `DummyRegressor`                   | [`Dummy.DummyClassifier` / `DummyRegressor`](/docs/apis/dummy/index.html.md)               | Baseline benchmarks (`prior`, `mostFrequent`, `mean`, `median`) |
-| `sklearn.datasets.make_blobs` / `make_moons` / `make_classification` | [`Datasets`](/docs/apis/datasets/index.html.md)                                            | Seeded synthetic data generators for tests & demos              |
-| `scipy.sparse.csr_matrix`                                            | [`CSRMatrix` / `Data`](/docs/apis/data/index.html.md)                                      | Compressed Sparse Row matrix for text & wide features           |
+| scikit-learn Python API                                               | @kanaries/ml JavaScript / TypeScript API                                                               | Notes                                                                              |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `sklearn.linear_model.LinearRegression`                               | [`Linear.LinearRegression`](/docs/apis/linear/linearRegression.md)                                     | `fit`, `predict`, weights, and bias                                                |
+| `sklearn.linear_model.LogisticRegression`                             | [`Linear.LogisticRegression`](/docs/apis/linear/logisticRegression.md)                                 | Gradient-based JS options differ from sklearn solver options                       |
+| `sklearn.linear_model.Ridge`                                          | [`Linear.RidgeRegression`](/docs/apis/linear/ridgeRegression.md)                                       | L2-regularized regression                                                          |
+| `sklearn.linear_model.RidgeClassifier`                                | [`Linear.RidgeClassifier`](/docs/apis/linear/ridgeClassifier.md)                                       | Linear classification with L2 penalty                                              |
+| `sklearn.linear_model.Lasso`                                          | [`Linear.LassoRegression`](/docs/apis/linear/lassoRegression.md)                                       | L1-regularized regression                                                          |
+| `sklearn.linear_model.ElasticNet`                                     | [`Linear.ElasticNet`](/docs/apis/linear/elasticNet.md)                                                 | Combined L1 and L2 regularization                                                  |
+| `sklearn.preprocessing.PolynomialFeatures` + regression               | [`Linear.PolynomialRegression`](/docs/apis/linear/polynomialRegression.md)                             | Integrated polynomial regression helper                                            |
+| `sklearn.tree.DecisionTreeClassifier`                                 | [`Tree.DecisionTreeClassifier`](/docs/apis/tree/decisionTreeClassifier.md)                             | Gini/entropy, depth, and minimum split controls                                    |
+| `sklearn.tree.DecisionTreeRegressor`                                  | [`Tree.DecisionTreeRegressor`](/docs/apis/tree/decisionTreeRegressor.md)                               | Regression tree                                                                    |
+| `sklearn.tree.ExtraTreeClassifier`                                    | [`Tree.ExtraTreeClassifier`](/docs/apis/tree/extraTreeClassifier.md)                                   | Randomized thresholds                                                              |
+| `sklearn.tree.ExtraTreeRegressor`                                     | [`Tree.ExtraTreeRegressor`](/docs/apis/tree/extraTreeRegressor.md)                                     | Randomized regression tree                                                         |
+| `sklearn.ensemble.RandomForestClassifier`                             | [`Ensemble.RandomForestClassifier`](/docs/apis/ensemble/randomForestClassifier.md)                     | Bootstrap aggregation and feature subsampling                                      |
+| `sklearn.ensemble.RandomForestRegressor`                              | [`Ensemble.RandomForestRegressor`](/docs/apis/ensemble/randomForestRegressor.md)                       | Forest regression                                                                  |
+| `sklearn.ensemble.IsolationForest`                                    | [`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)                                           | JS labels: `1` anomaly, `0` normal; sklearn uses `-1` and `1`                      |
+| `sklearn.ensemble.BaggingClassifier`                                  | [`Ensemble.BaggingClassifier`](/docs/apis/ensemble/baggingClassifier.md)                               | Bootstrap ensemble                                                                 |
+| `sklearn.ensemble.AdaBoostClassifier`                                 | [`Ensemble.AdaBoostClassifier`](/docs/apis/ensemble/adaboostClassifier.md)                             | Includes multiclass SAMME behavior                                                 |
+| `sklearn.ensemble.AdaBoostRegressor`                                  | [`Ensemble.AdaBoostRegressor`](/docs/apis/ensemble/adaboostRegressor.md)                               | Boosted regression                                                                 |
+| `sklearn.ensemble.GradientBoostingClassifier`                         | [`Ensemble.GradientBoostingClassifier`](/docs/apis/ensemble/gradientBoostingClassifier.md)             | Stage-wise classification ensemble                                                 |
+| `sklearn.ensemble.GradientBoostingRegressor`                          | [`Ensemble.GradientBoostingRegressor`](/docs/apis/ensemble/gradientBoostingRegressor.md)               | Stage-wise regression ensemble                                                     |
+| `xgboost.XGBClassifier`                                               | [`Ensemble.XGBoostClassifier`](/docs/apis/ensemble/xgboostClassifier.md)                               | XGBoost-style estimator in the ensemble namespace                                  |
+| `xgboost.XGBRegressor`                                                | [`Ensemble.XGBoostRegressor`](/docs/apis/ensemble/xgboostRegressor.md)                                 | XGBoost-style regression                                                           |
+| `sklearn.neighbors.KNeighborsClassifier`                              | [`Neighbors.KNeighborsClassifier`](/docs/apis/neighbors/knn.md)                                        | Props object `{ kNeighbors, weightType, distanceType }` (also `KNearestNeighbors`) |
+| `sklearn.neighbors.KNeighborsRegressor`                               | [`Neighbors.KNeighborsRegressor`](/docs/apis/neighbors/kneighborsRegressor.md)                         | Neighbor regression                                                                |
+| `sklearn.neighbors.RadiusNeighborsClassifier`                         | [`Neighbors.RadiusNeighborsClassifier`](/docs/apis/neighbors/radiusNeighborsClassifier.md)             | Radius-based classification                                                        |
+| `sklearn.neighbors.RadiusNeighborsRegressor`                          | [`Neighbors.RadiusNeighborsRegressor`](/docs/apis/neighbors/radiusNeighborsRegressor.md)               | Radius-based regression                                                            |
+| `sklearn.neighbors.NearestCentroid`                                   | [`Neighbors.NearestCentroid`](/docs/apis/neighbors/nearestCentroid.md)                                 | Class-centroid classifier                                                          |
+| `sklearn.neighbors.BallTree`                                          | [`Neighbors.BallTree`](/docs/apis/neighbors/ballTree.md)                                               | Spatial neighbor index                                                             |
+| `sklearn.neighbors.KDTree`                                            | [`Neighbors.KDTree`](/docs/apis/neighbors/kdTree.md)                                                   | Axis-partitioned neighbor index                                                    |
+| `sklearn.cluster.KMeans`                                              | [`Clusters.KMeans`](/docs/apis/clusters/kmeans.md)                                                     | `fitPredict`, centroids, inertia, seeds, and restarts                              |
+| `sklearn.cluster.kmeans_plusplus`                                     | [`Clusters.kmeansPlusPlus`](/docs/apis/clusters/kmeansPlusPlus.md)                                     | Center initialization                                                              |
+| `sklearn.cluster.DBSCAN`                                              | [`Clusters.DBScan`](/docs/apis/clusters/dbscan.md)                                                     | Note JavaScript class capitalization                                               |
+| `sklearn.cluster.OPTICS`                                              | [`Clusters.OPTICS`](/docs/apis/clusters/optics.md)                                                     | Density ordering                                                                   |
+| `sklearn.cluster.MeanShift`                                           | [`Clusters.MeanShift`](/docs/apis/clusters/meanShift.md)                                               | Mode-seeking clustering                                                            |
+| `hdbscan.HDBSCAN`                                                     | [`Clusters.HDBScan`](/docs/apis/clusters/hdbscan.md)                                                   | HDBSCAN-style density clustering                                                   |
+| `sklearn.decomposition.PCA`                                           | [`Decomposition.PCA`](/docs/apis/decomposition/pca.md)                                                 | `fitTransform`, components, variance, inverse transform                            |
+| `sklearn.decomposition.TruncatedSVD`                                  | [`Decomposition.TruncatedSVD`](/docs/apis/decomposition/truncatedSVD.md)                               | Low-rank decomposition without centering                                           |
+| `sklearn.decomposition.SparsePCA`                                     | [`Decomposition.SparsePCA`](/docs/apis/decomposition/sparsePCA.md)                                     | Sparse components                                                                  |
+| `sklearn.manifold.TSNE`                                               | [`Manifold.TSNE`](/docs/apis/manifold/tsne.md)                                                         | Nonlinear visualization embedding                                                  |
+| `sklearn.manifold.MDS`                                                | [`Manifold.MDS`](/docs/apis/manifold/MDS.md)                                                           | Dissimilarity-preserving embedding                                                 |
+| `sklearn.manifold.SpectralEmbedding`                                  | [`Manifold.SpectralEmbedding`](/docs/apis/manifold/spectralEmbedding.md)                               | Graph spectral embedding                                                           |
+| `sklearn.manifold.LocallyLinearEmbedding`                             | [`Manifold.LocallyLinearEmbedding`](/docs/apis/manifold/lle.md)                                        | Local linear manifold embedding                                                    |
+| `sklearn.svm.SVC`                                                     | [`SVM.SVC`](/docs/apis/svm/SVC.md)                                                                     | Linear, RBF, polynomial, and sigmoid kernels                                       |
+| `sklearn.svm.NuSVC`                                                   | [`SVM.NuSVC`](/docs/apis/svm/NuSVC.md)                                                                 | Nu-parameterized classification                                                    |
+| `sklearn.svm.LinearSVC`                                               | [`SVM.LinearSVC`](/docs/apis/svm/LinearSVC.md)                                                         | Linear support vector classification                                               |
+| `sklearn.svm.LinearSVR`                                               | [`SVM.LinearSVR`](/docs/apis/svm/LinearSVR.md)                                                         | Linear support vector regression                                                   |
+| `sklearn.naive_bayes.GaussianNB`                                      | [`Bayes.GaussianNB`](/docs/apis/bayes/gaussianNB.md)                                                   | Continuous Gaussian features                                                       |
+| `sklearn.naive_bayes.MultinomialNB`                                   | [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md)                                             | Non-negative count features                                                        |
+| `sklearn.naive_bayes.ComplementNB`                                    | [`Bayes.ComplementNB`](/docs/apis/bayes/complementNB.md)                                               | Imbalanced count classification                                                    |
+| `sklearn.naive_bayes.BernoulliNB`                                     | [`Bayes.BernoulliNB`](/docs/apis/bayes/bernoulliNB.md)                                                 | Binary features                                                                    |
+| `sklearn.naive_bayes.CategoricalNB`                                   | [`Bayes.CategoricalNB`](/docs/apis/bayes/categoricalNB.md)                                             | Encoded categorical features                                                       |
+| `sklearn.semi_supervised.LabelPropagation`                            | [`SemiSupervised.LabelPropagation`](/docs/apis/semi_supervised/labelPropagation.md)                    | Graph-based propagation                                                            |
+| `sklearn.semi_supervised.LabelSpreading`                              | [`SemiSupervised.LabelSpreading`](/docs/apis/semi_supervised/labelSpreading.md)                        | Regularized label spreading                                                        |
+| `sklearn.neural_network.MLPClassifier`                                | [`NeuralNetwork.MLPClassifier`](/docs/apis/neural_network/mlpClassifier.md)                            | Minibatch Adam/SGD classifier with `predictProba` and `earlyStopping`              |
+| `sklearn.neural_network.MLPRegressor`                                 | [`NeuralNetwork.MLPRegressor`](/docs/apis/neural_network/mlpRegressor.md)                              | Minibatch Adam/SGD regressor with squared loss and validation R²                   |
+| `sklearn.neural_network.BernoulliRBM`                                 | [`NeuralNetwork.BernoulliRBM`](/docs/apis/neural_network/bernoulliRBM.md)                              | Bernoulli restricted Boltzmann machine                                             |
+| `sklearn.ensemble.HistGradientBoostingClassifier` / `Regressor`       | [`Ensemble.HistGradientBoostingClassifier` / `Regressor`](/docs/apis/ensemble/histGradientBoosting.md) | Binned histogram boosting with native `NaN` missing-value handling                 |
+| `sklearn.gaussian_process.GaussianProcessClassifier` / `Regressor`    | [`GaussianProcess.GaussianProcessClassifier` / `Regressor`](/docs/apis/gaussian_process/index.html.md) | RBF kernel GP with predictive uncertainty (`returnStd`) and Laplace classification |
+| `sklearn.kernel_approximation.RBFSampler` / `Nystroem`                | [`Kernel.RBFSampler` / `Nystroem`](/docs/apis/kernel/index.html.md)                                    | Random Fourier features and Nyström low-rank kernel approximations                 |
+| `sklearn.feature_extraction.text.TfidfVectorizer` / `CountVectorizer` | [`FeatureExtraction.TfidfVectorizer` / `CountVectorizer`](/docs/apis/feature_extraction/index.html.md) | Sparse `CSRMatrix` text feature extraction compatible with Naive Bayes             |
+| `sklearn.neighbors.LocalOutlierFactor`                                | [`Neighbors.LocalOutlierFactor`](/docs/apis/neighbors/localOutlierFactor.md)                           | Local density outlier detection (novelty & unsupervised modes)                     |
+| `sklearn.covariance.EllipticEnvelope`                                 | [`Covariance.EllipticEnvelope`](/docs/apis/covariance/ellipticEnvelope.md)                             | Robust FAST-MCD multivariate Gaussian outlier envelope                             |
+| `sklearn.pipeline.Pipeline` / `make_pipeline`                         | [`Pipeline` / `makePipeline`](/docs/apis/pipeline/index.html.md)                                       | Sequential steps with `step__param` tuning & `toJSON()`                            |
+| `sklearn.compose.ColumnTransformer`                                   | [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md)                                       | Per-column transformers using numeric column indices                               |
+| `sklearn.pipeline.FeatureUnion`                                       | [`FeatureUnion`](/docs/apis/pipeline/feature-union.md)                                                 | Parallel horizontal feature concatenation                                          |
+| `joblib.dump` / `joblib.load`                                         | [`model.toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md)                             | Portable JSON model persistence in browser & Node.js                               |
+| `sklearn.mixture.GaussianMixture`                                     | [`Mixture.GaussianMixture`](/docs/apis/mixture/gaussian-mixture.md)                                    | EM soft clustering with AIC, BIC, and 4 covariance types                           |
+| `sklearn.mixture.BayesianGaussianMixture`                             | [`Mixture.BayesianGaussianMixture`](/docs/apis/mixture/bayesian-gaussian-mixture.md)                   | Variational Bayesian GMM with Dirichlet Process prior                              |
+| `sklearn.discriminant_analysis.LinearDiscriminantAnalysis`            | [`DiscriminantAnalysis.LDA`](/docs/apis/discriminant-analysis/lda.md)                                  | SVD/eigen solvers, shrinkage, and supervised `transform()`                         |
+| `sklearn.discriminant_analysis.QuadraticDiscriminantAnalysis`         | [`DiscriminantAnalysis.QDA`](/docs/apis/discriminant-analysis/qda.md)                                  | Per-class quadratic decision boundaries with `regParam`                            |
+| `sklearn.calibration.CalibratedClassifierCV`                          | [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md)                           | Out-of-fold sigmoid (Platt) or isotonic calibration                                |
+| `sklearn.multiclass.OneVsRestClassifier`                              | [`Multiclass.OneVsRestClassifier`](/docs/apis/multiclass/index.html.md)                                | One binary classifier per class with `estimator__param`                            |
+| `sklearn.multiclass.OneVsOneClassifier`                               | [`Multiclass.OneVsOneClassifier`](/docs/apis/multiclass/index.html.md)                                 | Pairwise voting with confidence tie-breaking                                       |
+| `sklearn.isotonic.IsotonicRegression`                                 | [`Isotonic.IsotonicRegression`](/docs/apis/isotonic/index.html.md)                                     | Monotonic 1D PAVA regression with `'clip'`/`'nan'`/`'raise'`                       |
+| `sklearn.dummy.DummyClassifier` / `DummyRegressor`                    | [`Dummy.DummyClassifier` / `DummyRegressor`](/docs/apis/dummy/index.html.md)                           | Baseline benchmarks (`prior`, `mostFrequent`, `mean`, `median`)                    |
+| `sklearn.datasets.make_blobs` / `make_moons` / `make_classification`  | [`Datasets`](/docs/apis/datasets/index.html.md)                                                        | Seeded synthetic data generators for tests & demos                                 |
+| `scipy.sparse.csr_matrix`                                             | [`CSRMatrix` / `Data`](/docs/apis/data/index.html.md)                                                  | Compressed Sparse Row matrix for text & wide features                              |
 
 ## Metrics and preprocessing equivalents
 

@@ -1,6 +1,23 @@
 const DEFAULT_SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://ml.kanaries.net').replace(/\/$/, '');
 
+function emitExportAnalytics(format: string, filename: string) {
+  if (typeof window === 'undefined') return;
+  const props = {
+    format,
+    file: filename.slice(0, 80),
+    path: window.location?.pathname ?? '',
+  };
+  try {
+    (window as Window & { AhrefsAnalytics?: { sendEvent?: (name: string, opts?: { props?: Record<string, string> }) => void } })
+      .AhrefsAnalytics?.sendEvent?.('tool_export', { props });
+  } catch {
+    // Ignore analytics errors during download.
+  }
+}
+
 export function downloadText(filename: string, content: string, type = 'text/csv;charset=utf-8') {
+  const format = filename.toLowerCase().endsWith('.json') || type.includes('json') ? 'json' : 'csv';
+  emitExportAnalytics(format, filename);
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -12,6 +29,7 @@ export function downloadText(filename: string, content: string, type = 'text/csv
 
 export function downloadSvgAsPng(svg: SVGSVGElement | null, filename: string) {
   if (!svg) return;
+  emitExportAnalytics('png', filename);
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const sourceElements = [svg, ...Array.from(svg.querySelectorAll('*'))];
   const clonedElements = [clone, ...Array.from(clone.querySelectorAll('*'))];

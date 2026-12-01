@@ -1,0 +1,922 @@
+# @kanaries/ml — decomposition module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition -->
+
+---
+title: "Dimensionality Reduction in JavaScript with @kanaries/ml"
+description: "Explore PCA, Kernel PCA, FastICA, NMF, Incremental PCA, Sparse PCA, and Truncated SVD in JavaScript and TypeScript with @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/index.html.md"
+---
+# Dimensionality Reduction in JavaScript
+
+## Module overview
+
+The Decomposition module reduces feature dimensions while preserving useful signal for visualization, denoising, compression, and downstream modeling. These algorithms are often used before clustering, classification, or charting when raw feature spaces are too large or too noisy.
+
+This module is a strong fit when:
+
+- you need lower-dimensional inputs for charts or interactive analysis
+- you want to compress features before training another model
+- you need different strategies for dense versus sparse matrices
+
+## JavaScript implementation
+
+`@kanaries/ml` provides decomposition algorithms directly in JavaScript and TypeScript so frontend and full-stack teams can run feature compression in the same runtime that already owns embeddings, visualizations, or data pipelines. This is especially useful when dimensionality reduction is part of a browser-based analytics experience or a Node.js preprocessing step.
+
+If someone searches for "PCA in JavaScript" or "Truncated SVD in TypeScript", this module is the right entry point.
+
+## Quick navigation
+
+- [PCA](/docs/apis/decomposition/pca.md): dense feature compression and variance-preserving projections
+- [Sparse PCA](/docs/apis/decomposition/sparsePCA.md): more interpretable sparse components
+- [Truncated SVD](/docs/apis/decomposition/truncatedSVD.md): latent factors for sparse or vectorized inputs
+- [Kernel PCA](/docs/apis/decomposition/kernelPCA.md): nonlinear kernel embeddings
+- [FastICA](/docs/apis/decomposition/fastICA.md): independent signal separation
+- [NMF](/docs/apis/decomposition/nmf.md): non-negative, parts-based latent factors
+- [Incremental PCA](/docs/apis/decomposition/incrementalPCA.md): batch-wise, memory-aware PCA
+- [Factor Analysis](/docs/apis/decomposition/factorAnalysis.md): latent Gaussian factors with per-feature noise
+- [Latent Dirichlet Allocation](/docs/apis/decomposition/latentDirichletAllocation.md): topic mixtures from word counts
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use [PCA](/docs/apis/decomposition/pca.md) for dense numeric features when variance preservation matters most.
+2. Use [Truncated SVD](/docs/apis/decomposition/truncatedSVD.md) for sparse matrices such as TF-IDF or one-hot vectors.
+3. Use [Sparse PCA](/docs/apis/decomposition/sparsePCA.md) when component interpretability matters alongside dimensionality reduction.
+4. Use [Kernel PCA](/docs/apis/decomposition/kernelPCA.md) for nonlinear structure, [FastICA](/docs/apis/decomposition/fastICA.md) for independent sources, [NMF](/docs/apis/decomposition/nmf.md) for non-negative additive factors, or [Incremental PCA](/docs/apis/decomposition/incrementalPCA.md) for streamed batches.
+
+### JavaScript deployment notes
+
+- Standardize dense continuous features before PCA-style methods when appropriate.
+- Use decomposition to simplify data before charting, clustering, or supervised learning.
+- In browser apps, dimensionality reduction is often most valuable when it feeds directly into interactive visualizations.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/pca -->
+
+---
+title: "PCA in JavaScript with @kanaries/ml"
+description: "Learn what PCA does, when to use it, and how to run PCA in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/pca"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/pca.md"
+---
+# PCA in JavaScript
+
+## Algorithm overview
+
+Linear dimensionality reduction using Singular Value Decomposition of the data to project it to a lower dimensional space. The input data is centered but not scaled for each feature before applying the SVD.
+
+PCA compresses correlated numeric features into orthogonal components while preserving maximal variance.
+
+This algorithm is especially useful when:
+
+- Feature dimensions are high and training speed needs improvement.
+- You need 2D/3D projections for exploratory visualization.
+- Multicollinearity hurts stability in downstream supervised models.
+
+## JavaScript implementation
+
+@kanaries/ml gives frontend and full-stack teams a JavaScript PCA implementation for feature compression, denoising, and 2D or 3D visualization. That is useful when your embeddings or tabular features are already flowing through a JS application and you want dimensionality reduction without switching runtimes.
+
+In practice, PCA is often one of the most useful browser-friendly ML utilities because it helps simplify data before charting, clustering, or downstream modeling.
+
+## Quick start
+
+### PCA: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import PCA
+
+X = [[1, 2, 3], [2, 3, 4], [3, 5, 7], [4, 6, 8]]
+
+pca = PCA(n_components=2)
+embedding = pca.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 2, 3], [2, 3, 4], [3, 5, 7], [4, 6, 8]];
+
+const pca = new Decomposition.PCA({ nComponents: 2 });
+const embedding = pca.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 2, 3], [2, 3, 4], [3, 5, 7], [4, 6, 8]];
+
+const pca = new Decomposition.PCA({ nComponents: 2 });
+const embedding = pca.fitTransform(X);
+console.log({ embedding, explainedVariance: pca.getExplainedVariance() });
+```
+
+Want to visualize principal axes and variance explained interactively? Try the [PCA Interactive Playground](/playground/pca).
+
+## Detailed API reference
+
+### Algorithm
+
+The covariance matrix of the centered samples is decomposed via symmetric eigendecomposition. The resulting eigenvectors form the principal components sorted by explained variance.
+
+```ts
+new Decomposition.PCA(props?: {
+  nComponents?: number | null; // default: null (keep all features)
+})
+```
+
+*(Legacy positional calls `new Decomposition.PCA(2)` remain supported for backward compatibility, but prefer `{ nComponents: 2 }`.)*
+
+### Parameters
+
+- `nComponents` (number | null, default `null`): number of principal components to retain. If `null`, all components are used.
+
+### Methods
+
+- `fit(X: number[][]): void`
+- `transform(X: number[][]): number[][]`
+- `fitTransform(X: number[][]): number[][]`
+- `inverseTransform(X: number[][]): number[][]`
+- `getComponents(): number[][]`
+- `getMean(): number[]`
+- `getExplainedVariance(): number[]`
+
+### Implementation workflow
+
+1. Standardize continuous features before decomposition.
+2. Fit PCA and select component count by explained variance.
+3. Use transformed features for visualization or downstream training.
+
+### JavaScript deployment notes
+
+- Standardize continuous features before PCA so dominant dimensions do not reflect raw scale alone.
+- Use PCA as a preprocessing step before visualization, clustering, or other downstream models.
+- In browser tools, PCA is a practical way to reduce feature count before rendering or interactive analysis.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/sparsePCA -->
+
+---
+title: "Sparse PCA in JavaScript with @kanaries/ml"
+description: "Learn what Sparse PCA does, when to use it, and how to run SparsePCA in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/sparsePCA"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/sparsePCA.md"
+---
+# Sparse PCA in JavaScript
+
+## Algorithm overview
+
+Sparse Principal Components Analysis using truncated power iteration with soft thresholding. The algorithm stops when the updates change by less than `tol` or when `maxIter` is reached.
+
+SparsePCA learns sparse components so each latent dimension uses only a subset of original features.
+
+This algorithm is especially useful when:
+
+- Interpretability of component-feature relationships is important.
+- You need dimensionality reduction with built-in sparsity constraints.
+- Dense PCA components are too hard to explain to stakeholders.
+
+## JavaScript implementation
+
+@kanaries/ml includes Sparse PCA for JavaScript teams that want more interpretable components than standard PCA. This is useful when you need compressed features but also want each component to depend on a smaller subset of the original dimensions.
+
+That makes it relevant for browser-based analytics and Node.js pipelines where component interpretability matters alongside dimensionality reduction.
+
+## Quick start
+
+### SparsePCA: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import SparsePCA
+
+X = [[1, 2, 0], [2, 1, 0], [3, 4, 1], [4, 3, 1]]
+
+model = SparsePCA(n_components=2, alpha=0.1, random_state=0)
+embedding = model.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 2, 0], [2, 1, 0], [3, 4, 1], [4, 3, 1]];
+
+const model = new Decomposition.SparsePCA({ nComponents: 2, alpha: 0.1 });
+const embedding = model.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 2, 0], [2, 1, 0], [3, 4, 1], [4, 3, 1]];
+
+const model = new Decomposition.SparsePCA({ nComponents: 2, alpha: 0.1 });
+const embedding = model.fitTransform(X);
+console.log(embedding);
+```
+
+## Detailed API reference
+
+### Algorithm
+
+Each component is extracted by iterative thresholding of the covariance matrix.
+The process encourages sparsity by shrinking small coefficients towards zero.
+
+```ts
+interface SparsePCAProps {
+    nComponents?: number | null;
+    alpha?: number;
+    maxIter?: number;
+    tol?: number;
+}
+constructor(props: SparsePCAProps = {})
+```
+
+### Parameters
+
+- `nComponents` (number | null, default `null`): number of sparse components to compute. `null` keeps all components.
+- `alpha` (number, default `1`): sparsity controlling parameter. Higher values lead to more zero coefficients.
+- `maxIter` (number, default `100`): maximum number of iterations for each component.
+- `tol` (number, default `1e-8`): stopping criterion for convergence of the iterative updates.
+
+### Implementation workflow
+
+1. Scale input features and choose sparsity-related hyperparameters.
+2. Fit SparsePCA and inspect component loadings for feature selection signals.
+3. Use sparse transformed outputs in linear or tree-based downstream models.
+
+### JavaScript deployment notes
+
+- Use Sparse PCA when interpretability of components matters more than pure reconstruction quality.
+- Expect to tune `alpha` because sparsity strength directly affects component structure.
+- It is a good middle ground between raw high-dimensional features and dense latent embeddings.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/truncatedSVD -->
+
+---
+title: "Truncated SVD in JavaScript with @kanaries/ml"
+description: "Learn what Truncated SVD does, when to use it, and how to run TruncatedSVD in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/truncatedSVD"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/truncatedSVD.md"
+---
+# Truncated SVD in JavaScript
+
+## Algorithm overview
+
+Dimensionality reduction using truncated Singular Value Decomposition of the data. Unlike PCA, the input data is not centered before decomposition.
+
+TruncatedSVD reduces dimensionality of large sparse matrices without centering, making it practical for text/vectorized data.
+
+This algorithm is especially useful when:
+
+- Your feature matrix is sparse (for example TF-IDF or one-hot encodings).
+- You need latent semantic compression before classification or retrieval.
+- PCA centering is too expensive or undesirable for sparse data.
+
+## JavaScript implementation
+
+@kanaries/ml brings Truncated SVD to JavaScript for workflows that work with large sparse matrices, vectorized text, or one-hot encoded features. This is especially useful in Node.js search, recommendation, and document pipelines where you want latent factors without centering the matrix first.
+
+For product teams working with sparse representations in TypeScript, this keeps feature compression and downstream modeling inside the same JS stack.
+
+## Quick start
+
+### TruncatedSVD: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import TruncatedSVD
+
+X = [[1, 0, 1], [0, 1, 1], [1, 1, 0], [0, 0, 1]]
+
+svd = TruncatedSVD(n_components=2, random_state=0)
+embedding = svd.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 0, 1], [0, 1, 1], [1, 1, 0], [0, 0, 1]];
+
+const svd = new Decomposition.TruncatedSVD({ nComponents: 2 });
+const embedding = svd.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 0, 1], [0, 1, 1], [1, 1, 0], [0, 0, 1]];
+
+const svd = new Decomposition.TruncatedSVD({ nComponents: 2 });
+const embedding = svd.fitTransform(X);
+console.log({ embedding, ratio: svd.getExplainedVarianceRatio() });
+```
+
+## Detailed API reference
+
+### Algorithm
+
+Decomposes the uncentered cross-product matrix and retains the top components corresponding to the largest singular values.
+
+```ts
+new Decomposition.TruncatedSVD(props?: {
+  nComponents?: number; // default: 2
+})
+```
+
+*(Legacy positional calls `new Decomposition.TruncatedSVD(2)` remain supported for backward compatibility, but prefer `{ nComponents: 2 }`.)*
+
+### Parameters
+
+- `nComponents` (number, default `2`): number of singular vectors to retain.
+
+### Methods
+
+- `fit(X: number[][]): void`
+- `transform(X: number[][]): number[][]`
+- `fitTransform(X: number[][]): number[][]`
+- `inverseTransform(X: number[][]): number[][]`
+- `getComponents(): number[][]`
+- `getSingularValues(): number[]`
+- `getExplainedVariance(): number[]`
+- `getExplainedVarianceRatio(): number[]`
+
+### Implementation workflow
+
+1. Build sparse-compatible numeric input matrix.
+2. Fit TruncatedSVD with candidate component counts.
+3. Evaluate retrieval/classification quality on reduced features.
+
+### JavaScript deployment notes
+
+- Prefer Truncated SVD over PCA when working with sparse or high-cardinality vectorized inputs.
+- Use it before retrieval, classification, or visualization when you need lower-dimensional latent features.
+- It is particularly practical in Node.js pipelines that already generate sparse text or categorical vectors.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/kernelPCA -->
+
+---
+title: "Kernel PCA in JavaScript and TypeScript"
+description: "Run nonlinear dimensionality reduction with RBF, polynomial, and cosine kernels in JavaScript and TypeScript using KernelPCA from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/kernelPCA"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/kernelPCA.md"
+---
+# Kernel PCA in JavaScript and TypeScript
+
+## Algorithm overview
+
+Standard [PCA](/docs/apis/decomposition/pca.md) finds orthogonal linear projections—so if data lies on concentric circles, spirals, or curved manifolds, linear PCA collapses distinct classes right on top of each other. **Kernel PCA** applies the kernel trick to project observations implicitly into a higher-dimensional reproducing kernel Hilbert space (RKHS) and performs eigen-decomposition on the centered `n × n` Gram (kernel) matrix.
+
+Use Kernel PCA when:
+
+- Linear PCA fails to separate curved or concentric clusters before visualization or linear classification.
+- You need **out-of-sample `transform(XTest)`** on unseen points (unlike non-parametric embeddings such as [t-SNE](/docs/apis/manifold/tsne.md)).
+- You want optional pre-image reconstruction (`fitInverseTransform: true`) via kernel ridge regression.
+
+## JavaScript implementation
+
+`Decomposition.KernelPCA` in `@kanaries/ml` supports `'linear'`, `'poly'`, `'rbf'`, `'sigmoid'`, and `'cosine'` kernels in pure TypeScript for browser and Node.js workflows. It composes directly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+**Memory & scaling note**: Because Kernel PCA builds and eigendecomposes an `O(n²)` Gram matrix (`n × n`), keep browser datasets under roughly 1,000–1,500 rows, or approximate RBF kernels at scale with [`Kernel.Nystroem`](/docs/apis/kernel/nystroem.md) or [`Kernel.RBFSampler`](/docs/apis/kernel/rbfSampler.md) followed by linear PCA.
+
+## Quick start example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const model = new Decomposition.KernelPCA({
+  nComponents: 2,
+  kernel: 'rbf',
+  gamma: 2,
+});
+const embedded = model.fitTransform([[1, 0], [0, 1], [-1, 0], [0, -1]]);
+console.log(embedded);
+```
+
+### KernelPCA: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import KernelPCA
+
+kpca = KernelPCA(
+  n_components=2,
+  kernel="rbf",
+  gamma=2.0,
+  fit_inverse_transform=True,
+)
+embedded = kpca.fit_transform(X_train)
+test_embedded = kpca.transform(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const kpca = new Decomposition.KernelPCA({
+nComponents: 2,
+kernel: 'rbf',
+gamma: 2.0,
+fitInverseTransform: true,
+});
+const embedded = kpca.fitTransform(XTrain);
+const testEmbedded = kpca.transform(XTest);
+```
+
+## Detailed API reference
+
+### `new Decomposition.KernelPCA(props?)`
+
+| Parameter                       | Type                                                   | Default                           | Description                                                               |
+| ------------------------------- | ------------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------- |
+| `nComponents`                   | `number \| null`                                       | `null` (all positive eigenvalues) | Number of nonlinear components to retain.                                 |
+| `kernel`                        | `'linear' \| 'poly' \| 'rbf' \| 'sigmoid' \| 'cosine'` | `'linear'`                        | Kernel function computing pairwise similarity.                            |
+| `gamma`                         | `number`                                               | `1 / nFeatures`                   | Kernel coefficient for `'rbf'`, `'poly'`, and `'sigmoid'`.                |
+| `degree` / `coef0`              | `number`                                               | `3` / `1`                         | Degree and independent offset for `'poly'` and `'sigmoid'` kernels.       |
+| `fitInverseTransform` / `alpha` | `boolean` / `number`                                   | `false` / `1.0`                   | Enables kernel-ridge `inverseTransform()` with L2 regularization `alpha`. |
+| `randomState`                   | `number`                                               | `undefined`                       | Seed for deterministic sign/eigensolver tie-breaking.                     |
+
+### Methods & properties
+
+- `fit(X)` / `transform(X)` / `fitTransform(X)` / `inverseTransform(X)` (requires `fitInverseTransform: true`).
+- `eigenvalues` and `eigenvectors` expose defensive copies of the centered Gram spectrum.
+- **Related pages**: [PCA](/docs/apis/decomposition/pca.md), [Kernel Approximation (`Nystroem` / `RBFSampler`)](/docs/apis/kernel/index.html.md), [Isomap](/docs/apis/manifold/isomap.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/fastICA -->
+
+---
+title: "FastICA in JavaScript and TypeScript"
+description: "Separate independent mixed signals and extract non-Gaussian components in JavaScript and TypeScript with Decomposition.FastICA from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/fastICA"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/fastICA.md"
+---
+# FastICA in JavaScript and TypeScript
+
+## Algorithm overview
+
+**Independent Component Analysis (FastICA)** separates a multivariate dataset into additive, **statistically independent** latent sources by maximizing non-Gaussianity (approximated via negentropy contrast functions such as `logcosh`, `exp`, or `cube`).
+
+Whereas [PCA](/docs/apis/decomposition/pca.md) only produces *uncorrelated* orthogonal directions based on second-order covariance, FastICA leverages higher-order statistics to untangle mixed signals—famous for the "cocktail party problem" (separating overlapping audio recordings), removing eye-blink artifacts from EEG/sensor streams, or uncovering independent drivers in multivariate financial and telemetry series.
+
+## JavaScript implementation
+
+`Decomposition.FastICA` in `@kanaries/ml` provides both `'parallel'` (symmetric) and `'deflation'` fixed-point updates in pure TypeScript for browser and Node.js runtimes, with configurable whitening modes (`'unit-variance'`, `'arbitrary-variance'`, or `false`), deterministic `randomState` initialization, forward `transform()`, signal reconstruction via `inverseTransform()`, and JSON serialization (`toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md)).
+
+## Quick start example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const observedSignals = [[0, 1], [1, 0], [2, 1], [1, 2], [-1, 0]];
+const ica = new Decomposition.FastICA({
+  nComponents: 2,
+  whiten: 'unit-variance',
+  randomState: 0,
+});
+const sources = ica.fitTransform(observedSignals);
+const reconstructed = ica.inverseTransform(sources);
+console.log({ sources, reconstructed });
+```
+
+### FastICA: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import FastICA
+
+ica = FastICA(
+  n_components=2,
+  algorithm="parallel",
+  whiten="unit-variance",
+  fun="logcosh",
+  random_state=0,
+)
+sources = ica.fit_transform(X)
+reconstructed = ica.inverse_transform(sources)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const ica = new Decomposition.FastICA({
+nComponents: 2,
+algorithm: 'parallel',
+whiten: 'unit-variance',
+fun: 'logcosh',
+randomState: 0,
+});
+const sources = ica.fitTransform(X);
+const reconstructed = ica.inverseTransform(sources);
+```
+
+## Detailed API reference
+
+### `new Decomposition.FastICA(props?)`
+
+| Parameter         | Type                                               | Default           | Description                                                                                                                      |
+| ----------------- | -------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `nComponents`     | `number`                                           | `nFeatures`       | Number of independent sources to extract (ignored when `whiten: false`, matching scikit-learn).                                  |
+| `algorithm`       | `'parallel' \| 'deflation'`                        | `'parallel'`      | `'parallel'` estimates all components simultaneously; `'deflation'` extracts components one by one.                              |
+| `whiten`          | `'unit-variance' \| 'arbitrary-variance' \| false` | `'unit-variance'` | Centers and decorrelates data via PCA whitening before unmixing (`false` assumes input is already whitened and skips centering). |
+| `fun`             | `'logcosh' \| 'exp' \| 'cube'`                     | `'logcosh'`       | Negentropy contrast nonlinearity (`'logcosh'` is robust general-purpose; `'exp'` works well for super-Gaussian signals).         |
+| `funArgs`         | `{ alpha?: number }`                               | `{ alpha: 1.0 }`  | Parameter `alpha` in `[1, 2]` for `'logcosh'`.                                                                                   |
+| `maxIter` / `tol` | `number`                                           | `200` / `1e-4`    | Fixed-point convergence budget and tolerance.                                                                                    |
+| `randomState`     | `number`                                           | `undefined`       | Seed for initial unmixing matrix.                                                                                                |
+
+### Methods & properties
+
+- `fit(X)` / `transform(X)` / `fitTransform(X)` / `inverseTransform(S)` — unmix signals and reconstruct observations.
+- Learned fields: `components` (unmixing matrix), `mixing` (pseudo-inverse mixing matrix), `mean`, and `nIter`.
+- **Related pages**: [PCA](/docs/apis/decomposition/pca.md), [Factor Analysis](/docs/apis/decomposition/factorAnalysis.md), [NMF](/docs/apis/decomposition/nmf.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/nmf -->
+
+---
+title: "Non-negative Matrix Factorization (NMF) in JS"
+description: "Factor non-negative matrices into additive latent parts in JavaScript and TypeScript with Decomposition.NMF from @kanaries/ml for topics and embeddings."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/nmf"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/nmf.md"
+---
+# Non-negative Matrix Factorization (NMF) in JS
+
+## Algorithm overview
+
+**Non-negative Matrix Factorization (NMF)** approximates a non-negative feature matrix `X` (`nSamples × nFeatures`) as the product of two lower-rank non-negative matrices `W × H`, where `W` holds per-sample component weights and `H` (`components`) holds additive basis patterns.
+
+Unlike [PCA](/docs/apis/decomposition/pca.md) or [TruncatedSVD](/docs/apis/decomposition/truncatedSVD.md), which allow positive and negative cancellations across components, NMF's strict non-negativity constraint forces representations to be **purely additive**. That makes NMF especially interpretable for:
+
+- **Topic modeling over TF-IDF or bag-of-words counts**: each component in `H` reads like a coherent list of top weighted keywords.
+- **Parts-based signal & spectrogram analysis**: decomposing audio spectra, image patches, or user-activity counts into reusable additive building blocks.
+- **Recommender & behavior profiles**: expressing each customer as a positive blend of latent archetypes.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Decomposition.NMF` using multiplicative Frobenius-loss updates with optional L1/L2 regularization (`alphaW`, `alphaH`, `l1Ratio`) and scikit-learn's `nndsvd` / `nndsvda` / `nndsvdar` / `random` initializers. Everything runs in pure TypeScript across browsers and Node.js, composes with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const nmf = new Decomposition.NMF({ nComponents: 2, init: 'nndsvda', randomState: 0 });
+const W = nmf.fitTransform([[1, 2, 0], [0, 1, 3], [1, 3, 3]]);
+const approximation = nmf.inverseTransform(W);
+console.log({ W, approximation, err: nmf.reconstructionErr });
+```
+
+### Non-negative Matrix Factorization (NMF): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import NMF
+
+nmf = NMF(n_components=2, init="nndsvda", random_state=0)
+W = nmf.fit_transform(X)
+H = nmf.components_
+X_hat = nmf.inverse_transform(W)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const nmf = new Decomposition.NMF({
+nComponents: 2,
+init: 'nndsvda',
+randomState: 0,
+});
+const W = nmf.fitTransform(X);
+const H = nmf.components;
+const XHat = nmf.inverseTransform(W);
+```
+
+## Detailed API reference
+
+### `new Decomposition.NMF(props?)`
+
+| Parameter           | Type                                              | Default     | Description                                                                                                                |
+| ------------------- | ------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `nComponents`       | `number`                                          | `nFeatures` | Number of additive latent factors (`k`).                                                                                   |
+| `init`              | `'random' \| 'nndsvd' \| 'nndsvda' \| 'nndsvdar'` | `'nndsvda'` | Initialization strategy. `'nndsvda'` is deterministic and works well for dense matrices; `'nndsvd'` favors sparse factors. |
+| `maxIter`           | `number`                                          | `200`       | Maximum multiplicative-update iterations.                                                                                  |
+| `tol`               | `number`                                          | `1e-4`      | Stopping tolerance on relative reconstruction-error change.                                                                |
+| `alphaW` / `alphaH` | `number`                                          | `0`         | Regularization multipliers for factor matrices `W` and `H`.                                                                |
+| `l1Ratio`           | `number`                                          | `0`         | Balance between L2 (`0`) and L1 (`1`) sparsity regularization.                                                             |
+| `randomState`       | `number`                                          | `undefined` | Seed for stochastic initializations (`'random'`, `'nndsvdar'`).                                                            |
+
+### Methods & properties
+
+- `fit(X)` / `transform(X)` / `fitTransform(X)` / `inverseTransform(W)` — require finite, rectangular, non-negative matrices (negative values throw an error).
+- Learned fields: `components` (`H`), `reconstructionErr` (Frobenius norm of `X - W H`), and `nIter`.
+- **Related pages**: [Latent Dirichlet Allocation](/docs/apis/decomposition/latentDirichletAllocation.md), [TfidfVectorizer](/docs/apis/feature_extraction/tfidfVectorizer.md), [TruncatedSVD](/docs/apis/decomposition/truncatedSVD.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/incrementalPCA -->
+
+---
+title: "Incremental PCA in JavaScript and TypeScript"
+description: "Run streaming out-of-core PCA one batch at a time in JavaScript and TypeScript with IncrementalPCA from @kanaries/ml for memory-aware browser and Node.js apps."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/incrementalPCA"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/incrementalPCA.md"
+---
+# Incremental PCA in JavaScript and TypeScript
+
+## Algorithm overview
+
+Standard [PCA](/docs/apis/decomposition/pca.md) loads the entire centered feature matrix into memory at once to compute its singular value decomposition. When processing large CSV uploads in a browser tab, streaming telemetry chunks in Node.js, or running inside memory-capped serverless functions, holding every row simultaneously can exhaust heap limits.
+
+**Incremental PCA** updates a mean-corrected low-rank SVD **one mini-batch at a time** via `partialFit()`, maintaining constant memory proportional to `batchSize × nFeatures` rather than total dataset size. Once all batches have been seen, it supports the exact same `transform()` and `inverseTransform()` projections as batch PCA.
+
+## JavaScript implementation
+
+`Decomposition.IncrementalPCA` in `@kanaries/ml` implements Ross et al.'s mean-corrected incremental SVD update (matching `sklearn.decomposition.IncrementalPCA`) in pure TypeScript. You can stream arbitrary chunks manually with chained `partialFit(batch)` calls, or pass a full matrix to `fit(X)` and let `batchSize` chunk it automatically. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const batchOne = [[0, 1, 2], [1, 2, 3], [2, 1, 4]];
+const batchTwo = [[3, 4, 2], [4, 3, 1], [5, 5, 0]];
+const nextBatch = [[2, 3, 2]];
+
+const pca = new Decomposition.IncrementalPCA({ nComponents: 2 });
+pca.partialFit(batchOne).partialFit(batchTwo);
+const embedding = pca.transform(nextBatch);
+console.log({ embedding, seen: pca.nSamplesSeen });
+```
+
+### IncrementalPCA: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import IncrementalPCA
+
+ipca = IncrementalPCA(n_components=2, batch_size=256)
+ipca.partial_fit(batch_one)
+ipca.partial_fit(batch_two)
+embedding = ipca.transform(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const ipca = new Decomposition.IncrementalPCA({
+nComponents: 2,
+batchSize: 256,
+});
+ipca.partialFit(batchOne).partialFit(batchTwo);
+const embedding = ipca.transform(XTest);
+```
+
+## Detailed API reference
+
+### `new Decomposition.IncrementalPCA(props?)`
+
+| Parameter     | Type             | Default                              | Description                                                   |
+| ------------- | ---------------- | ------------------------------------ | ------------------------------------------------------------- |
+| `nComponents` | `number \| null` | `null` (`min(batchSize, nFeatures)`) | Number of principal components retained across batches.       |
+| `batchSize`   | `number`         | `5 * nFeatures`                      | Chunk size used when calling `fit(X)` on an in-memory matrix. |
+
+### Methods & properties
+
+| Member                                                                          | Signature                       | Description                                                                                       |
+| ------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `partialFit`                                                                    | `(X: number[][]) => this`       | Updates the running mean, sample count, and low-rank SVD with a new batch (chainable).            |
+| `fit`                                                                           | `(X: number[][]) => void`       | Resets state and streams `X` in `batchSize` chunks through `partialFit()`.                        |
+| `transform` / `inverseTransform`                                                | `(X: number[][]) => number[][]` | Projects samples onto principal axes or reconstructs them in feature space.                       |
+| `components` / `mean` / `explainedVariance` / `singularValues` / `nSamplesSeen` | Learned getters                 | Inspects principal directions, running column means, variance spectrum, and total rows processed. |
+
+### Practical constraints
+
+- **Minimum first batch size**: The very first `partialFit()` call must contain at least `nComponents` rows (and `nFeatures >= nComponents`), otherwise there are not enough samples to initialize the requested rank.
+- **Related pages**: [PCA](/docs/apis/decomposition/pca.md), [PCA Interactive Playground](/playground/pca), [TruncatedSVD](/docs/apis/decomposition/truncatedSVD.md), [SparsePCA](/docs/apis/decomposition/sparsePCA.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/factorAnalysis -->
+
+---
+title: "Factor Analysis in JavaScript and TypeScript"
+description: "Fit Gaussian latent factor models with per-feature noise variance and varimax rotation in JavaScript and TypeScript using FactorAnalysis from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/factorAnalysis"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/factorAnalysis.md"
+---
+# Factor Analysis in JavaScript and TypeScript
+
+## Algorithm overview
+
+**Factor Analysis** is a probabilistic generative model that explains correlations among observed numeric variables using a smaller set of shared latent factors (`nComponents`) plus **independent per-feature noise variance** (`noiseVariance`).
+
+Whereas [PCA](/docs/apis/decomposition/pca.md) assumes isotropic (equal) noise across every column and simply maximizes total variance—including noisy columns—Factor Analysis explicitly models heteroscedastic measurement noise (`Ψ = diag(noiseVariance)`). That makes Factor Analysis invariant to individual feature rescaling and well suited for psychometrics, survey analytics, financial factor modeling, and multi-sensor telemetry where each instrument carries a different noise floor.
+
+## JavaScript implementation
+
+`Decomposition.FactorAnalysis` in `@kanaries/ml` implements scikit-learn's EM/SVD log-likelihood optimization in pure TypeScript for browser and Node.js runtimes. It supports optional orthogonal **`'varimax'`** and **`'quartimax'`** factor rotations to produce sparser, easier-to-interpret factor loadings, exposes full model covariance/precision matrices (`getCovariance()`, `getPrecision()`), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const X = [[1, 2, 1], [2, 4, 1], [3, 6, 2], [4, 8, 2]];
+const model = new Decomposition.FactorAnalysis({ nComponents: 2 });
+const scores = model.fitTransform(X);
+console.log({ scores, noiseVariance: model.noiseVariance });
+```
+
+### FactorAnalysis: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.decomposition import FactorAnalysis
+
+fa = FactorAnalysis(n_components=2, rotation="varimax", max_iter=1000)
+scores = fa.fit_transform(X)
+loadings = fa.components_
+noise = fa.noise_variance_
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition } from '@kanaries/ml';
+
+const fa = new Decomposition.FactorAnalysis({
+nComponents: 2,
+rotation: 'varimax',
+maxIter: 1000,
+});
+const scores = fa.fitTransform(X);
+const loadings = fa.components;
+const noise = fa.noiseVariance;
+```
+
+## Detailed API reference
+
+### `new Decomposition.FactorAnalysis(props?)`
+
+| Parameter           | Type                               | Default     | Description                                                                                                     |
+| ------------------- | ---------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `nComponents`       | `number`                           | `nFeatures` | Number of latent factors to extract.                                                                            |
+| `tol`               | `number`                           | `1e-2`      | Stopping threshold on log-likelihood gain between EM iterations.                                                |
+| `maxIter`           | `number`                           | `1000`      | Maximum EM iterations.                                                                                          |
+| `noiseVarianceInit` | `number[]`                         | all ones    | Optional initial per-feature noise variances (length `nFeatures`).                                              |
+| `rotation`          | `'varimax' \| 'quartimax' \| null` | `null`      | Post-fit orthogonal rotation (`'varimax'` simplifies columns/factors; `'quartimax'` simplifies rows/variables). |
+
+### Methods & properties
+
+- `fit(X)` / `transform(X)` / `fitTransform(X)` — fit latent factors and compute posterior expected factor scores.
+- `getCovariance()` / `getPrecision()` — returns the model-implied `WᵀW + Ψ` covariance matrix and its inverse.
+- Fitted properties: `components` (`[nComponents][nFeatures]`), `mean`, `noiseVariance`, `loglike` (trace of log-likelihoods), and `nIter`.
+- **Related pages**: [PCA](/docs/apis/decomposition/pca.md), [FastICA](/docs/apis/decomposition/fastICA.md), [Covariance Estimators](/docs/apis/covariance/covarianceEstimators.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/decomposition/latentDirichletAllocation -->
+
+---
+title: "Latent Dirichlet Allocation (LDA) in JavaScript"
+description: "Run probabilistic topic modeling over document-term count matrices in JavaScript and TypeScript with LatentDirichletAllocation from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/decomposition/latentDirichletAllocation"
+markdown_url: "https://ml.kanaries.net/docs/apis/decomposition/latentDirichletAllocation.md"
+---
+# Latent Dirichlet Allocation (LDA) in JavaScript
+
+## Algorithm overview
+
+**Latent Dirichlet Allocation (LDA)** is a generative probabilistic topic model that discovers hidden semantic themes across a collection of text documents. It assumes every document is a soft probability mixture over `nComponents` latent topics, and every topic is a probability distribution over vocabulary terms.
+
+Unlike [NMF](/docs/apis/decomposition/nmf.md) (which operates cleanly on TF-IDF weights via matrix factorization), LDA is designed specifically for **raw non-negative word-count matrices** produced by [`CountVectorizer`](/docs/apis/feature_extraction/countVectorizer.md). Each row returned by `transform()` is a normalized topic-proportion vector summing to `1`, making it easy to cluster articles, tag support logs, or chart theme distributions directly in a frontend dashboard.
+
+*(Note: For supervised classification/projection Linear Discriminant Analysis, see [`DiscriminantAnalysis.LDA`](/docs/apis/discriminant-analysis/lda.md).)*
+
+## JavaScript implementation
+
+`Decomposition.LatentDirichletAllocation` runs batch variational Bayes inference in pure TypeScript for browser and Node.js environments. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) count matrices, chains directly after `FeatureExtraction.CountVectorizer` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes trained topic models via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start
+
+```ts
+import { Decomposition, FeatureExtraction } from '@kanaries/ml';
+
+const documents = ['cats chase mice', 'dogs chase balls', 'cats and dogs', 'mice eat cheese'];
+const counts = new FeatureExtraction.CountVectorizer().fitTransform(documents);
+const lda = new Decomposition.LatentDirichletAllocation({
+  nComponents: 2,
+  maxIter: 15,
+  randomState: 0,
+});
+const topics = lda.fitTransform(counts);
+console.log({ topics, nTopics: lda.components.length });
+```
+
+### LatentDirichletAllocation (Topic Modeling): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.decomposition import LatentDirichletAllocation
+
+counts = CountVectorizer().fit_transform(documents)
+lda = LatentDirichletAllocation(n_components=5, max_iter=10, random_state=0)
+doc_topics = lda.fit_transform(counts)
+topic_words = lda.components_
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Decomposition, FeatureExtraction } from '@kanaries/ml';
+
+const counts = new FeatureExtraction.CountVectorizer().fitTransform(documents);
+const lda = new Decomposition.LatentDirichletAllocation({
+nComponents: 5,
+maxIter: 10,
+randomState: 0,
+});
+const docTopics = lda.fitTransform(counts);
+const topicWords = lda.components;
+```
+
+## Detailed API reference
+
+### `new Decomposition.LatentDirichletAllocation(props?)`
+
+| Parameter          | Type     | Default           | Description                                                                                                       |
+| ------------------ | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `nComponents`      | `number` | `10`              | Number of latent topics to infer.                                                                                 |
+| `docTopicPrior`    | `number` | `1 / nComponents` | Dirichlet prior `alpha` controlling document-topic sparsity (smaller values encourage fewer topics per document). |
+| `topicWordPrior`   | `number` | `1 / nComponents` | Dirichlet prior `eta` controlling topic-word sparsity (smaller values produce sharper top-word lists).            |
+| `maxIter`          | `number` | `10`              | Number of variational EM passes over the corpus.                                                                  |
+| `maxDocUpdateIter` | `number` | `100`             | Inner E-step iterations per document.                                                                             |
+| `meanChangeTol`    | `number` | `1e-3`            | Convergence threshold for per-document variational updates.                                                       |
+| `randomState`      | `number` | `undefined`       | Seed for reproducible topic initialization.                                                                       |
+
+### Methods & properties
+
+- `fit(X)` / `transform(X)` / `fitTransform(X)` — accept dense or `CSRMatrix` non-negative counts; `transform` returns normalized document-topic distributions.
+- `components` — unnormalized topic-word variational parameters (`[nComponents][nVocab]`); sort each row descending to inspect top keywords per topic.
+- **Related pages**: [CountVectorizer](/docs/apis/feature_extraction/countVectorizer.md), [NMF](/docs/apis/decomposition/nmf.md), [CSRMatrix](/docs/apis/data/index.html.md).

@@ -52,7 +52,7 @@ This is especially useful when someone searches for "machine learning in JavaScr
 - **[SVM](/docs/apis/svm)**: train support vector models for classification and regression.
 - **[Tree](/docs/apis/tree)**: use interpretable decision tree and extra tree models.
 - **[Bayes](/docs/apis/bayes)**: apply naive Bayes models to binary or categorical features.
-- **[Neural Network](/docs/apis/neural_network)**: learn compact representations with Bernoulli RBM.
+- **[Neural Network](/docs/apis/neural_network)**: train tabular `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` models in pure TypeScript.
 - **[Semi-Supervised](/docs/apis/semi_supervised)**: spread labels through partially labeled datasets.
 - **[Multi-Output](/docs/apis/multioutput)**: predict related label or regression targets with estimator chains.
 - **[Datasets](/docs/apis/datasets)**: generate seeded synthetic datasets (`makeBlobs`, `makeMoons`, `makeCircles`, `makeClassification`, `makeRegression`).

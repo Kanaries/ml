@@ -1,0 +1,410 @@
+# @kanaries/ml — pipeline module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/pipeline -->
+
+---
+title: "ML Pipelines in JavaScript"
+description: "Chain preprocessing, feature extraction, and ML estimators in JavaScript or TypeScript with Pipeline and makePipeline from @kanaries/ml for browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/pipeline"
+markdown_url: "https://ml.kanaries.net/docs/apis/pipeline/index.html.md"
+---
+# ML Pipelines in JavaScript
+
+## Algorithm overview
+
+A machine learning **Pipeline** chains one or more preprocessing or feature-transformation steps with a final estimator into a single unified object. Instead of manually calling `fit`, `transform`, and `predict` on separate scalers, vectorizers, and classifiers—and risking subtle train/test data leakage—a pipeline enforces identical step ordering during training, cross-validation, hyperparameter tuning, and inference.
+
+Pipelines are essential whenever your workflow includes:
+
+- **Leakage-free cross-validation**: scalers, imputers, and TF-IDF vectorizers fit strictly on each training fold and transform the validation fold without peeking at held-out statistics.
+- **Nested hyperparameter tuning**: tune any step's parameter with scikit-learn-style `stepName__paramName` notation via `setParams()`, `GridSearchCV`, or `RandomizedSearchCV`.
+- **Single-artifact deployment**: serialize an entire preprocessing-plus-model graph with `toJSON()` and revive it in browser or Node.js with `loadModel()`.
+- **Mixed data flows**: move seamlessly from raw text (`string[]`) through `TfidfVectorizer` into sparse `CSRMatrix` or dense `number[][]` estimators.
+
+## JavaScript implementation
+
+`@kanaries/ml` exports `Pipeline`, `makePipeline`, `ColumnTransformer`, and `FeatureUnion` at both the top level (`import { Pipeline, makePipeline } from '@kanaries/ml'`) and under the `MLPipeline` namespace (`import { MLPipeline } from '@kanaries/ml'`).
+
+Because `Pipeline` extends `BaseEstimator` and runs in pure TypeScript with zero native bindings, you can train and serve multi-step tabular or text workflows directly inside browser tabs, Web Workers, Node.js APIs, and edge runtimes. TypeScript preserves step tuple types (`Pipeline<const TSteps>`), so calling `transform()` on a transformer-only pipeline infers the final step's output type automatically.
+
+## Quick start example
+
+```ts
+import { Pipeline, makePipeline, Linear, utils } from '@kanaries/ml';
+
+const XTrain = [[1, 100], [2, 110], [8, 20], [9, 15]];
+const yTrain = [0, 0, 1, 1];
+const XTest = [[1.5, 105], [8.5, 18]];
+
+const pipe = new Pipeline({
+  steps: [
+    ['scaler', new utils.Preprocessing.StandardScaler()],
+    ['clf', new Linear.LogisticRegression({ maxIter: 200 })],
+  ],
+});
+
+pipe.fit(XTrain, yTrain);
+console.log(pipe.predict(XTest), pipe.predictProba(XTest));
+
+// Update nested step parameters with step__param syntax
+pipe.setParams({ clf__maxIter: 400 });
+
+// Shorthand: auto-names steps from lowercase class names
+const quick = makePipeline(
+  new utils.Preprocessing.StandardScaler(),
+  new Linear.LogisticRegression()
+);
+quick.fit(XTrain, yTrain);
+console.log(quick.predict(XTest));
+```
+
+### Pipeline & makePipeline: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+pipe = Pipeline([
+  ("scaler", StandardScaler()),
+  ("clf", LogisticRegression()),
+])
+pipe.fit(X_train, y_train)
+preds = pipe.predict(X_test)
+pipe.set_params(clf__max_iter=400)
+
+quick = make_pipeline(StandardScaler(), LogisticRegression())
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Pipeline, makePipeline, Linear, utils } from '@kanaries/ml';
+
+const pipe = new Pipeline({
+steps: [
+  ['scaler', new utils.Preprocessing.StandardScaler()],
+  ['clf', new Linear.LogisticRegression({ maxIter: 200 })],
+],
+});
+pipe.fit(XTrain, yTrain);
+const preds = pipe.predict(XTest);
+pipe.setParams({ clf__maxIter: 400 });
+
+const quick = makePipeline(
+new utils.Preprocessing.StandardScaler(),
+new Linear.LogisticRegression()
+);
+```
+
+### End-to-end text classification pipeline
+
+`Pipeline` validates input kinds (`'text'`, `'csr'`, `'dense'`) between steps. You can pass raw `string[]` documents directly into a text pipeline:
+
+```ts
+import { Pipeline, FeatureExtraction, Bayes } from '@kanaries/ml';
+
+const textPipe = new Pipeline({
+  steps: [
+    ['tfidf', new FeatureExtraction.TfidfVectorizer()],
+    ['nb', new Bayes.MultinomialNB({ alpha: 1.0 })],
+  ],
+});
+
+textPipe.fit(
+  ['fast browser machine learning', 'javascript typescript ml', 'quarterly revenue report', 'balance sheet audit'],
+  [0, 0, 1, 1]
+);
+
+console.log(textPipe.predict(['typescript browser analytics']));
+```
+
+## Detailed API reference
+
+### `new Pipeline(props)`
+
+| Parameter | Type                                 | Default    | Description                                                                                                                                                                   |
+| --------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `steps`   | `readonly [string, BaseEstimator][]` | *required* | Non-empty ordered list of `[name, estimator]` pairs. Every intermediate step must implement `fit()` and `transform()`. Step names must be unique and must not contain `'__'`. |
+
+### `makePipeline(...estimators)`
+
+Convenience factory mirroring `sklearn.pipeline.make_pipeline`. Automatically derives each step's name from `estimator.constructor.name.toLowerCase()`. If the same estimator class appears multiple times, duplicate names are numbered as `name-1`, `name-2`, and so on.
+
+### Methods & properties
+
+| Member             | Signature                                                         | Description                                                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fit`              | `(X: FeatureData, y?: number[], sampleWeight?: number[]) => void` | Fits and transforms `X` sequentially through all intermediate steps, then fits the final estimator (`sampleWeight` is forwarded to a final predictor).                         |
+| `predict`          | `(X: FeatureData) => number[]`                                    | Transforms `X` through intermediate steps and calls `predict()` on the final estimator.                                                                                        |
+| `predictProba`     | `(X: FeatureData) => number[][]`                                  | Transforms `X` through intermediate steps and calls `predictProba()` on the final estimator.                                                                                   |
+| `transform`        | `(X: FeatureData) => PipelineOutput`                              | Transforms `X` through every step. Requires the final step to implement `transform()`.                                                                                         |
+| `fitTransform`     | `(X: FeatureData, y?: number[]) => PipelineOutput`                | Fits and transforms through every step when the final step is a transformer.                                                                                                   |
+| `score`            | `(X: FeatureData, y: number[]) => number`                         | Transforms `X` through intermediate steps and delegates to the final estimator's `score()`.                                                                                    |
+| `getStep`          | `(name: string) => BaseEstimator`                                 | Returns the estimator registered under `name`; throws if unknown.                                                                                                              |
+| `namedSteps`       | `Record<string, BaseEstimator>`                                   | Read-only getter returning an object mapping step names to their estimators.                                                                                                   |
+| `getParams`        | `() => Params`                                                    | Returns `{ steps }` containing the current `[name, estimator]` pairs.                                                                                                          |
+| `setParams`        | `(params: Params) => this`                                        | Supports nested `stepName__paramName` addressing (for example `{ scaler__withMean: false, clf__C: 10 }`) and cascades into nested `ColumnTransformer` or `FeatureUnion` steps. |
+| `clone` / `toJSON` | Inherited from `BaseEstimator`                                    | Deep-clones every step without sharing fitted state, or serializes the entire pipeline for [`loadModel()`](/docs/apis/serialization/index.html.md).                            |
+
+### Behavior & compatibility notes
+
+- **Type checking between steps**: If a numeric estimator receives raw `string[]` documents without a preceding text vectorizer, `Pipeline` throws an explicit error telling you to add a text transformer first. Likewise, if a transformer outputs a `CSRMatrix` and the final estimator only accepts dense `number[][]` inputs, `Pipeline` rejects the mismatch cleanly.
+- **Combining parallel feature pipelines**: Use [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md) to apply different transformers to different numeric column indices, or [`FeatureUnion`](/docs/apis/pipeline/feature-union.md) to concatenate multiple parallel transformations of the same matrix.
+- **Related pages**: [ColumnTransformer](/docs/apis/pipeline/column-transformer.md), [FeatureUnion](/docs/apis/pipeline/feature-union.md), [Model Serialization (`toJSON` / `loadModel`)](/docs/apis/serialization/index.html.md), [Migrating a scikit-learn Pipeline to TypeScript](/docs/guides/migrating-sklearn-pipeline-to-typescript.md), [Classical ML in Edge & Web Workers](/docs/guides/edge-and-web-workers-ml.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/pipeline/column-transformer -->
+
+---
+title: "ColumnTransformer in JavaScript"
+description: "Apply different scalers, encoders, or transformers to specific feature columns in JavaScript and TypeScript with ColumnTransformer from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/pipeline/column-transformer"
+markdown_url: "https://ml.kanaries.net/docs/apis/pipeline/column-transformer.md"
+---
+# ColumnTransformer in JavaScript
+
+## Algorithm overview
+
+Real-world tabular datasets rarely treat every column the same way. Some columns represent continuous measurements that benefit from z-score standardization, others are bounded ratios that work better with min-max scaling, and some columns are already binary indicators that should pass through unchanged or be dropped.
+
+**ColumnTransformer** applies distinct transformers to specified subsets of feature columns and horizontally concatenates the resulting blocks into a single numeric feature matrix. When placed inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), every column-specific transformation fits strictly on training data and replays identically during validation and production inference.
+
+## JavaScript implementation
+
+`ColumnTransformer` in `@kanaries/ml` mirrors `sklearn.compose.ColumnTransformer` for JavaScript and TypeScript environments using zero-based numeric column indices (`number[]`). It is exported both at the root (`import { ColumnTransformer } from '@kanaries/ml'`) and under `MLPipeline`.
+
+Because `ColumnTransformer` extends `BaseEstimator`, it supports `getParams()`, nested `name__param` updates via `setParams()`, deep `clone()`, and full JSON serialization via `toJSON()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { ColumnTransformer, Pipeline, Linear, utils } from '@kanaries/ml';
+
+const XTrain = [
+  [10, 200, 0.2, 1],
+  [20, 400, 0.5, 0],
+  [30, 600, 0.8, 1],
+  [40, 800, 1.0, 0],
+];
+const yTrain = [12, 22, 31, 40];
+
+const preprocessor = new ColumnTransformer({
+  transformers: [
+    ['std', new utils.Preprocessing.StandardScaler(), [0, 1]],
+    ['minmax', new utils.Preprocessing.MinMaxScaler(), [2]],
+    ['keep', 'passthrough', [3]],
+  ],
+  remainder: 'drop',
+});
+
+const pipe = new Pipeline({
+  steps: [
+    ['prep', preprocessor],
+    ['model', new Linear.RidgeRegression({ alpha: 1.0 })],
+  ],
+});
+
+pipe.fit(XTrain, yTrain);
+console.log(pipe.predict([[25, 500, 0.6, 1]]));
+```
+
+### ColumnTransformer: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+
+ct = ColumnTransformer(
+  transformers=[
+      ("std", StandardScaler(), [0, 1]),
+      ("minmax", MinMaxScaler(), [2]),
+      ("keep", "passthrough", [3]),
+  ],
+  remainder="drop",
+)
+X_transformed = ct.fit_transform(X_train)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { ColumnTransformer, utils } from '@kanaries/ml';
+
+const ct = new ColumnTransformer({
+transformers: [
+  ['std', new utils.Preprocessing.StandardScaler(), [0, 1]],
+  ['minmax', new utils.Preprocessing.MinMaxScaler(), [2]],
+  ['keep', 'passthrough', [3]],
+],
+remainder: 'drop',
+});
+const XTransformed = ct.fitTransform(XTrain);
+```
+
+## Detailed API reference
+
+### `new ColumnTransformer(props)`
+
+| Parameter      | Type                       | Default    | Description                                                                                                                                                                                                                         |
+| -------------- | -------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transformers` | `ColumnTransformerEntry[]` | *required* | Non-empty array of `[name, transformer, columns]` triples, where `transformer` is a `BaseEstimator` implementing `fit()`/`transform()`, `'passthrough'`, or `'drop'`, and `columns` is a `number[]` of non-negative column indices. |
+| `remainder`    | `'drop' \| 'passthrough'`  | `'drop'`   | Controls columns not claimed by any entry in `transformers`. `'drop'` discards unclaimed columns; `'passthrough'` appends them after all declared transformer blocks in original index order.                                       |
+
+### Methods
+
+| Method           | Signature                                                    | Description                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fit`            | `(X: number[][], y?: number[]) => void`                      | Records `nFeaturesIn`, computes unclaimed remainder indices, and fits each non-string transformer on its column slice.                                           |
+| `transform`      | `(X: number[][]) => number[][]`                              | Transforms each column subset, skips `'drop'` entries, appends `'passthrough'` remainder columns if enabled, and concatenates blocks horizontally with `hstack`. |
+| `fitTransform`   | `(X: number[][], y?: number[]) => number[][]`                | Fits on `(X, y)` and returns `transform(X)`.                                                                                                                     |
+| `getTransformer` | `(name: string) => BaseEstimator \| 'passthrough' \| 'drop'` | Retrieves a configured transformer entry by name; throws if unknown.                                                                                             |
+| `getParams`      | `() => Params`                                               | Returns `{ transformers, remainder }` with defensive copies of column index arrays.                                                                              |
+| `setParams`      | `(params: Params) => this`                                   | Supports updating `remainder` as well as nested `transformerName__param` (throws if targeting a `'passthrough'` or `'drop'` entry).                              |
+
+### Behavior & validation details
+
+- **Output column order**: Output columns always follow the declaration order of `transformers` (omitting `'drop'` entries), with `remainder: 'passthrough'` columns placed last.
+- **Feature count validation**: `transform(X)` checks that `X[0].length` matches the feature width seen during `fit()`, catching schema drift early in browser forms or API payloads.
+- **Name constraints**: Transformer names must be unique and cannot contain `'__'` so nested `setParams()` keys remain unambiguous inside a `Pipeline` (for example `prep__std__withMean`).
+- **Related pages**: [ML Pipelines](/docs/apis/pipeline/index.html.md), [FeatureUnion](/docs/apis/pipeline/feature-union.md), [Preprocessing Utilities](/docs/apis/utils/preprocessing.md), [Model Serialization](/docs/apis/serialization/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/pipeline/feature-union -->
+
+---
+title: "FeatureUnion in JavaScript"
+description: "Combine multiple parallel feature transformers horizontally in JavaScript and TypeScript with FeatureUnion from @kanaries/ml for browser and Node.js pipelines."
+canonical_url: "https://ml.kanaries.net/docs/apis/pipeline/feature-union"
+markdown_url: "https://ml.kanaries.net/docs/apis/pipeline/feature-union.md"
+---
+# FeatureUnion in JavaScript
+
+## Algorithm overview
+
+Sometimes a single feature representation is not enough for a downstream model: you may want both **PCA** components and **univariate selected features**, or both raw scaled features and **random projections** fed side by side into a classifier.
+
+**FeatureUnion** runs several transformers in parallel on the *same* input matrix `X` and concatenates their outputs column-wise (`hstack`) into one wider feature matrix. Unlike [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), which routes disjoint column subsets to different transformers, `FeatureUnion` passes the full matrix to every branch and merges all generated representations.
+
+## JavaScript implementation
+
+`@kanaries/ml` exports `FeatureUnion` at the root (`import { FeatureUnion } from '@kanaries/ml'`) and under `MLPipeline`. It extends `BaseEstimator`, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), supports `name__param` parameter routing in `setParams()`, and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+In browser and Node.js applications, `FeatureUnion` keeps multi-view feature engineering deterministic and declarative—avoiding manual array slicing and concatenation bugs when serving predictions.
+
+## Quick start example
+
+```ts
+import { FeatureUnion, Pipeline, Decomposition, Linear, utils } from '@kanaries/ml';
+
+const XTrain = [
+  [1, 0, 5, 2],
+  [2, 1, 6, 3],
+  [8, 9, 1, 7],
+  [9, 8, 2, 8],
+];
+const yTrain = [0, 0, 1, 1];
+
+const union = new FeatureUnion({
+  transformerList: [
+    ['scaled', new utils.Preprocessing.StandardScaler()],
+    ['pca', new Decomposition.PCA({ nComponents: 2 })],
+  ],
+});
+
+const pipe = new Pipeline({
+  steps: [
+    ['features', union],
+    ['clf', new Linear.LogisticRegression()],
+  ],
+});
+
+pipe.fit(XTrain, yTrain);
+console.log(pipe.predict([[1.5, 0.5, 5.5, 2.5], [8.5, 8.5, 1.5, 7.5]]));
+```
+
+### FeatureUnion: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.linear_model import LogisticRegression
+
+union = FeatureUnion([
+  ("scaled", StandardScaler()),
+  ("pca", PCA(n_components=2)),
+])
+
+pipe = Pipeline([
+  ("features", union),
+  ("clf", LogisticRegression()),
+])
+pipe.fit(X_train, y_train)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { FeatureUnion, Pipeline, Decomposition, Linear, utils } from '@kanaries/ml';
+
+const union = new FeatureUnion({
+transformerList: [
+  ['scaled', new utils.Preprocessing.StandardScaler()],
+  ['pca', new Decomposition.PCA({ nComponents: 2 })],
+],
+});
+
+const pipe = new Pipeline({
+steps: [
+  ['features', union],
+  ['clf', new Linear.LogisticRegression()],
+],
+});
+pipe.fit(XTrain, yTrain);
+```
+
+## Detailed API reference
+
+### `new FeatureUnion(props)`
+
+| Parameter         | Type                             | Default    | Description                                                                                                                                                                            |
+| ----------------- | -------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transformerList` | `Array<[string, BaseEstimator]>` | *required* | Non-empty list of `[name, transformer]` pairs. Each transformer must extend `BaseEstimator` and implement `fit()` and `transform()`. Names must be unique and must not contain `'__'`. |
+
+### Methods
+
+| Method           | Signature                                     | Description                                                                                      |
+| ---------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `fit`            | `(X: number[][], y?: number[]) => void`       | Fits every transformer in `transformerList` on `(X, y)`.                                         |
+| `transform`      | `(X: number[][]) => number[][]`               | Transforms `X` with each branch and concatenates outputs horizontally into `[nRows][sumOfCols]`. |
+| `fitTransform`   | `(X: number[][], y?: number[]) => number[][]` | Calls `fit(X, y)` followed by `transform(X)`.                                                    |
+| `getTransformer` | `(name: string) => BaseEstimator`             | Looks up a branch transformer by name; throws if not found.                                      |
+| `getParams`      | `() => Params`                                | Returns `{ transformerList }` with a shallow copy of the pairs list.                             |
+| `setParams`      | `(params: Params) => this`                    | Supports nested `transformerName__param` addressing so branches can be tuned inside grid search. |
+
+### `FeatureUnion` vs `ColumnTransformer`
+
+| Need                                                                              | Use                                                              |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Run multiple transformers on the **same full matrix** and concatenate all outputs | `FeatureUnion`                                                   |
+| Route **different column indices** to different scalers/transformers              | [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md) |
+| Run transformers **sequentially** one after another                               | [`Pipeline`](/docs/apis/pipeline/index.html.md)                  |
+
+- **Related pages**: [ML Pipelines](/docs/apis/pipeline/index.html.md), [ColumnTransformer](/docs/apis/pipeline/column-transformer.md), [Feature Selection](/docs/apis/feature_selection/index.html.md), [Dimensionality Reduction (PCA)](/docs/apis/decomposition/pca.md).

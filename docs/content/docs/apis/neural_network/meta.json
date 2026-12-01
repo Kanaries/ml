@@ -2,6 +2,8 @@
   "title": "Neural Network",
   "pages": [
     "index",
+    "mlpClassifier",
+    "mlpRegressor",
     "bernoulliRBM"
   ]
 }

@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
+import { trackEvent } from '@/lib/analytics';
 import { CodeTabs } from './CodeTabs';
 import { downloadText, downloadSvgAsPng } from './clientUtils';
 import { csv, numeric, parseCsv, parseNumberList } from './workflowMath';
@@ -7,13 +8,16 @@ import s from './workflow.module.css';
 
 import { calculateWorkflow, type WorkflowKind, type WorkflowResult } from './workflowResult';
 export type { WorkflowKind } from './workflowResult';
-const samples = {
+const samples: Record<WorkflowKind, string> = {
     outlier: 'record_id,value\n001,10\n002,11\n003,12\n004,12\n005,13\n006,14\n007,15\n008,16\n009,17\n010,80',
     polynomial:
         'x,y\n0,2\n1,4\n2,10\n3,20\n4,34\n5,52\n6,74\n7,100\n8,130\n9,164\n10,202\n11,244\n12,290\n13,340\n14,394',
+    quadratic:
+        'x,y\n0,5\n1,10\n2,19\n3,32\n4,49\n5,70\n6,95\n7,124\n8,157\n9,194\n10,235\n11,280\n12,329\n13,382\n14,439',
     customer:
         'customer_id,recency_days,orders,spend\n001,4,15,1200\n002,7,12,1000\n003,3,18,1500\n004,60,2,90\n005,90,1,40\n006,75,2,110\n007,20,6,400\n008,25,5,350\n009,18,7,480\n010,8,13,1150\n011,85,1,60\n012,22,6,420',
 };
+const outlierListSample = '10, 11, 12, 12, 13, 14, 15, 16, 17, 80';
 const transactions =
     'customer_id,date,amount\n001,2026-08-28,120\n001,2026-08-30,80\n002,2026-08-29,190\n003,2026-06-01,20\n004,2026-06-15,25\n005,2026-08-10,60\n005,2026-08-15,50\n006,2026-08-12,90';
 
@@ -216,8 +220,20 @@ export function WorkflowCalculator({ kind }: { kind: WorkflowKind }) {
             });
             setResult({ ...output, key });
             setError('');
+            const isSample =
+                text.trim() === samples[kind].trim() ||
+                (kind === 'outlier' && text.trim() === outlierListSample) ||
+                (kind === 'customer' && text.trim() === transactions.trim());
+            trackEvent('tool_compute', {
+                tool: kind,
+                input_source: isSample ? 'sample' : 'custom',
+                rows: parsed.table.rows.length,
+                method: kind === 'outlier' ? method : kind === 'customer' ? mode : `deg-${kind === 'quadratic' ? 2 : degree}`,
+            });
             window.dispatchEvent(
-                new CustomEvent('ml-tool-result', { detail: { tool: kind, rows: parsed.table.rows.length } }),
+                new CustomEvent('ml-tool-result', {
+                    detail: { tool: kind, rows: parsed.table.rows.length, inputSource: isSample ? 'sample' : 'custom' },
+                }),
             );
         } catch (e) {
             setError((e as Error).message);
@@ -286,7 +302,7 @@ export function WorkflowCalculator({ kind }: { kind: WorkflowKind }) {
                         >
                             Load sample
                         </button>
-                        <a href={`/samples/${kind}.csv`} download>
+                        <a href={`/samples/${kind === 'quadratic' ? 'polynomial' : kind}.csv`} download>
                             Download sample CSV
                         </a>
                     </div>
@@ -359,23 +375,27 @@ export function WorkflowCalculator({ kind }: { kind: WorkflowKind }) {
                             <select value={method} onChange={(e) => setMethod(e.target.value)}>
                                 <option value="iqr">IQR: 1.5 × interquartile range</option>
                                 <option value="z">Z-score: |z| &gt; 3 (population SD)</option>
-                                <option value="modified">Modified Z-score: |z| &gt; 3.5</option>
+                                <option value="modified">Modified Z-score: |z| &gt; 3.5 (MAD)</option>
+                                <option value="grubbs">Grubbs&apos; test: two-sided (α = 0.05)</option>
+                                <option value="iforest">Isolation Forest: multivariate ML (@kanaries/ml)</option>
                             </select>
                         </label>
                     )}
-                    {kind === 'polynomial' && (
+                    {(kind === 'polynomial' || kind === 'quadratic') && (
                         <>
                             {select('Y column', b, setB)}
-                            <label>
-                                Polynomial degree
-                                <input
-                                    type="number"
-                                    min="1"
-                                    max="6"
-                                    value={degree}
-                                    onChange={(e) => setDegree(Number(e.target.value))}
-                                />
-                            </label>
+                            {kind === 'polynomial' && (
+                                <label>
+                                    Polynomial degree
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="6"
+                                        value={degree}
+                                        onChange={(e) => setDegree(Number(e.target.value))}
+                                    />
+                                </label>
+                            )}
                         </>
                     )}
                     {kind === 'customer' && (
@@ -468,21 +488,21 @@ export function WorkflowCalculator({ kind }: { kind: WorkflowKind }) {
                         title={
                             kind === 'outlier'
                                 ? 'Outlier review'
-                                : kind === 'polynomial'
+                                : kind === 'polynomial' || kind === 'quadratic'
                                   ? 'Fitted curve'
                                   : 'Customer groups'
                         }
                         xLabel={
                             kind === 'outlier'
                                 ? 'Data row'
-                                : kind === 'polynomial'
+                                : kind === 'polynomial' || kind === 'quadratic'
                                   ? (parsed.table?.headers[a] ?? 'X')
                                   : (visible.features?.[0] ?? 'Feature')
                         }
                         yLabel={
                             kind === 'outlier'
                                 ? (parsed.table?.headers[a] ?? 'Value')
-                                : kind === 'polynomial'
+                                : kind === 'polynomial' || kind === 'quadratic'
                                   ? (parsed.table?.headers[b] ?? 'Y')
                                   : 'Group ID'
                         }
@@ -522,7 +542,7 @@ export function WorkflowCalculator({ kind }: { kind: WorkflowKind }) {
                                         tool: kind,
                                         settings: {
                                             method: kind === 'outlier' ? method : undefined,
-                                            degree: kind === 'polynomial' ? degree : undefined,
+                                            degree: kind === 'polynomial' ? degree : kind === 'quadratic' ? 2 : undefined,
                                             k: kind === 'customer' ? k : undefined,
                                             mode: kind === 'customer' ? mode : undefined,
                                             reference: kind === 'customer' && mode === 'rfm' ? reference : undefined,

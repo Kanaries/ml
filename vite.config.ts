@@ -5,14 +5,59 @@ import { readFileSync } from 'fs';
 // Read package.json to get dependencies
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
+const SUBPATH_MODULES = [
+  'algebra',
+  'base',
+  'bayes',
+  'calibration',
+  'clusters',
+  'compose',
+  'covariance',
+  'cross_decomposition',
+  'data',
+  'datasets',
+  'decomposition',
+  'discriminant_analysis',
+  'dummy',
+  'ensemble',
+  'feature_extraction',
+  'feature_selection',
+  'gaussian_process',
+  'impute',
+  'isotonic',
+  'kernel',
+  'linear',
+  'manifold',
+  'math',
+  'metrics',
+  'mixture',
+  'multiclass',
+  'multioutput',
+  'neighbors',
+  'neural_network',
+  'pipeline',
+  'random_projection',
+  'semi_supervised',
+  'svm',
+  'tree',
+  'utils',
+];
+
+const entry: Record<string, string> = {
+  index: resolve(__dirname, 'src/index.ts'),
+  ...Object.fromEntries(SUBPATH_MODULES.map((name) => [name, resolve(__dirname, `src/${name}/index.ts`)])),
+};
+
 export default defineConfig({
   // Library build configuration
   build: {
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
-      name: 'KanariesML',
+      entry,
       formats: ['es', 'cjs'],
-      fileName: (format) => `index.${format === 'es' ? 'mjs' : 'js'}`,
+      fileName: (format, entryName) => {
+        const ext = format === 'es' ? 'mjs' : 'js';
+        return entryName === 'index' ? `index.${ext}` : `${entryName}/index.${ext}`;
+      },
     },
     outDir: 'build',
     emptyOutDir: true,
@@ -49,9 +94,8 @@ export default defineConfig({
         ...Object.keys(pkg.peerDependencies || {}),
       ],
       output: {
-        // Provide global variables for externalized deps in UMD build
         globals: {
-          'worker_threads': 'worker_threads',
+          worker_threads: 'worker_threads',
         },
       },
     },
@@ -62,4 +106,4 @@ export default defineConfig({
   server: {
     port: 9000,
   },
-}); 
+});

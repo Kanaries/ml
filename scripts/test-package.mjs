@@ -35,10 +35,43 @@ checkWorker().catch(error => { console.error(error); process.exitCode = 1; });
         execFileSync(process.execPath, [file], { cwd: consumer, stdio: 'inherit', timeout: 15000 });
     }
 
+    await writeFile(path.join(consumer, 'subpath.mjs'), `
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { KMeans } from '@kanaries/ml/clusters';
+import { LinearRegression } from '@kanaries/ml/linear';
+import { loadModel } from '@kanaries/ml/base';
+
+const km = new KMeans({ n_clusters: 2, initCenters: [[0], [10]], max_iter: 3 });
+assert.deepEqual(km.fitPredict([[0], [1], [9], [10]]), [0, 0, 1, 1]);
+const restoredKm = loadModel(JSON.stringify(km.toJSON()));
+assert.deepEqual(restoredKm.getCentroids(), km.getCentroids());
+
+const lr = new LinearRegression({});
+lr.fit([[1], [2], [3]], [2, 4, 6]);
+const restoredLr = loadModel(JSON.stringify(lr.toJSON()));
+assert.ok(Math.abs(restoredLr.predict([[4]])[0] - 8) < 1e-6);
+
+const req = createRequire(import.meta.url);
+const cjsClusters = req('@kanaries/ml/clusters');
+assert.equal(typeof cjsClusters.KMeans, 'function');
+const catalog = JSON.parse(readFileSync(req.resolve('@kanaries/ml/catalog.json'), 'utf8'));
+assert.equal(catalog.package.name, '@kanaries/ml');
+assert.ok(readFileSync(req.resolve('@kanaries/ml/llms.txt'), 'utf8').includes('@kanaries/ml'));
+`);
+    execFileSync(process.execPath, ['subpath.mjs'], { cwd: consumer, stdio: 'inherit', timeout: 15000 });
+
     await writeFile(path.join(consumer, 'consumer.mts'), `
 import { utils } from '@kanaries/ml';
+import { KMeans } from '@kanaries/ml/clusters';
+import { MLPClassifier } from '@kanaries/ml/neural_network';
 const add = utils.asyncMode((a: number, b: number) => a + b);
 const result: Promise<number> = add(2, 3);
+const km = new KMeans({ n_clusters: 2 });
+const mlp = new MLPClassifier({ hiddenLayerSizes: [8] });
+void km;
+void mlp;
 // @ts-expect-error The worker preserves the argument types.
 add('2', 3);
 `);

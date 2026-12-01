@@ -1,8 +1,10 @@
 import './global.css';
 import { RootProvider } from 'fumadocs-ui/provider';
 import { Inter, Fraunces, Newsreader, JetBrains_Mono } from 'next/font/google';
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
+import { AHREFS_ANALYTICS_KEY } from '@/lib/analytics';
 import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seo';
 
 // UI / chrome sans
@@ -84,6 +86,13 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={fontVars} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <RootProvider>{children}</RootProvider>
+        {AHREFS_ANALYTICS_KEY ? (
+          <Script
+            src="https://analytics.ahrefs.com/analytics.js"
+            data-key={AHREFS_ANALYTICS_KEY}
+            strategy="afterInteractive"
+          />
+        ) : null}
       </body>
     </html>
   );

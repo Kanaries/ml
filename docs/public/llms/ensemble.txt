@@ -1,0 +1,1671 @@
+# @kanaries/ml — ensemble module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble -->
+
+---
+title: "Ensemble Learning in JavaScript with @kanaries/ml"
+description: "Explore ensemble learning algorithms in JavaScript and TypeScript with @kanaries/ml, including Isolation Forest, AdaBoost, random forests, and bagging models."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/index.html.md"
+---
+# Ensemble Learning in JavaScript
+
+## Module overview
+
+The Ensemble module combines multiple weak learners to create stronger models for anomaly detection, classification, and regression. These algorithms are useful when single-model baselines are close to useful but need more robustness or more expressive decision behavior.
+
+This module is a strong fit when:
+
+- you need anomaly detection on tabular product or telemetry data
+- a simple classifier or regressor underfits important patterns
+- you want stronger performance without moving all the way to heavier model families
+
+## JavaScript implementation
+
+`@kanaries/ml` provides ensemble models in JavaScript and TypeScript so teams can run boosted learners and anomaly detection inside browser products and Node.js services. This is particularly helpful when feature generation, threshold logic, and downstream product actions already live in JS and should stay close to the model runtime.
+
+If someone searches for "Isolation Forest in JavaScript" or "AdaBoost in TypeScript", this module is the right entry point.
+
+## Quick navigation
+
+- [Isolation Forest](/docs/apis/ensemble/iforest.md): anomaly detection for mostly-normal datasets with rare outliers
+- [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md): majority-vote tree ensembles for classification
+- [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md): averaged tree ensembles for regression
+- [BaggingClassifier](/docs/apis/ensemble/baggingClassifier.md): bootstrap classifier ensembles with default or custom estimators
+- [BaggingRegressor](/docs/apis/ensemble/baggingRegressor.md): bootstrap regression ensembles with default or custom estimators
+- [ExtraTreesClassifier](/docs/apis/ensemble/extraTreesClassifier.md): extremely randomized trees for classification
+- [ExtraTreesRegressor](/docs/apis/ensemble/extraTreesRegressor.md): extremely randomized trees for regression
+- [AdaBoost Regressor](adaboost): boosted regression for non-linear tabular prediction
+- [AdaBoost Classifier](/docs/apis/ensemble/adaboostClassifier.md): boosted classification for harder decision boundaries
+- [GradientBoostingRegressor](/docs/apis/ensemble/gradientBoostingRegressor.md): squared-error gradient boosting for tabular regression
+- [GradientBoostingClassifier](/docs/apis/ensemble/gradientBoostingClassifier.md): log-loss gradient boosting for binary and multiclass classification
+- [Histogram gradient boosting](/docs/apis/ensemble/histGradientBoosting.md) trains classifiers and regressors on numeric tables with missing values.
+- [XGBoostRegressor](/docs/apis/ensemble/xgboostRegressor.md): exact-greedy, regularized XGBoost regression
+- [XGBoostClassifier](/docs/apis/ensemble/xgboostClassifier.md): exact-greedy, regularized XGBoost classification (binary and multiclass)
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use [Isolation Forest](/docs/apis/ensemble/iforest.md) when labels are unavailable and the main goal is outlier detection.
+2. Use [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md) or [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md) when tree variance is high and nonlinear patterns matter.
+3. Use [BaggingClassifier](/docs/apis/ensemble/baggingClassifier.md) when you want bootstrap aggregation around decision trees or a custom classifier.
+4. Use [BaggingRegressor](/docs/apis/ensemble/baggingRegressor.md) when bootstrap averaging should reduce regression variance.
+5. Use [ExtraTreesClassifier](/docs/apis/ensemble/extraTreesClassifier.md) or [ExtraTreesRegressor](/docs/apis/ensemble/extraTreesRegressor.md) for strongly randomized tree ensembles.
+6. Use [AdaBoost Classifier](/docs/apis/ensemble/adaboostClassifier.md) when a simple classifier misses hard examples.
+7. Use [AdaBoost Regressor](adaboost) when a single regressor is too weak for the target pattern.
+8. Use [GradientBoostingClassifier](/docs/apis/ensemble/gradientBoostingClassifier.md) or [GradientBoostingRegressor](/docs/apis/ensemble/gradientBoostingRegressor.md) when you want stage-wise boosting with fine control over shrinkage and depth.
+9. Use [XGBoostClassifier](/docs/apis/ensemble/xgboostClassifier.md) or [XGBoostRegressor](/docs/apis/ensemble/xgboostRegressor.md) when you want regularized, exact-greedy boosting close to the `xgboost` library.
+
+### JavaScript deployment notes
+
+- Treat thresholds, estimator counts, and learning rates as product-level tuning decisions.
+- Ensemble models often provide a good middle ground between simple baselines and more operationally complex systems.
+- In JS applications, keep feature extraction and prediction close together so model output can flow directly into business logic.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/iforest -->
+
+---
+title: "Isolation Forest in JavaScript with @kanaries/ml"
+description: "Detect anomalies in JavaScript and TypeScript with IsolationForest in @kanaries/ml. Includes contamination tuning, anomaly scoring, and sklearn comparison."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/iforest"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/iforest.md"
+---
+# Isolation Forest in JavaScript
+
+## Algorithm overview
+
+IsolationForest detects anomalies by isolating rare points with shorter path lengths in random partition trees.
+
+This algorithm is especially useful when:
+
+- You have mostly normal behavior with relatively few outliers.
+- Labeling anomalies is expensive or unavailable.
+- You need near-real-time anomaly scoring in browser or Node.js.
+
+## JavaScript implementation
+
+@kanaries/ml provides Isolation Forest in JavaScript for anomaly detection features that need to run inside a product, a browser-based monitoring view, or a Node.js scoring service. That is useful when you want outlier detection near the application layer, for example in fraud heuristics, telemetry triage, or unusual-behavior alerts.
+
+Keeping anomaly scoring in JS makes it easier to connect feature extraction, threshold logic, and downstream product actions without introducing a Python serving dependency.
+
+## Quick start
+
+### IsolationForest: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import IsolationForest
+
+X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]]
+
+clf = IsolationForest(n_estimators=50, contamination=0.25, random_state=0)
+clf.fit(X)
+pred = clf.predict(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]];
+
+const clf = new Ensemble.IsolationForest({
+subsampling_size: 256,
+tree_num: 50,
+contamination: 0.25,
+random_state: 0,
+});
+clf.fit(X);
+const pred = clf.predict(X); // 1 = anomaly, 0 = normal
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]];
+
+const clf = new Ensemble.IsolationForest({
+  subsampling_size: 256,
+  tree_num: 50,
+  contamination: 0.25,
+  random_state: 42,
+});
+clf.fit(X);
+const pred = clf.predict(X);
+console.log({ pred, score: clf.anomalyScore([8, 8]) });
+```
+
+> **Label convention vs scikit-learn**: `@kanaries/ml` `IsolationForest.predict()` returns `1` for anomalies and `0` for normal observations (whereas scikit-learn returns `-1` for anomalies and `1` for normal). For an interactive walkthrough and contamination slider, see our [Isolation Forest Guide & Demo](/docs/guides/isolation-forest.md).
+
+## Detailed API reference
+
+```ts
+new Ensemble.IsolationForest(props?: {
+  subsampling_size?: number;         // default: 256
+  tree_num?: number;                 // default: 100
+  contamination?: 'auto' | number;   // default: 'auto'
+  random_state?: number;             // optional deterministic seed
+})
+```
+
+*(Legacy positional calls `new Ensemble.IsolationForest(256, 50, 0.25)` remain supported for backward compatibility, but prefer the options object.)*
+
+### Parameters
+
+| name              | type             | default   | description                                   |
+| ----------------- | ---------------- | --------- | --------------------------------------------- |
+| subsampling\_size | number           | 256       | Number of samples used to build each tree     |
+| tree\_num         | number           | 100       | Number of isolation trees in the forest       |
+| contamination     | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
+| random\_state     | number           | undefined | Seed for deterministic subsampling and splits |
+
+### Algorithm
+
+IsolationForest randomly splits features to isolate samples. Points that can be isolated with fewer splits receive shorter average path lengths and higher anomaly scores.
+
+### Methods
+
+- `fit(samplesX: number[][]): void`
+- `predict(samplesX: number[][]): (0 | 1)[]` (`1` = anomaly, `0` = normal)
+- `anomalyScore(row: number[]): number` (continuous anomaly score in `[0, 1]`)
+- `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md) (full JSON model serialization)
+
+### Implementation workflow
+
+1. Train on representative mostly-normal historical samples.
+2. Predict anomaly labels or scores on incoming events.
+3. Tune contamination and decision thresholds using alert precision targets.
+
+### JavaScript deployment notes
+
+- Train on representative mostly-normal data so anomaly scores reflect real deviations.
+- Treat contamination and alert thresholds as product decisions, not just model defaults.
+- For real-time scoring, keep feature generation and model prediction in the same Node.js pipeline when possible.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/randomForestClassifier -->
+
+---
+title: "RandomForestClassifier in JavaScript with @kanaries/ml"
+description: "Train Random Forest classifiers in JavaScript and TypeScript with @kanaries/ml. Includes bootstrap sampling, maxFeatures, sklearn comparison, and tuning tips."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/randomForestClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/randomForestClassifier.md"
+---
+# RandomForestClassifier in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**RandomForestClassifier** is a bagging ensemble of independent [decision trees](/docs/apis/tree/decisionTreeClassifier.md) that predicts class labels by aggregating votes across the forest. Each tree is trained on a bootstrap resample of the rows (`bootstrap: true`) and considers only a random subset of candidate features (`maxFeatures`, defaulting to `'sqrt'`) at every split.
+
+That double randomization decorrelates individual trees so their variance averages out while preserving the ability to model non-linear interactions, mixed feature scales, and multiclass decision boundaries—making Random Forest one of the most reliable out-of-the-box tabular classifiers with minimal preprocessing.
+
+Use RandomForestClassifier when:
+
+- Linear boundaries underfit non-linear feature interactions.
+- A single decision tree overfits noise or fluctuates across train/test splits.
+- Features sit on wildly different numeric scales (trees are invariant to monotonic feature scaling).
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Ensemble.RandomForestClassifier` in pure TypeScript for browsers and Node.js. It builds `DecisionTreeClassifier` estimators with deterministic `randomState` seeding, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and persists trained forests as JSON via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+For interactive browser apps, keep `nEstimators` between `20` and `100` and cap `max_depth` (for example `6`–`12`) to keep training sub-second and serialized JSON payloads compact. You can also explore how tree depth and ensemble size shape decision boundaries in the [Random Forest Playground](/playground/random-forest).
+
+## Quick start example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const clf = new Ensemble.RandomForestClassifier({
+  nEstimators: 25,
+  maxFeatures: 'sqrt',
+  randomState: 42,
+});
+
+clf.fit([[0, 0], [0, 1], [3, 3], [4, 3]], [0, 0, 1, 1]);
+const pred = clf.predict([[1, 1], [4, 4]]);
+console.log(pred);
+```
+
+### RandomForestClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+
+clf = RandomForestClassifier(
+  n_estimators=100,
+  max_features="sqrt",
+  max_depth=8,
+  random_state=42,
+)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const clf = new Ensemble.RandomForestClassifier({
+nEstimators: 100,
+maxFeatures: 'sqrt',
+max_depth: 8,
+randomState: 42,
+});
+clf.fit(XTrain, yTrain);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Ensemble.RandomForestClassifier(props?)`
+
+| Parameter     | Type                           | Default     | Description                                                                                                                                         |
+| ------------- | ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nEstimators` | `number`                       | `100`       | Number of trees in the forest. Larger values reduce variance at linear training/inference cost.                                                     |
+| `bootstrap`   | `boolean`                      | `true`      | Whether each tree trains on a bootstrap sample drawn with replacement.                                                                              |
+| `maxFeatures` | `number \| 'sqrt' \| 'log2'`   | `'sqrt'`    | Number of features evaluated at each split (`'sqrt'` = `sqrt(nFeatures)`, `'log2'` = `log2(nFeatures)`, fraction in `(0, 1]`, or explicit integer). |
+| `randomState` | `number`                       | `undefined` | Seed for reproducible bootstrap draws and feature subsampling.                                                                                      |
+| Tree options  | `DecisionTreeClassifier` props | —           | Forwarded to every member tree (`criterion`, `max_depth`, `min_samples_split`, `min_samples_leaf`).                                                 |
+
+### Methods
+
+| Method                                         | Signature                                        | Description                                                         |
+| ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------- |
+| `fit`                                          | `(trainX: number[][], trainY: number[]) => void` | Fits `nEstimators` randomized decision trees on `(trainX, trainY)`. |
+| `predict`                                      | `(testX: number[][]) => number[]`                | Returns majority-vote class predictions for each row in `testX`.    |
+| `getParams` / `setParams` / `clone` / `toJSON` | Inherited from `ClassifierBase`                  | Full estimator contract & JSON serialization.                       |
+
+### Tuning & comparison tips
+
+- **Overfitting or huge JSON models**: Restrict `max_depth` (`5`–`12`) or raise `min_samples_leaf` before increasing `nEstimators`.
+- **Faster randomized alternative**: Compare against [`Ensemble.ExtraTreesClassifier`](/docs/apis/ensemble/extraTreesClassifier.md), which samples split thresholds randomly and often trains faster in JavaScript.
+- **Higher accuracy on tabular benchmarks**: Try [`Ensemble.GradientBoostingClassifier`](/docs/apis/ensemble/gradientBoostingClassifier.md) or [`Ensemble.XGBoostClassifier`](/docs/apis/ensemble/xgboostClassifier.md).
+- **Related pages**: [Random Forest Playground](/playground/random-forest), [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md), [Confusion Matrix Calculator](/tools/confusion-matrix-calculator).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/randomForestRegressor -->
+
+---
+title: "RandomForestRegressor in JavaScript with @kanaries/ml"
+description: "Predict continuous targets with Random Forest regression in JavaScript and TypeScript using @kanaries/ml. Includes live demo, sklearn comparison, and tuning."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/randomForestRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/randomForestRegressor.md"
+---
+# RandomForestRegressor in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**RandomForestRegressor** averages the numeric predictions of an ensemble of randomized [regression trees](/docs/apis/tree/decisionTreeRegressor.md). While a single regression tree produces blocky step-function predictions that easily overfit noise, averaging dozens of bootstrap-resampled, feature-subsampled trees smooths variance sharply while capturing non-linear curves, thresholds, and interaction effects automatically.
+
+RandomForestRegressor is well suited for:
+
+- Tabular regression where relationships are non-linear or piecewise (pricing, demand forecasting, latency estimation).
+- Mixed numeric features without requiring polynomial expansion or feature standardization.
+- Robust baseline modeling before investing in gradient boosting hyperparameter sweeps.
+
+Keep one key limitation in mind: because every tree outputs averages of observed training targets in its leaves, Random Forests **cannot extrapolate** linear trends beyond the numeric range of `y` seen during `fit()`. For trend extrapolation, combine linear features with [Ridge](/docs/apis/linear/ridgeRegression.md) or [Polynomial Regression](/docs/apis/linear/polynomialRegression.md).
+
+## JavaScript implementation
+
+`@kanaries/ml` exposes `Ensemble.RandomForestRegressor` in pure TypeScript for browsers and Node.js. It supports bootstrap resampling, `maxFeatures` subsampling, deterministic `randomState` seeding, [`Pipeline`](/docs/apis/pipeline/index.html.md) composition, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive random forest regression playground
+
+Change the number of trees, dataset, and noise below. The prediction curve is produced live by `Ensemble.RandomForestRegressor` in your browser; click the chart to add another training observation and watch the ensemble adapt.
+
+> The HTML version includes an interactive Random Forest Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/randomForestRegressor).
+
+## Quick start example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const reg = new Ensemble.RandomForestRegressor({
+  nEstimators: 25,
+  maxDepth: 4,
+  randomState: 7,
+});
+
+reg.fit([[0], [1], [2], [3]], [0, 1, 4, 9]);
+const pred = reg.predict([[2.5]]);
+console.log(pred);
+```
+
+### RandomForestRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import RandomForestRegressor
+
+reg = RandomForestRegressor(
+  n_estimators=100,
+  max_depth=6,
+  max_features=1.0,
+  random_state=7,
+)
+reg.fit(X_train, y_train)
+preds = reg.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const reg = new Ensemble.RandomForestRegressor({
+nEstimators: 100,
+maxDepth: 6,
+maxFeatures: 1.0,
+randomState: 7,
+});
+reg.fit(XTrain, yTrain);
+const preds = reg.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Ensemble.RandomForestRegressor(props?)`
+
+| Parameter         | Type                         | Default     | Description                                                                                                       |
+| ----------------- | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `nEstimators`     | `number`                     | `100`       | Number of regression trees averaged in the ensemble.                                                              |
+| `bootstrap`       | `boolean`                    | `true`      | Sample training rows with replacement for each tree.                                                              |
+| `maxDepth`        | `number`                     | `undefined` | Maximum depth per tree; capping to `4`–`10` curbs overfitting and keeps browser inference fast.                   |
+| `minSamplesSplit` | `number`                     | `2`         | Minimum samples required in a node before attempting another split.                                               |
+| `maxFeatures`     | `number \| 'sqrt' \| 'log2'` | `1.0`       | Features considered per split (`1.0` considers all features; `'sqrt'` reduces tree correlation on wide datasets). |
+| `randomState`     | `number`                     | `undefined` | Seed for reproducible forest construction.                                                                        |
+
+### Methods
+
+| Method                       | Signature                                        | Description                                                   |
+| ---------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| `fit`                        | `(trainX: number[][], trainY: number[]) => void` | Fits all regression trees on `(trainX, trainY)`.              |
+| `predict`                    | `(testX: number[][]) => number[]`                | Returns the mean prediction across all trees for each sample. |
+| `score` / `toJSON` / `clone` | Inherited from `RegressorBase`                   | Computes R² score and supports JSON model serialization.      |
+
+### Related pages
+
+- [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md), [ExtraTreesRegressor](/docs/apis/ensemble/extraTreesRegressor.md), [XGBoostRegressor](/docs/apis/ensemble/xgboostRegressor.md), [Evaluation Metrics](/docs/apis/metrics/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/baggingClassifier -->
+
+---
+title: "BaggingClassifier in JavaScript with @kanaries/ml"
+description: "Reduce classification variance with bootstrap aggregating in JavaScript and TypeScript using BaggingClassifier from @kanaries/ml with default or custom models."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/baggingClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/baggingClassifier.md"
+---
+# BaggingClassifier in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**BaggingClassifier** (Bootstrap Aggregating) trains an ensemble of `nEstimators` classifiers—each fitted on a different random subset of the training rows—and combines their outputs by majority vote. Bagging is specifically designed to reduce **variance** in high-variance, low-bias base learners such as unpruned decision trees, k-nearest neighbors, or small neural models without increasing bias.
+
+Unlike [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md), which specifically pairs decision trees with per-split feature subsampling, `BaggingClassifier` is a general meta-ensemble: you can bag the default `DecisionTreeClassifier` or wrap any custom classifier via `estimatorFactory`.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Ensemble.BaggingClassifier` in pure TypeScript for browser and Node.js runtimes. By default it uses `DecisionTreeClassifier` members with `bootstrap: true` (sampling with replacement) and deterministic `randomState` seeding. Passing `bootstrap: false` switches from bagging to **pasting** (sampling subsets without replacement).
+
+## Quick start example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const clf = new Ensemble.BaggingClassifier({
+  nEstimators: 20,
+  maxSamples: 3,
+  randomState: 12,
+});
+
+clf.fit([[0, 0], [0, 1], [3, 3], [4, 3]], [0, 0, 1, 1]);
+const pred = clf.predict([[1, 1], [4, 4]]);
+console.log(pred);
+```
+
+### BaggingClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import BaggingClassifier
+
+clf = BaggingClassifier(
+  n_estimators=20,
+  max_samples=0.8,
+  bootstrap=True,
+  random_state=12,
+)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const clf = new Ensemble.BaggingClassifier({
+nEstimators: 20,
+maxSamples: 3,
+bootstrap: true,
+randomState: 12,
+});
+clf.fit(XTrain, yTrain);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Ensemble.BaggingClassifier(props?)`
+
+| Parameter          | Type                                  | Default                  | Description                                                                            |
+| ------------------ | ------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------- |
+| `nEstimators`      | `number`                              | `10`                     | Number of base classifiers in the ensemble.                                            |
+| `maxSamples`       | `number`                              | `X.length`               | Samples drawn per estimator (integer count or fraction in `(0, 1]`).                   |
+| `bootstrap`        | `boolean`                             | `true`                   | Sample with replacement (`true` = bagging) or without replacement (`false` = pasting). |
+| `randomState`      | `number`                              | `undefined`              | Seed for reproducible subsampling and member seeds.                                    |
+| `estimatorFactory` | `(seed?: number) => { fit, predict }` | `DecisionTreeClassifier` | Optional factory returning a fresh base classifier per ensemble member.                |
+
+### Methods & usage guidance
+
+- `fit(trainX: number[][], trainY: number[]): void` — draws `nEstimators` sample subsets and fits each member.
+- `predict(testX: number[][]): number[]` — predicts by majority vote across all fitted members.
+- **When to prefer Random Forest**: If your base estimator is a decision tree and your dataset has many correlated features, [`Ensemble.RandomForestClassifier`](/docs/apis/ensemble/randomForestClassifier.md) usually outperforms plain bagging by also subsampling features at every split.
+- **Related pages**: [BaggingRegressor](/docs/apis/ensemble/baggingRegressor.md), [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md), [AdaBoostClassifier](/docs/apis/ensemble/adaboostClassifier.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/baggingRegressor -->
+
+---
+title: "BaggingRegressor in JavaScript with @kanaries/ml"
+description: "Reduce regression variance with bootstrap averaging in JavaScript and TypeScript using BaggingRegressor from @kanaries/ml. Includes live regression playground."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/baggingRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/baggingRegressor.md"
+---
+# BaggingRegressor in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**BaggingRegressor** (Bootstrap Aggregating for regression) fits multiple cloned regressors on independent random subsets of the training data and averages their continuous predictions. Averaging smooths out the sharp variance of unstable base learners—most commonly unpruned [regression trees](/docs/apis/tree/decisionTreeRegressor.md)—while preserving their flexibility on non-linear curves.
+
+Because `BaggingRegressor` accepts any registered `@kanaries/ml` regressor as its `estimator` prototype, you can also bag ridge regressors, k-nearest-neighbor regressors, or polynomial models to stabilize predictions on noisy datasets.
+
+## JavaScript implementation
+
+`Ensemble.BaggingRegressor` runs in pure TypeScript across browsers and Node.js, clones the base `estimator` cleanly via `BaseEstimator.clone()`, supports deterministic `randomState` seeding, integrates into [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive bagging regression playground
+
+Vary the ensemble size and noise level to see bootstrap averaging smooth out individual tree predictions. The curve is fitted live with `Ensemble.BaggingRegressor` and responds immediately when you click to add training points.
+
+> The HTML version includes an interactive Bagging Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/baggingRegressor).
+
+## Quick start example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [0, 1, 4, 9, 16];
+const model = new Ensemble.BaggingRegressor({
+  nEstimators: 25,
+  maxSamples: 0.8,
+  randomState: 42,
+});
+model.fit(X, y);
+console.log(model.predict([[2.5]]));
+```
+
+### BaggingRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import BaggingRegressor
+
+model = BaggingRegressor(
+  n_estimators=25,
+  max_samples=0.8,
+  bootstrap=True,
+  random_state=42,
+)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const model = new Ensemble.BaggingRegressor({
+nEstimators: 25,
+maxSamples: 0.8,
+bootstrap: true,
+randomState: 42,
+});
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Ensemble.BaggingRegressor(props?)`
+
+| Parameter     | Type            | Default                 | Description                                                             |
+| ------------- | --------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `estimator`   | `RegressorBase` | `DecisionTreeRegressor` | Base regressor prototype cloned once per ensemble member.               |
+| `nEstimators` | `number`        | `10`                    | Number of bagged regressors averaged during `predict()`.                |
+| `maxSamples`  | `number`        | `1.0`                   | Fraction in `(0, 1]` or integer count of samples drawn per member.      |
+| `bootstrap`   | `boolean`       | `true`                  | Sample rows with replacement (`true`) or without replacement (`false`). |
+| `randomState` | `number`        | `undefined`             | Seed for reproducible resampling.                                       |
+
+### Methods
+
+- `fit(X: number[][], y: number[]): void` — fits `nEstimators` cloned regressors on resampled rows.
+- `predict(X: number[][]): number[]` — returns the element-wise mean prediction across all members.
+- **Related pages**: [BaggingClassifier](/docs/apis/ensemble/baggingClassifier.md), [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md), [ExtraTreesRegressor](/docs/apis/ensemble/extraTreesRegressor.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/extraTreesClassifier -->
+
+---
+title: "ExtraTreesClassifier in JavaScript with @kanaries/ml"
+description: "Train Extremely Randomized Trees classifiers in JavaScript and TypeScript with ExtraTreesClassifier from @kanaries/ml, including predictProba and importances."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/extraTreesClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/extraTreesClassifier.md"
+---
+# ExtraTreesClassifier in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**ExtraTreesClassifier** (Extremely Randomized Trees) builds an ensemble of randomized decision trees similar to [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md), but goes one step further in randomization: instead of searching for the exact optimal split threshold on every candidate feature, each node draws **random split thresholds** for each candidate feature and keeps the best among those random cuts.
+
+This extra randomness brings two practical advantages:
+
+- **Lower variance on noisy features**: randomized thresholds prevent trees from clinging to minor fluctuations in continuous measurements.
+- **Faster tree construction**: evaluating a few random thresholds instead of scanning every sorted unique value speeds up training in JavaScript, especially on continuous tabular datasets.
+
+## JavaScript implementation
+
+`Ensemble.ExtraTreesClassifier` trains independent [`ExtraTreeClassifier`](/docs/apis/tree/extraTreeClassifier.md) members in pure TypeScript, averages their leaf class probabilities (`predictProba`), and selects the highest-probability class in `predict`. It exposes normalized `featureImportances` and sorted `classes` after fitting, supports deterministic `randomState` seeds, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const model = new Ensemble.ExtraTreesClassifier({
+  nEstimators: 100,
+  max_features: 'sqrt',
+  randomState: 42,
+});
+model.fit([[0, 0], [0, 1], [3, 3], [4, 3]], [0, 0, 1, 1]);
+console.log(model.predict([[0.2, 0.1], [3.5, 3]]), model.featureImportances);
+```
+
+### ExtraTreesClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import ExtraTreesClassifier
+
+model = ExtraTreesClassifier(
+  n_estimators=100,
+  max_features="sqrt",
+  random_state=42,
+)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+proba = model.predict_proba(X_test)
+importances = model.feature_importances_
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const model = new Ensemble.ExtraTreesClassifier({
+nEstimators: 100,
+max_features: 'sqrt',
+randomState: 42,
+});
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+const proba = model.predictProba(XTest);
+const importances = model.featureImportances;
+```
+
+## Detailed API reference
+
+### `new Ensemble.ExtraTreesClassifier(props?)`
+
+| Parameter      | Type                                  | Default     | Description                                                                                                                            |
+| -------------- | ------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `nEstimators`  | `number`                              | `100`       | Number of randomized trees in the ensemble.                                                                                            |
+| `bootstrap`    | `boolean`                             | `false`     | Whether to fit each tree on a bootstrap sample (defaults to `false` like scikit-learn, using the full dataset with randomized splits). |
+| `max_features` | `number \| 'sqrt' \| 'log2' \| 'all'` | `'sqrt'`    | Candidate features evaluated per node split.                                                                                           |
+| `randomState`  | `number`                              | `undefined` | Seed for deterministic threshold draws and sampling.                                                                                   |
+| Tree options   | `ExtraTreeClassifier` props           | —           | Supports depth and split controls such as `max_depth`, `min_samples_split`, and `criterion`.                                           |
+
+### Methods & properties
+
+| Member                           | Signature                              | Description                                                                |
+| -------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
+| `fit`                            | `(X: number[][], y: number[]) => void` | Fits the ensemble and computes averaged `featureImportances`.              |
+| `predictProba`                   | `(X: number[][]) => number[][]`        | Averages leaf class probability distributions across all trees.            |
+| `predict`                        | `(X: number[][]) => number[]`          | Returns the highest-probability class per sample.                          |
+| `classes` / `featureImportances` | `number[]`                             | Sorted class labels and impurity-based feature importances summing to `1`. |
+
+### Extra Trees vs Random Forest
+
+- Try `ExtraTreesClassifier` when you have many noisy continuous features, need `predictProba` and `featureImportances`, or want faster training in browser sessions.
+- Pair with [`FeatureSelection.SelectFromModel`](/docs/apis/feature_selection/selectors.md) to prune low-importance columns automatically.
+- **Related pages**: [ExtraTreesRegressor](/docs/apis/ensemble/extraTreesRegressor.md), [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md), [ExtraTreeClassifier](/docs/apis/tree/extraTreeClassifier.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/extraTreesRegressor -->
+
+---
+title: "ExtraTreesRegressor in JavaScript with @kanaries/ml"
+description: "Train Extremely Randomized Trees for regression in JavaScript and TypeScript with ExtraTreesRegressor from @kanaries/ml. Includes live demo and importances."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/extraTreesRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/extraTreesRegressor.md"
+---
+# ExtraTreesRegressor in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**ExtraTreesRegressor** builds an ensemble of extremely randomized [regression trees](/docs/apis/tree/extraTreeRegressor.md) and averages their numeric outputs. Instead of scanning every candidate cut point to minimize squared error at each node, each tree draws random split thresholds per candidate feature and keeps the best random split.
+
+This extra split randomization frequently produces smoother prediction curves than [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md) on noisy continuous features while training faster in pure JavaScript—because avoiding full threshold sweeps cuts per-node work dramatically.
+
+## JavaScript implementation
+
+`Ensemble.ExtraTreesRegressor` runs in browsers and Node.js with zero native dependencies, supports deterministic `randomState` seeding, exposes averaged `featureImportances` for feature ranking, composes with [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive Extra Trees regression playground
+
+Adjust the number of randomized trees, reroll the sample, or click to add a training point. The prediction curve is fitted live with `Ensemble.ExtraTreesRegressor` in your browser.
+
+> The HTML version includes an interactive Extra Trees Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/extraTreesRegressor).
+
+## Quick start example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const model = new Ensemble.ExtraTreesRegressor({
+  nEstimators: 100,
+  max_features: 'all',
+  randomState: 42,
+});
+model.fit([[0], [1], [2], [3], [4]], [0, 1, 4, 9, 16]);
+console.log(model.predict([[2.5]]), model.featureImportances);
+```
+
+### ExtraTreesRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import ExtraTreesRegressor
+
+model = ExtraTreesRegressor(
+  n_estimators=100,
+  max_features=1.0,
+  random_state=42,
+)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+importances = model.feature_importances_
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const model = new Ensemble.ExtraTreesRegressor({
+nEstimators: 100,
+max_features: 'all',
+randomState: 42,
+});
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+const importances = model.featureImportances;
+```
+
+## Detailed API reference
+
+### `new Ensemble.ExtraTreesRegressor(props?)`
+
+| Parameter      | Type                                  | Default     | Description                                                                                               |
+| -------------- | ------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `nEstimators`  | `number`                              | `100`       | Number of extremely randomized regression trees in the ensemble.                                          |
+| `bootstrap`    | `boolean`                             | `false`     | Whether each tree trains on a bootstrap sample (`false` trains each tree on all rows with random splits). |
+| `max_features` | `number \| 'sqrt' \| 'log2' \| 'all'` | `'all'`     | Candidate features evaluated per split.                                                                   |
+| `randomState`  | `number`                              | `undefined` | Seed for reproducible threshold draws.                                                                    |
+| Tree options   | `ExtraTreeRegressor` props            | —           | Supports `max_depth`, `min_samples_split`, and related stopping rules.                                    |
+
+### Methods & properties
+
+- `fit(X: number[][], y: number[]): void` — trains all trees and aggregates `featureImportances`.
+- `predict(X: number[][]): number[]` — averages predictions across all trees.
+- `featureImportances: number[]` — normalized impurity-reduction importances after fitting.
+- **Related pages**: [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md), [ExtraTreesClassifier](/docs/apis/ensemble/extraTreesClassifier.md), [ExtraTreeRegressor](/docs/apis/tree/extraTreeRegressor.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/adaboostClassifier -->
+
+---
+title: "AdaBoost Classifier in JavaScript with @kanaries/ml"
+description: "Train boosted ensemble classifiers in JavaScript and TypeScript with AdaBoostClassifier in @kanaries/ml. Includes runnable browser/Node.js code and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/adaboostClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/adaboostClassifier.md"
+---
+# AdaBoost Classifier in JavaScript
+
+## Algorithm overview
+
+AdaBoostClassifier focuses on hard examples across rounds to improve classification performance over weak learners.
+
+This algorithm is especially useful when:
+
+- Baseline classifiers miss difficult boundary regions.
+- You need improved recall/precision without switching to heavy models.
+- You can invest in hyperparameter tuning for learning rate and rounds.
+
+## JavaScript implementation
+
+@kanaries/ml exposes AdaBoost classification in JavaScript so you can build stronger tabular classifiers without leaving the browser or Node.js ecosystem. It is a good option when a single weak learner is too simple, but you still want a relatively compact model with straightforward prediction logic.
+
+That makes it attractive for product-side decision systems and TypeScript services that need boosting behavior without operating a separate Python inference path.
+
+## Quick start
+
+### AdaBoostClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import AdaBoostClassifier
+
+X = [[0, 0], [1, 1], [1, 0], [0, 1]]
+y = [0, 1, 1, 0]
+
+clf = AdaBoostClassifier(n_estimators=25, learning_rate=0.5, random_state=0)
+clf.fit(X, y)
+pred = clf.predict([[0.9, 0.8], [0.1, 0.2]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Ensemble.AdaBoostClassifier({ nEstimators: 25, learningRate: 0.5 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Ensemble.AdaBoostClassifier({ nEstimators: 25, learningRate: 0.5 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface AdaBoostClassifierProps {
+    nEstimators?: number;
+    learningRate?: number;
+    randomState?: number;
+}
+constructor(props: AdaBoostClassifierProps = {})
+```
+
+### Parameters
+
+| name         | type   | default   | description                   |
+| ------------ | ------ | --------- | ----------------------------- |
+| nEstimators  | number | 50        | Number of boosting iterations |
+| learningRate | number | 1.0       | Weight applied to each stump  |
+| randomState  | number | undefined | Seed for reproducibility      |
+
+### Algorithm
+
+AdaBoostClassifier trains decision stumps sequentially and reweights samples so that misclassified points receive more focus in subsequent rounds. It selects the number of classes automatically:
+
+- **Binary (K = 2):** discrete AdaBoost over polarity stumps with the one-sided SAMME weight update. Any two numeric labels are supported (they no longer have to be literal `0`/`1`); classes are sorted numerically and predictions are mapped back to the original labels.
+- **Multiclass (K > 2):** SAMME (Zhu et al., 2009), sklearn's `AdaBoostClassifier` algorithm. The weak learner is a weighted-misclassification-optimal multiclass stump (each side predicts its weighted-majority class), a stump is accepted while its weighted error stays below `1 - 1/K`, and `alpha = learning_rate * (log((1 - err) / err) + log(K - 1))`. Misclassified samples are up-weighted by `exp(alpha)`, and `predict` takes the argmax of the alpha-weighted votes.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+- `getFeatureImportances(): number[]`
+
+`predictProba` returns one column per class, ordered by the sorted class labels (for multiclass this is the normalized alpha-weighted vote share, a documented heuristic rather than a calibrated probability). `getFeatureImportances` covers both the binary and multiclass paths.
+
+### Implementation workflow
+
+1. Start with balanced preprocessing and clear label quality checks.
+2. Fit with several estimator counts and compare classification metrics.
+3. Tune threshold and class-weight strategy for product-specific tradeoffs.
+
+### JavaScript deployment notes
+
+- Use AdaBoost when a simple linear or shallow-tree baseline is close to useful but misses harder examples.
+- Monitor overfitting as you increase the number of estimators, especially on smaller datasets.
+- It works best on structured tabular features rather than large-scale unstructured inputs.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/adaboostRegressor -->
+
+---
+title: "AdaBoost Regressor in JavaScript with @kanaries/ml"
+description: "Build boosted regression ensembles in JavaScript and TypeScript with AdaBoostRegressor in @kanaries/ml. Includes quick start examples and full API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/adaboostRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/adaboostRegressor.md"
+---
+# AdaBoost Regressor in JavaScript
+
+## Algorithm overview
+
+AdaBoostRegressor combines weak regressors sequentially to improve predictive accuracy on non-linear regression patterns.
+
+This algorithm is especially useful when:
+
+- Single linear models underfit important non-linear behavior.
+- You need stronger regression quality with manageable model complexity.
+- Your deployment environment requires fast JS inference.
+
+## JavaScript implementation
+
+@kanaries/ml provides AdaBoost regression in JavaScript for teams that want a stronger non-linear regressor than a single tree or plain linear model, while still keeping inference straightforward. This is useful in product analytics, pricing, or forecasting-style features implemented in Node.js or TypeScript services.
+
+Because the estimator is available in JS, boosted regression can live in the same application layer that owns data fetching, feature building, and API responses.
+
+## Interactive AdaBoost regression playground
+
+Change the boosting rounds and data distribution to see how successive weak learners reshape the prediction. The curve is trained live with `Ensemble.AdaBoostRegressor`.
+
+> The HTML version includes an interactive AdaBoost Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/adaboostRegressor).
+
+## Quick start
+
+### AdaBoostRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import AdaBoostRegressor
+
+X = [[0], [1], [2], [3], [4]]
+y = [1.0, 1.8, 3.1, 3.9, 5.2]
+
+reg = AdaBoostRegressor(n_estimators=50, learning_rate=0.5, random_state=0)
+reg.fit(X, y)
+pred = reg.predict([[1.5], [3.5]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [1.0, 1.8, 3.1, 3.9, 5.2];
+
+const reg = new Ensemble.AdaBoostRegressor({ n_estimators: 50, learning_rate: 0.5 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [3.5]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [1.0, 1.8, 3.1, 3.9, 5.2];
+
+const reg = new Ensemble.AdaBoostRegressor({ n_estimators: 50, learning_rate: 0.5 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [3.5]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+constructor(props?: { estimator?: DecisionTreeRegressor; n_estimators?: number; learning_rate?: number; randomState?: number })
+```
+
+Both `n_estimators`/`nEstimators`, `learning_rate`/`learningRate`, and `randomState`/`random_state` casings are accepted.
+
+### Parameters
+
+| name           | type                  | default      | description                                                     |
+| -------------- | --------------------- | ------------ | --------------------------------------------------------------- |
+| estimator      | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
+| n\_estimators  | number                | 50           | Number of boosting rounds                                       |
+| learning\_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
+| randomState    | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
+
+### Algorithm
+
+This is AdaBoost.R2 (Drucker, 1997), matching sklearn's `AdaBoostRegressor` with linear loss. Each round draws a weighted sample of rows, fits a regressor, computes per-sample linear losses, and reweights samples so hard examples get more focus in later rounds; `learning_rate` scales the weight update. Prediction is the **weighted median** of the estimators' predictions (not the weighted mean), which is robust to outlier estimators. A perfectly-fitting estimator is kept and stops boosting, and the ensemble is never left empty (the first estimator is retained even if its weighted error is too high), so the model does not silently collapse to predicting 0.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+
+### Implementation workflow
+
+1. Train with a conservative learning rate and enough estimators.
+2. Validate MAE/RMSE on holdout data and monitor overfitting.
+3. Tune estimator count and learning rate for stability vs accuracy.
+
+### JavaScript deployment notes
+
+- Compare AdaBoost regression against a simple tree or linear baseline to confirm the extra complexity is paying off.
+- Tune estimator count and learning rate together rather than adjusting them in isolation.
+- This model is best suited to tabular regression problems where moderate boosting depth improves fit quality.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingClassifier -->
+
+---
+title: "Gradient Boosting Classifier in JavaScript with @kanaries/ml"
+description: "Train gradient boosted classification trees in JavaScript and TypeScript with @kanaries/ml. Includes Python comparison, interactive options, and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingClassifier.md"
+---
+# Gradient Boosting Classifier in JavaScript
+
+## Algorithm overview
+
+GradientBoostingClassifier builds an additive model of shallow regression trees for classification, using log loss and a per-leaf Newton step so each round sharpens the decision function.
+
+This algorithm is especially useful when:
+
+- A single tree or linear classifier misses non-linear class boundaries.
+- You need calibrated-looking probabilities alongside class predictions.
+- You want a strong boosting baseline for binary or multiclass tabular data.
+
+## JavaScript implementation
+
+@kanaries/ml provides gradient boosting classification in JavaScript following sklearn's semantics, and it switches automatically between binary and multiclass fits:
+
+- **Binary (K = 2):** log loss. `F_0` is the log-odds of the positive class, each round fits one regression tree to the negative gradient `y - p`, then replaces every leaf value with the Newton step `sum(residuals) / sum(p * (1 - p))`.
+- **Multiclass (K > 2):** multinomial deviance. `F_0k = log(prior_k)`, and each round fits K trees (one per class) to `y_k - softmax_k(F)` using the shared pre-round probabilities, with the per-leaf Newton step `(K-1)/K * sum(residuals) / sum(p * (1 - p))`.
+
+Arbitrary numeric labels are supported (sorted internally), and `subsample`, `maxFeatures`, and a seedable `randomState` are available for stochastic, reproducible fits.
+
+## Quick start
+
+### GradientBoostingClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import GradientBoostingClassifier
+
+X = [[0, 0], [1, 1], [1, 0], [0, 1]]
+y = [0, 1, 1, 0]
+
+clf = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=0)
+clf.fit(X, y)
+pred = clf.predict([[0.9, 0.8], [0.1, 0.2]])
+proba = clf.predict_proba([[0.9, 0.8]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Ensemble.GradientBoostingClassifier({ nEstimators: 100, learningRate: 0.1, maxDepth: 3, randomState: 0 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+const proba = clf.predictProba([[0.9, 0.8]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Ensemble.GradientBoostingClassifier({ nEstimators: 100, learningRate: 0.1, maxDepth: 3, randomState: 0 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+const proba = clf.predictProba([[0.9, 0.8]]);
+console.log(proba);
+```
+
+## Detailed API reference
+
+```ts
+interface GradientBoostingClassifierProps {
+    nEstimators?: number;
+    learningRate?: number;
+    maxDepth?: number;
+    minSamplesSplit?: number;
+    subsample?: number;
+    maxFeatures?: number | 'sqrt' | 'log2';
+    randomState?: number;
+}
+
+constructor(props: GradientBoostingClassifierProps = {})
+```
+
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+
+### Parameters
+
+| name            | type                       | default   | description                                                                                        |
+| --------------- | -------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
+| nEstimators     | number                     | 100       | Number of boosting rounds (binary: 1 tree/round; multiclass: K trees/round)                        |
+| learningRate    | number                     | 0.1       | Shrinks the contribution of each tree                                                              |
+| maxDepth        | number                     | 3         | Maximum depth of each regression tree                                                              |
+| minSamplesSplit | number                     | 2         | Minimum samples required to split a node                                                           |
+| subsample       | number                     | 1.0       | Fraction of rows sampled without replacement per round; `< 1` enables stochastic gradient boosting |
+| maxFeatures     | number \| 'sqrt' \| 'log2' | undefined | Number/strategy for features considered at each split                                              |
+| randomState     | number                     | undefined | Seed for reproducible fits                                                                         |
+
+### Algorithm
+
+For binary problems the model boosts a single decision function with log loss and applies a Newton update to every leaf. For K > 2 classes it fits one tree per class each round against the shared softmax residuals (multinomial deviance) and applies the `(K-1)/K` Newton step per leaf. `predict` and `predictProba` share the same decision function (for binary, `F >= 0` maps to `P >= 0.5`).
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+
+`predictProba` returns one column per class, ordered by the sorted class labels (K columns; two columns `[1 - p, p]` in the binary case).
+
+### Implementation workflow
+
+1. Prepare cleaned tabular features and clean class labels (binary or multiclass).
+2. Fit with a conservative learning rate and enough rounds, validating log loss/accuracy on holdout data.
+3. Tune `learningRate`, `nEstimators`, and `maxDepth`, and add `subsample`/`maxFeatures` regularization if the model overfits.
+
+### JavaScript deployment notes
+
+- Because a failed refit validates labels before touching model state, an already-fitted classifier stays intact if a later `fit` call throws.
+- Keep trees shallow (`maxDepth` 2-4) for classic gradient boosting behavior.
+- Read `predictProba` columns in sorted-label order when mapping probabilities back to your class names.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingRegressor -->
+
+---
+title: "Gradient Boosting Regressor in JavaScript with @kanaries/ml"
+description: "Fit gradient boosted regression trees in JavaScript and TypeScript with @kanaries/ml. Includes interactive demo, sklearn comparison, and full API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingRegressor.md"
+---
+# Gradient Boosting Regressor in JavaScript
+
+## Algorithm overview
+
+GradientBoostingRegressor builds an additive model of shallow regression trees stage by stage, each new tree fitting the residuals of the trees before it.
+
+This algorithm is especially useful when:
+
+- Single trees or linear models underfit non-linear tabular targets.
+- You want strong accuracy with fine control over shrinkage and depth.
+- You need a well-understood boosting baseline that runs in JavaScript.
+
+## JavaScript implementation
+
+@kanaries/ml provides squared-error gradient boosting in JavaScript following sklearn's semantics: the model starts from `F_0 = mean(y)`, and each round fits a regression tree to the residuals `y - F` and updates `F += learningRate * tree(x)`. It supports stochastic gradient boosting through `subsample < 1` (rows are drawn without replacement per round), feature subsampling via `maxFeatures`, and a seedable `randomState` for reproducible fits.
+
+Because the estimator is available in JS, boosted regression can live in the same application layer that owns data fetching, feature building, and API responses.
+
+## Interactive gradient boosting regression playground
+
+Tune the number of boosting stages, change the noise, and add observations directly to the chart. The prediction is fitted live with `Ensemble.GradientBoostingRegressor`.
+
+> The HTML version includes an interactive Gradient Boosting Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingRegressor).
+
+## Quick start
+
+### GradientBoostingRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import GradientBoostingRegressor
+
+X = [[0], [1], [2], [3], [4]]
+y = [1.0, 1.8, 3.1, 3.9, 5.2]
+
+reg = GradientBoostingRegressor(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=0)
+reg.fit(X, y)
+pred = reg.predict([[1.5], [3.5]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [1.0, 1.8, 3.1, 3.9, 5.2];
+
+const reg = new Ensemble.GradientBoostingRegressor({ nEstimators: 100, learningRate: 0.1, maxDepth: 3, randomState: 0 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [3.5]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [1.0, 1.8, 3.1, 3.9, 5.2];
+
+const reg = new Ensemble.GradientBoostingRegressor({ nEstimators: 100, learningRate: 0.1, maxDepth: 3, randomState: 0 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [3.5]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface GradientBoostingRegressorProps {
+    nEstimators?: number;
+    learningRate?: number;
+    maxDepth?: number;
+    minSamplesSplit?: number;
+    subsample?: number;
+    maxFeatures?: number | 'sqrt' | 'log2';
+    randomState?: number;
+}
+
+constructor(props: GradientBoostingRegressorProps = {})
+```
+
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+
+### Parameters
+
+| name            | type                       | default   | description                                                                                        |
+| --------------- | -------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
+| nEstimators     | number                     | 100       | Number of boosting stages (trees)                                                                  |
+| learningRate    | number                     | 0.1       | Shrinks the contribution of each tree                                                              |
+| maxDepth        | number                     | 3         | Maximum depth of each regression tree                                                              |
+| minSamplesSplit | number                     | 2         | Minimum samples required to split a node                                                           |
+| subsample       | number                     | 1.0       | Fraction of rows sampled without replacement per round; `< 1` enables stochastic gradient boosting |
+| maxFeatures     | number \| 'sqrt' \| 'log2' | undefined | Number/strategy for features considered at each split                                              |
+| randomState     | number                     | undefined | Seed for reproducible fits                                                                         |
+
+Parameters are validated up front (positive-integer `nEstimators`, finite positive `learningRate`, `subsample` in `(0, 1]`, `maxDepth >= 1`, `minSamplesSplit >= 2`) so invalid configurations fail fast.
+
+### Algorithm
+
+The model initializes with the mean of the targets. Each round computes the residuals `y - F`, fits a depth-limited regression tree to them, and adds `learningRate * tree(x)` to the running prediction `F`. With `subsample < 1`, each tree is trained on a per-round sample of rows drawn without replacement, while `F` is still updated over all samples.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+
+### Implementation workflow
+
+1. Start with a conservative learning rate and a moderate number of estimators.
+2. Validate MAE/RMSE on holdout data and watch for overfitting as trees accumulate.
+3. Tune `learningRate` and `nEstimators` together, and use `subsample`/`maxFeatures` for extra regularization.
+
+### JavaScript deployment notes
+
+- Lower learning rates usually need more estimators; treat the pair as a single tuning decision.
+- Keep `maxDepth` small (2-4) for classic gradient boosting behavior on tabular data.
+- This model is best suited to structured tabular regression where boosting improves fit quality over a single tree.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/histGradientBoosting -->
+
+---
+title: "Histogram Gradient Boosting in JavaScript"
+description: "Train histogram gradient boosting trees on numeric tables with missing values in JavaScript and TypeScript using @kanaries/ml for browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/histGradientBoosting"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/histGradientBoosting.md"
+---
+# Histogram gradient boosting in JavaScript
+
+Histogram gradient boosting fits a sequence of decision trees to a table. Each round corrects the previous rounds' predictions. The learner groups each numeric feature into bins once, then compares potential splits using the gradient and curvature accumulated in each bin. This limits the number of split candidates even when most feature values are distinct.
+
+This works well for nonlinear relationships in numeric tables, such as estimating machine output from sensor readings or predicting whether a machine will fail. An absent reading can carry information of its own. Represent it as `NaN` and the tree can learn which child should receive it at each split.
+
+## JavaScript implementation
+
+Use `Ensemble.HistGradientBoostingClassifier` for numeric class labels and `Ensemble.HistGradientBoostingRegressor` for a continuous target. Both run in JavaScript in a browser or Node.js. They share the same binner and best-first tree grower. Regression and binary classification fit one tree per round. Multiclass classification fits one tree per class per round.
+
+## Quick start
+
+### Classify a machine from a sensor reading
+
+Suppose an unavailable reading often precedes a fault. In this small training set, readings of 8 or 9 and missing readings all have the fault label `1`.
+
+```js
+import { Ensemble } from '@kanaries/ml';
+
+const classifier = new Ensemble.HistGradientBoostingClassifier({
+  maxIter: 30,
+  minSamplesLeaf: 2,
+});
+const readings = [[1], [2], [3], [4], [8], [9], [NaN], [NaN]];
+classifier.fit(readings, [0, 0, 0, 0, 1, 1, 1, 1]);
+
+console.log(classifier.predict([[2], [NaN]])); // [0, 1]
+console.log(classifier.getClasses());         // [0, 1]
+console.log(classifier.predictProba([[NaN]])); // one row of [P(0), P(1)]
+```
+
+### Estimate output with an unavailable reading
+
+The measured outputs below cluster around 12–14 units for low readings, 36–38 for high readings, and 23–25 for absent readings. The smaller leaf size lets the example learn from pairs of measurements.
+
+```js
+import { Ensemble } from '@kanaries/ml';
+
+const regressor = new Ensemble.HistGradientBoostingRegressor({
+  maxIter: 60,
+  minSamplesLeaf: 2,
+});
+const readings = [[1], [2], [8], [9], [NaN], [NaN]];
+regressor.fit(readings, [12, 14, 36, 38, 23, 25]);
+
+console.log(regressor.predict([[2], [8], [NaN]]).map(Math.round)); // [14, 36, 24]
+```
+
+## API reference
+
+### Constructor options
+
+| Option             | Default                                                            | Behavior                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `loss`             | `'log_loss'` for classification, `'squared_error'` for regression. | Each estimator supports the loss shown for its task.                                                                                    |
+| `learningRate`     | `0.1`                                                              | Positive multiplier applied to each tree's update.                                                                                      |
+| `maxIter`          | `100`                                                              | Positive integer. Training runs exactly this many boosting rounds. Choose it using held-out data if you need validation-based stopping. |
+| `maxLeafNodes`     | `31`                                                               | Cap on leaves per tree. Accepts an integer of at least 2, or `null` to remove the cap.                                                  |
+| `maxDepth`         | `null`                                                             | Maximum depth per tree, with the root at depth 0. Set a positive integer to impose a limit.                                             |
+| `minSamplesLeaf`   | `20`                                                               | Minimum row count per leaf. A split needs at least this many rows in each child.                                                        |
+| `l2Regularization` | `0`                                                                | Nonnegative L2 penalty on leaf values. Larger values shrink Newton updates.                                                             |
+| `maxBins`          | `255`                                                              | Maximum number of bins for observed values per feature, from 2 through 255. Each feature has a separate missing-value bin.              |
+
+### Fitting and prediction
+
+- `fit(X, y, sampleWeight?)` trains a fresh model and returns `void`. Supply a nonempty rectangular `number[][]` with one row per sample and a finite numeric target for each row. Each feature value must be finite or `NaN`. Encode categorical inputs before fitting. The classifier needs at least two distinct numeric labels.
+- `sampleWeight` is an optional array of finite, nonnegative numbers with one weight per training row and a positive finite total. It affects the initial prediction, binning and tree updates.
+- `predict(X)` returns a `number[]` with one class label or estimated target per row. Use the training feature count and column order at prediction time. At a split on a feature that had no missing values in training, a new `NaN` follows the child containing more training samples. Ties go to the right child.
+- `score(X, y)` reports accuracy for the classifier and R² for the regressor. `nIter` is the number of fitted boosting rounds and is zero before fitting.
+
+### Classifier outputs
+
+| Method                | Return value                                                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `getClasses()`        | Sorted numeric class labels, in the same order as probability columns.                                                                  |
+| `predictProba(X)`     | One row per sample, with a probability for each class.                                                                                  |
+| `decisionFunction(X)` | For two classes, a `number[]` of log-odds for the higher label. For three or more classes, a `number[][]` of raw scores in class order. |
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/xgboostClassifier -->
+
+---
+title: "XGBoost Classifier in JavaScript with @kanaries/ml"
+description: "Train XGBoost-style gradient boosted classifiers in JavaScript and TypeScript with @kanaries/ml. Includes runnable examples, options, and API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/xgboostClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/xgboostClassifier.md"
+---
+# XGBoost Classifier in JavaScript
+
+## Algorithm overview
+
+XGBoostClassifier implements exact-greedy gradient boosting (Chen & Guestrin, 2016) for classification, growing regularized trees on the first- and second-order gradients of the logistic or softmax objective.
+
+This algorithm is especially useful when:
+
+- You want a high-accuracy boosting classifier with explicit regularization.
+- You need behavior close to the `xgboost` library inside a JavaScript runtime.
+- Binary or multiclass tabular data benefits from second-order tree growth.
+
+## JavaScript implementation
+
+@kanaries/ml provides an exact-greedy XGBoost classifier in JavaScript that switches objective automatically:
+
+- **Binary (K = 2):** `binary:logistic`. `p = sigmoid(F)`, `g = p - y`, `h = p * (1 - p)`, with the initial margin `logit(baseScore)`.
+- **Multiclass (K > 2):** `multi:softprob`. Each round builds K trees on the shared pre-round softmax probabilities with `g = p_k - 1{y=k}` and `h = max(2 * p_k * (1 - p_k), 1e-16)`. Initial margins are 0 because softmax is shift-invariant.
+
+Trees use the same regularized split gain and leaf weights as the regressor, with the `xgboost` defaults (`eta=0.3`, `maxDepth=6`, `lambda=1`, `gamma=0`, `minChildWeight=1`, `baseScore=0.5`) plus `subsample` and `colsampleByTree`. Missing values are not supported: `NaN`/non-finite inputs are rejected with an explicit error.
+
+## Quick start
+
+### XGBoostClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from xgboost import XGBClassifier
+
+X = [[0, 0], [1, 1], [1, 0], [0, 1]]
+y = [0, 1, 1, 0]
+
+clf = XGBClassifier(n_estimators=100, learning_rate=0.3, max_depth=6, reg_lambda=1, random_state=0)
+clf.fit(X, y)
+pred = clf.predict([[0.9, 0.8], [0.1, 0.2]])
+proba = clf.predict_proba([[0.9, 0.8]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Ensemble.XGBoostClassifier({ nEstimators: 100, learningRate: 0.3, maxDepth: 6, lambda: 1, randomState: 0 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+const proba = clf.predictProba([[0.9, 0.8]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Ensemble.XGBoostClassifier({ nEstimators: 100, learningRate: 0.3, maxDepth: 6, lambda: 1, randomState: 0 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+const proba = clf.predictProba([[0.9, 0.8]]);
+console.log(proba);
+```
+
+## Detailed API reference
+
+```ts
+interface XGBoostProps {
+    nEstimators?: number;
+    learningRate?: number;
+    maxDepth?: number;
+    lambda?: number;
+    gamma?: number;
+    minChildWeight?: number;
+    subsample?: number;
+    colsampleByTree?: number;
+    baseScore?: number;
+    randomState?: number;
+}
+
+constructor(props: XGBoostProps = {})
+```
+
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+
+### Parameters
+
+| name            | type   | default   | description                                                  |
+| --------------- | ------ | --------- | ------------------------------------------------------------ |
+| nEstimators     | number | 100       | Number of boosting rounds (multiclass builds K trees/round)  |
+| learningRate    | number | 0.3       | Step size shrinkage (`eta`); restricted to `(0, 1]`          |
+| maxDepth        | number | 6         | Maximum depth of each tree                                   |
+| lambda          | number | 1         | L2 regularization on leaf weights                            |
+| gamma           | number | 0         | Minimum split-gain (loss reduction) required to make a split |
+| minChildWeight  | number | 1         | Minimum hessian sum required in a child                      |
+| subsample       | number | 1         | Fraction of rows sampled per tree                            |
+| colsampleByTree | number | 1         | Fraction of features sampled per tree                        |
+| baseScore       | number | 0.5       | Base probability for `binary:logistic` (must be in `(0, 1)`) |
+| randomState     | number | undefined | Seed for reproducible fits                                   |
+
+### Algorithm
+
+For two classes the model boosts a single logistic decision function; for K > 2 classes it fits K trees per round against the softmax residuals. Both paths grow exact-greedy trees that maximize the regularized split gain and assign leaf weights `-G/(H+lambda)`. Switching between binary and multiclass fits fully resets model state, and a failed refit leaves a previously fitted classifier intact.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+
+`predictProba` returns one column per class, ordered by the sorted class labels (two columns `[1 - p, p]` in the binary case). `predict` breaks argmax ties toward the lower class index.
+
+### Implementation workflow
+
+1. Provide finite tabular features and clean labels (binary or multiclass).
+2. Fit with the defaults, then tune `maxDepth`, `learningRate`, and `nEstimators`.
+3. Add regularization via `lambda`, `gamma`, `minChildWeight`, `subsample`, and `colsampleByTree` if the model overfits.
+
+### JavaScript deployment notes
+
+- `learningRate` (`eta`) must be in `(0, 1]`; smaller values usually need more estimators.
+- `baseScore` must be strictly inside `(0, 1)` because it seeds the logistic margin.
+- There is no missing-value handling, so impute or drop non-finite inputs before fitting.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/xgboostRegressor -->
+
+---
+title: "XGBoost Regressor in JavaScript with @kanaries/ml"
+description: "Fit XGBoost-style gradient boosted regressors in JavaScript and TypeScript with @kanaries/ml. Includes live demo, Python comparison, and full API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/xgboostRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/xgboostRegressor.md"
+---
+# XGBoost Regressor in JavaScript
+
+## Algorithm overview
+
+XGBoostRegressor implements exact-greedy gradient boosting (Chen & Guestrin, 2016) with a regularized objective, growing each tree on first- and second-order gradients of the loss.
+
+This algorithm is especially useful when:
+
+- You want a high-accuracy boosting regressor with explicit regularization.
+- You need behavior close to the `xgboost` library inside a JavaScript runtime.
+- Structured tabular data benefits from second-order (Newton) tree growth.
+
+## JavaScript implementation
+
+@kanaries/ml provides an exact-greedy XGBoost regressor in JavaScript with the `reg:squarederror` objective (`g = F - y`, `h = 1`). Each tree is grown with the regularized split gain
+
+```
+1/2 * (G_L^2/(H_L+lambda) + G_R^2/(H_R+lambda) - G^2/(H+lambda)) - gamma
+```
+
+and leaf weights `-G/(H+lambda)`, with `minChildWeight` enforced on the hessian sum. The defaults match the `xgboost` library (`eta=0.3`, `maxDepth=6`, `lambda=1`, `gamma=0`, `minChildWeight=1`, `baseScore=0.5`), plus `subsample` and `colsampleByTree` sampling and a seedable `randomState`.
+
+Missing values are not supported: there is no sparsity-aware default direction, so `NaN`/non-finite inputs are rejected with an explicit error rather than silently misrouted.
+
+## Interactive XGBoost regression playground
+
+Change the boosting rounds, data shape, and noise below. `Ensemble.XGBoostRegressor` trains in the browser and immediately refits when you add a numeric observation.
+
+> The HTML version includes an interactive XGBoost Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/xgboostRegressor).
+
+## Quick start
+
+### XGBoostRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from xgboost import XGBRegressor
+
+X = [[0], [1], [2], [3], [4]]
+y = [1.0, 1.8, 3.1, 3.9, 5.2]
+
+reg = XGBRegressor(n_estimators=100, learning_rate=0.3, max_depth=6, reg_lambda=1, random_state=0)
+reg.fit(X, y)
+pred = reg.predict([[1.5], [3.5]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [1.0, 1.8, 3.1, 3.9, 5.2];
+
+const reg = new Ensemble.XGBoostRegressor({ nEstimators: 100, learningRate: 0.3, maxDepth: 6, lambda: 1, randomState: 0 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [3.5]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [1.0, 1.8, 3.1, 3.9, 5.2];
+
+const reg = new Ensemble.XGBoostRegressor({ nEstimators: 100, learningRate: 0.3, maxDepth: 6, lambda: 1, randomState: 0 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [3.5]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface XGBoostProps {
+    nEstimators?: number;
+    learningRate?: number;
+    maxDepth?: number;
+    lambda?: number;
+    gamma?: number;
+    minChildWeight?: number;
+    subsample?: number;
+    colsampleByTree?: number;
+    baseScore?: number;
+    randomState?: number;
+}
+
+constructor(props: XGBoostProps = {})
+```
+
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+
+### Parameters
+
+| name            | type   | default   | description                                                  |
+| --------------- | ------ | --------- | ------------------------------------------------------------ |
+| nEstimators     | number | 100       | Number of boosting rounds (trees)                            |
+| learningRate    | number | 0.3       | Step size shrinkage (`eta`); restricted to `(0, 1]`          |
+| maxDepth        | number | 6         | Maximum depth of each tree                                   |
+| lambda          | number | 1         | L2 regularization on leaf weights                            |
+| gamma           | number | 0         | Minimum split-gain (loss reduction) required to make a split |
+| minChildWeight  | number | 1         | Minimum hessian sum required in a child                      |
+| subsample       | number | 1         | Fraction of rows sampled per tree                            |
+| colsampleByTree | number | 1         | Fraction of features sampled per tree                        |
+| baseScore       | number | 0.5       | Initial prediction (global bias / base margin)               |
+| randomState     | number | undefined | Seed for reproducible fits                                   |
+
+### Algorithm
+
+The objective is `reg:squarederror`. Starting from `baseScore`, each round computes gradients `g = F - y` and hessians `h = 1`, then grows an exact-greedy tree that maximizes the regularized split gain and assigns leaf weights `-G/(H+lambda)`. The tree's predictions are added with the learning rate `F += learningRate * tree(x)`. Zero-denominator leaf weights fall back to 0.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+
+### Implementation workflow
+
+1. Scale-free tabular features work well; verify inputs are finite (`NaN` is rejected).
+2. Fit with the defaults, then tune `maxDepth`, `learningRate`, and `nEstimators`.
+3. Add regularization via `lambda`, `gamma`, `minChildWeight`, `subsample`, and `colsampleByTree` if the model overfits.
+
+### JavaScript deployment notes
+
+- `learningRate` (`eta`) must be in `(0, 1]`; smaller values usually need more estimators.
+- There is no missing-value handling, so impute or drop non-finite inputs before fitting.
+- Behavior tracks the `xgboost` library defaults, making this a drop-in boosting regressor for JS/TS services.

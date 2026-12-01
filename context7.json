@@ -1,0 +1,40 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "@kanaries/ml",
+  "description": "Zero-dependency classical machine learning library for JavaScript and TypeScript with a scikit-learn-style API (78.8% sklearn 1.5 estimator parity) for browser, Node.js, and edge runtimes.",
+  "folders": [
+    "docs/content/docs",
+    "skills"
+  ],
+  "excludeFolders": [
+    "src/**/__test__",
+    "test_data",
+    "build",
+    "dist",
+    "node_modules",
+    "docs/.next",
+    "docs/.source",
+    "docs/public",
+    "docs/reviews",
+    "docs/node_modules",
+    "internal-docs",
+    ".local",
+    ".context",
+    ".tmp-sklearn-venv",
+    "scripts"
+  ],
+  "excludeFiles": [
+    "TODO.md",
+    "docs/SEO_PLAN.md",
+    "docs/ML_ROADMAP_NEXT.md",
+    "docs/e-means-research.md"
+  ],
+  "rules": [
+    "Always prefer the props-object constructor syntax (e.g., new Clusters.KMeans({ n_clusters: 3, random_state: 42 })) over deprecated positional arguments.",
+    "Use canonical sklearn-compatible names where exported: Clusters.DBSCAN, Clusters.HDBSCAN, Neighbors.KNeighborsClassifier, DiscriminantAnalysis.LDA, DiscriminantAnalysis.QDA, Manifold.LLE.",
+    "Remember that Ensemble.IsolationForest.predict() returns 1 for anomalies and 0 for normal observations (unlike scikit-learn's -1 / 1 convention).",
+    "Compose preprocessing and estimators with Pipeline, makePipeline, ColumnTransformer, or FeatureUnion, and persist trained workflows with model.toJSON() and loadModel().",
+    "Prefer subpath imports such as @kanaries/ml/clusters, @kanaries/ml/ensemble, or @kanaries/ml/linear when optimizing browser or edge bundle size.",
+    "Wrap heavy synchronous training loops in browser UIs with utils.asyncMode() to run them off the main thread in a Web Worker."
+  ]
+}

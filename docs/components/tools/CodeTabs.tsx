@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { trackEvent } from '@/lib/analytics';
 import styles from './interactive.module.css';
 
 type CodeTabsProps = {
@@ -15,6 +16,7 @@ export function CodeTabs({ javascript, python }: CodeTabsProps) {
 
   const copy = async () => {
     await navigator.clipboard.writeText(code);
+    trackEvent('code_copy', { language });
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };

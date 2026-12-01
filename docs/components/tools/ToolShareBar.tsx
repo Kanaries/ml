@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { trackEvent } from '@/lib/analytics';
 import styles from './toolPage.module.css';
 import { buildEmbedSnippet } from './clientUtils';
 
@@ -42,6 +43,7 @@ export function ToolShareBar({ name, pathname, activityLabel }: ToolShareBarProp
   const copyShareUrl = async () => {
     const currentUrl = window.location.href;
     await navigator.clipboard.writeText(currentUrl);
+    trackEvent('tool_share', { action: 'link', path: pathname });
     setHash(window.location.hash);
     setShareCopied(true);
     window.setTimeout(() => setShareCopied(false), 1800);
@@ -49,7 +51,10 @@ export function ToolShareBar({ name, pathname, activityLabel }: ToolShareBarProp
 
   const toggleEmbed = () => {
     setHash(window.location.hash);
-    setShowEmbed((prev) => !prev);
+    setShowEmbed((prev) => {
+      if (!prev) trackEvent('tool_share', { action: 'embed_open', path: pathname });
+      return !prev;
+    });
   };
 
   const iframeCode = buildEmbedSnippet(pathname, name, hash);
@@ -57,6 +62,7 @@ export function ToolShareBar({ name, pathname, activityLabel }: ToolShareBarProp
   const copyEmbedCode = async () => {
     const fresh = buildEmbedSnippet(pathname, name, window.location.hash);
     await navigator.clipboard.writeText(fresh);
+    trackEvent('tool_share', { action: 'embed_copy', path: pathname });
     setEmbedCopied(true);
     window.setTimeout(() => setEmbedCopied(false), 1800);
   };

@@ -36,6 +36,31 @@ test('generates a Markdown companion and llms.txt entry for every documentation 
     assert.match(result.llmsFull, /Complete agent-readable snapshot/);
     assert.match(result.llmsFull, /import \{ Ensemble \} from '@kanaries\/ml'/);
     assert.match(result.llms, /\/api\/agent\/search\?q=\{query\}&limit=\{1-20\}/);
+    assert.match(result.llms, /\/api\/agent\/catalog\.json/);
+    assert.match(result.llms, /## Quick Task-to-Estimator Routing/);
+    assert.match(result.llms, /## Essential Routing, Migration & Guides/);
+    assert.doesNotMatch(result.llms, /^## Optional$/m);
+    assert.ok(
+      result.llms.indexOf('## Essential Routing, Migration & Guides') < result.llms.indexOf('## Clustering'),
+      'Essential guides should appear before API module listings in llms.txt',
+    );
+
+    const catalogRaw = await fs.readFile(path.join(publicRoot, 'api', 'agent', 'catalog.json'), 'utf8');
+    const agentCatalog = JSON.parse(catalogRaw);
+    assert.equal(agentCatalog.package.name, '@kanaries/ml');
+    assert.equal(agentCatalog.coverage.estimators.covered, 93);
+    assert.ok(agentCatalog.modules.length >= 25);
+    const clustersMod = agentCatalog.modules.find((m) => m.namespace === 'Clusters');
+    const kmeansSym = clustersMod?.symbols.find((s) => s.name === 'KMeans');
+    assert.ok(kmeansSym?.constructorOptions?.some((o) => o.name === 'n_clusters'));
+    const nnMod = agentCatalog.modules.find((m) => m.namespace === 'NeuralNetwork');
+    const mlpSym = nnMod?.symbols.find((s) => s.name === 'MLPClassifier');
+    assert.ok(mlpSym?.constructorOptions?.some((o) => o.name === 'hiddenLayerSizes'));
+    assert.equal(mlpSym?.sklearnEquivalent, 'sklearn.neural_network.MLPClassifier');
+
+    const clustersSlice = await fs.readFile(path.join(publicRoot, 'llms', 'clusters.txt'), 'utf8');
+    assert.match(clustersSlice, /K-Means/i);
+    assert.ok(clustersSlice.length < result.llmsFull.length / 4, 'Per-module slice should stay compact');
 
     for (const page of result.pages) {
       const outputPath = path.join(publicRoot, page.outputRelative);

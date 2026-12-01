@@ -1,0 +1,952 @@
+# @kanaries/ml — Essential Guides & Migration
+
+> Compact guides snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/sklearn-equivalents -->
+
+---
+title: "scikit-learn Equivalents in JS & TypeScript"
+description: "Translate Python scikit-learn estimators and workflows to JavaScript and TypeScript with a searchable @kanaries/ml API mapping and compatibility notes."
+canonical_url: "https://ml.kanaries.net/docs/sklearn-equivalents"
+markdown_url: "https://ml.kanaries.net/docs/sklearn-equivalents.md"
+---
+# scikit-learn Equivalents in JS & TypeScript
+
+Use this table when you know the scikit-learn class or function and need the closest `@kanaries/ml` equivalent for a browser or Node.js application. Both libraries use estimator-style `fit`, `predict`, `transform`, and `fitPredict` workflows where the algorithm permits it. Constructor syntax and label conventions can differ, so follow the linked JavaScript API before translating production code.
+
+## Quick translation example
+
+### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+
+model = RandomForestClassifier(
+    n_estimators=100,
+    max_depth=6,
+    random_state=42
+)
+model.fit(X, y)
+predictions = model.predict(test_X)
+```
+
+### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const model = new Ensemble.RandomForestClassifier({
+  nEstimators: 100,
+  max_depth: 6,
+  randomState: 42,
+});
+model.fit(X, y);
+const predictions = model.predict(testX);
+```
+
+## Estimator and function equivalents
+
+| scikit-learn Python API                                               | @kanaries/ml JavaScript / TypeScript API                                                               | Notes                                                                              |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `sklearn.linear_model.LinearRegression`                               | [`Linear.LinearRegression`](/docs/apis/linear/linearRegression.md)                                     | `fit`, `predict`, weights, and bias                                                |
+| `sklearn.linear_model.LogisticRegression`                             | [`Linear.LogisticRegression`](/docs/apis/linear/logisticRegression.md)                                 | Gradient-based JS options differ from sklearn solver options                       |
+| `sklearn.linear_model.Ridge`                                          | [`Linear.RidgeRegression`](/docs/apis/linear/ridgeRegression.md)                                       | L2-regularized regression                                                          |
+| `sklearn.linear_model.RidgeClassifier`                                | [`Linear.RidgeClassifier`](/docs/apis/linear/ridgeClassifier.md)                                       | Linear classification with L2 penalty                                              |
+| `sklearn.linear_model.Lasso`                                          | [`Linear.LassoRegression`](/docs/apis/linear/lassoRegression.md)                                       | L1-regularized regression                                                          |
+| `sklearn.linear_model.ElasticNet`                                     | [`Linear.ElasticNet`](/docs/apis/linear/elasticNet.md)                                                 | Combined L1 and L2 regularization                                                  |
+| `sklearn.preprocessing.PolynomialFeatures` + regression               | [`Linear.PolynomialRegression`](/docs/apis/linear/polynomialRegression.md)                             | Integrated polynomial regression helper                                            |
+| `sklearn.tree.DecisionTreeClassifier`                                 | [`Tree.DecisionTreeClassifier`](/docs/apis/tree/decisionTreeClassifier.md)                             | Gini/entropy, depth, and minimum split controls                                    |
+| `sklearn.tree.DecisionTreeRegressor`                                  | [`Tree.DecisionTreeRegressor`](/docs/apis/tree/decisionTreeRegressor.md)                               | Regression tree                                                                    |
+| `sklearn.tree.ExtraTreeClassifier`                                    | [`Tree.ExtraTreeClassifier`](/docs/apis/tree/extraTreeClassifier.md)                                   | Randomized thresholds                                                              |
+| `sklearn.tree.ExtraTreeRegressor`                                     | [`Tree.ExtraTreeRegressor`](/docs/apis/tree/extraTreeRegressor.md)                                     | Randomized regression tree                                                         |
+| `sklearn.ensemble.RandomForestClassifier`                             | [`Ensemble.RandomForestClassifier`](/docs/apis/ensemble/randomForestClassifier.md)                     | Bootstrap aggregation and feature subsampling                                      |
+| `sklearn.ensemble.RandomForestRegressor`                              | [`Ensemble.RandomForestRegressor`](/docs/apis/ensemble/randomForestRegressor.md)                       | Forest regression                                                                  |
+| `sklearn.ensemble.IsolationForest`                                    | [`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)                                           | JS labels: `1` anomaly, `0` normal; sklearn uses `-1` and `1`                      |
+| `sklearn.ensemble.BaggingClassifier`                                  | [`Ensemble.BaggingClassifier`](/docs/apis/ensemble/baggingClassifier.md)                               | Bootstrap ensemble                                                                 |
+| `sklearn.ensemble.AdaBoostClassifier`                                 | [`Ensemble.AdaBoostClassifier`](/docs/apis/ensemble/adaboostClassifier.md)                             | Includes multiclass SAMME behavior                                                 |
+| `sklearn.ensemble.AdaBoostRegressor`                                  | [`Ensemble.AdaBoostRegressor`](/docs/apis/ensemble/adaboostRegressor.md)                               | Boosted regression                                                                 |
+| `sklearn.ensemble.GradientBoostingClassifier`                         | [`Ensemble.GradientBoostingClassifier`](/docs/apis/ensemble/gradientBoostingClassifier.md)             | Stage-wise classification ensemble                                                 |
+| `sklearn.ensemble.GradientBoostingRegressor`                          | [`Ensemble.GradientBoostingRegressor`](/docs/apis/ensemble/gradientBoostingRegressor.md)               | Stage-wise regression ensemble                                                     |
+| `xgboost.XGBClassifier`                                               | [`Ensemble.XGBoostClassifier`](/docs/apis/ensemble/xgboostClassifier.md)                               | XGBoost-style estimator in the ensemble namespace                                  |
+| `xgboost.XGBRegressor`                                                | [`Ensemble.XGBoostRegressor`](/docs/apis/ensemble/xgboostRegressor.md)                                 | XGBoost-style regression                                                           |
+| `sklearn.neighbors.KNeighborsClassifier`                              | [`Neighbors.KNeighborsClassifier`](/docs/apis/neighbors/knn.md)                                        | Props object `{ kNeighbors, weightType, distanceType }` (also `KNearestNeighbors`) |
+| `sklearn.neighbors.KNeighborsRegressor`                               | [`Neighbors.KNeighborsRegressor`](/docs/apis/neighbors/kneighborsRegressor.md)                         | Neighbor regression                                                                |
+| `sklearn.neighbors.RadiusNeighborsClassifier`                         | [`Neighbors.RadiusNeighborsClassifier`](/docs/apis/neighbors/radiusNeighborsClassifier.md)             | Radius-based classification                                                        |
+| `sklearn.neighbors.RadiusNeighborsRegressor`                          | [`Neighbors.RadiusNeighborsRegressor`](/docs/apis/neighbors/radiusNeighborsRegressor.md)               | Radius-based regression                                                            |
+| `sklearn.neighbors.NearestCentroid`                                   | [`Neighbors.NearestCentroid`](/docs/apis/neighbors/nearestCentroid.md)                                 | Class-centroid classifier                                                          |
+| `sklearn.neighbors.BallTree`                                          | [`Neighbors.BallTree`](/docs/apis/neighbors/ballTree.md)                                               | Spatial neighbor index                                                             |
+| `sklearn.neighbors.KDTree`                                            | [`Neighbors.KDTree`](/docs/apis/neighbors/kdTree.md)                                                   | Axis-partitioned neighbor index                                                    |
+| `sklearn.cluster.KMeans`                                              | [`Clusters.KMeans`](/docs/apis/clusters/kmeans.md)                                                     | `fitPredict`, centroids, inertia, seeds, and restarts                              |
+| `sklearn.cluster.kmeans_plusplus`                                     | [`Clusters.kmeansPlusPlus`](/docs/apis/clusters/kmeansPlusPlus.md)                                     | Center initialization                                                              |
+| `sklearn.cluster.DBSCAN`                                              | [`Clusters.DBScan`](/docs/apis/clusters/dbscan.md)                                                     | Note JavaScript class capitalization                                               |
+| `sklearn.cluster.OPTICS`                                              | [`Clusters.OPTICS`](/docs/apis/clusters/optics.md)                                                     | Density ordering                                                                   |
+| `sklearn.cluster.MeanShift`                                           | [`Clusters.MeanShift`](/docs/apis/clusters/meanShift.md)                                               | Mode-seeking clustering                                                            |
+| `hdbscan.HDBSCAN`                                                     | [`Clusters.HDBScan`](/docs/apis/clusters/hdbscan.md)                                                   | HDBSCAN-style density clustering                                                   |
+| `sklearn.decomposition.PCA`                                           | [`Decomposition.PCA`](/docs/apis/decomposition/pca.md)                                                 | `fitTransform`, components, variance, inverse transform                            |
+| `sklearn.decomposition.TruncatedSVD`                                  | [`Decomposition.TruncatedSVD`](/docs/apis/decomposition/truncatedSVD.md)                               | Low-rank decomposition without centering                                           |
+| `sklearn.decomposition.SparsePCA`                                     | [`Decomposition.SparsePCA`](/docs/apis/decomposition/sparsePCA.md)                                     | Sparse components                                                                  |
+| `sklearn.manifold.TSNE`                                               | [`Manifold.TSNE`](/docs/apis/manifold/tsne.md)                                                         | Nonlinear visualization embedding                                                  |
+| `sklearn.manifold.MDS`                                                | [`Manifold.MDS`](/docs/apis/manifold/MDS.md)                                                           | Dissimilarity-preserving embedding                                                 |
+| `sklearn.manifold.SpectralEmbedding`                                  | [`Manifold.SpectralEmbedding`](/docs/apis/manifold/spectralEmbedding.md)                               | Graph spectral embedding                                                           |
+| `sklearn.manifold.LocallyLinearEmbedding`                             | [`Manifold.LocallyLinearEmbedding`](/docs/apis/manifold/lle.md)                                        | Local linear manifold embedding                                                    |
+| `sklearn.svm.SVC`                                                     | [`SVM.SVC`](/docs/apis/svm/SVC.md)                                                                     | Linear, RBF, polynomial, and sigmoid kernels                                       |
+| `sklearn.svm.NuSVC`                                                   | [`SVM.NuSVC`](/docs/apis/svm/NuSVC.md)                                                                 | Nu-parameterized classification                                                    |
+| `sklearn.svm.LinearSVC`                                               | [`SVM.LinearSVC`](/docs/apis/svm/LinearSVC.md)                                                         | Linear support vector classification                                               |
+| `sklearn.svm.LinearSVR`                                               | [`SVM.LinearSVR`](/docs/apis/svm/LinearSVR.md)                                                         | Linear support vector regression                                                   |
+| `sklearn.naive_bayes.GaussianNB`                                      | [`Bayes.GaussianNB`](/docs/apis/bayes/gaussianNB.md)                                                   | Continuous Gaussian features                                                       |
+| `sklearn.naive_bayes.MultinomialNB`                                   | [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md)                                             | Non-negative count features                                                        |
+| `sklearn.naive_bayes.ComplementNB`                                    | [`Bayes.ComplementNB`](/docs/apis/bayes/complementNB.md)                                               | Imbalanced count classification                                                    |
+| `sklearn.naive_bayes.BernoulliNB`                                     | [`Bayes.BernoulliNB`](/docs/apis/bayes/bernoulliNB.md)                                                 | Binary features                                                                    |
+| `sklearn.naive_bayes.CategoricalNB`                                   | [`Bayes.CategoricalNB`](/docs/apis/bayes/categoricalNB.md)                                             | Encoded categorical features                                                       |
+| `sklearn.semi_supervised.LabelPropagation`                            | [`SemiSupervised.LabelPropagation`](/docs/apis/semi_supervised/labelPropagation.md)                    | Graph-based propagation                                                            |
+| `sklearn.semi_supervised.LabelSpreading`                              | [`SemiSupervised.LabelSpreading`](/docs/apis/semi_supervised/labelSpreading.md)                        | Regularized label spreading                                                        |
+| `sklearn.neural_network.MLPClassifier`                                | [`NeuralNetwork.MLPClassifier`](/docs/apis/neural_network/mlpClassifier.md)                            | Minibatch Adam/SGD classifier with `predictProba` and `earlyStopping`              |
+| `sklearn.neural_network.MLPRegressor`                                 | [`NeuralNetwork.MLPRegressor`](/docs/apis/neural_network/mlpRegressor.md)                              | Minibatch Adam/SGD regressor with squared loss and validation R²                   |
+| `sklearn.neural_network.BernoulliRBM`                                 | [`NeuralNetwork.BernoulliRBM`](/docs/apis/neural_network/bernoulliRBM.md)                              | Bernoulli restricted Boltzmann machine                                             |
+| `sklearn.ensemble.HistGradientBoostingClassifier` / `Regressor`       | [`Ensemble.HistGradientBoostingClassifier` / `Regressor`](/docs/apis/ensemble/histGradientBoosting.md) | Binned histogram boosting with native `NaN` missing-value handling                 |
+| `sklearn.gaussian_process.GaussianProcessClassifier` / `Regressor`    | [`GaussianProcess.GaussianProcessClassifier` / `Regressor`](/docs/apis/gaussian_process/index.html.md) | RBF kernel GP with predictive uncertainty (`returnStd`) and Laplace classification |
+| `sklearn.kernel_approximation.RBFSampler` / `Nystroem`                | [`Kernel.RBFSampler` / `Nystroem`](/docs/apis/kernel/index.html.md)                                    | Random Fourier features and Nyström low-rank kernel approximations                 |
+| `sklearn.feature_extraction.text.TfidfVectorizer` / `CountVectorizer` | [`FeatureExtraction.TfidfVectorizer` / `CountVectorizer`](/docs/apis/feature_extraction/index.html.md) | Sparse `CSRMatrix` text feature extraction compatible with Naive Bayes             |
+| `sklearn.neighbors.LocalOutlierFactor`                                | [`Neighbors.LocalOutlierFactor`](/docs/apis/neighbors/localOutlierFactor.md)                           | Local density outlier detection (novelty & unsupervised modes)                     |
+| `sklearn.covariance.EllipticEnvelope`                                 | [`Covariance.EllipticEnvelope`](/docs/apis/covariance/ellipticEnvelope.md)                             | Robust FAST-MCD multivariate Gaussian outlier envelope                             |
+| `sklearn.pipeline.Pipeline` / `make_pipeline`                         | [`Pipeline` / `makePipeline`](/docs/apis/pipeline/index.html.md)                                       | Sequential steps with `step__param` tuning & `toJSON()`                            |
+| `sklearn.compose.ColumnTransformer`                                   | [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md)                                       | Per-column transformers using numeric column indices                               |
+| `sklearn.pipeline.FeatureUnion`                                       | [`FeatureUnion`](/docs/apis/pipeline/feature-union.md)                                                 | Parallel horizontal feature concatenation                                          |
+| `joblib.dump` / `joblib.load`                                         | [`model.toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md)                             | Portable JSON model persistence in browser & Node.js                               |
+| `sklearn.mixture.GaussianMixture`                                     | [`Mixture.GaussianMixture`](/docs/apis/mixture/gaussian-mixture.md)                                    | EM soft clustering with AIC, BIC, and 4 covariance types                           |
+| `sklearn.mixture.BayesianGaussianMixture`                             | [`Mixture.BayesianGaussianMixture`](/docs/apis/mixture/bayesian-gaussian-mixture.md)                   | Variational Bayesian GMM with Dirichlet Process prior                              |
+| `sklearn.discriminant_analysis.LinearDiscriminantAnalysis`            | [`DiscriminantAnalysis.LDA`](/docs/apis/discriminant-analysis/lda.md)                                  | SVD/eigen solvers, shrinkage, and supervised `transform()`                         |
+| `sklearn.discriminant_analysis.QuadraticDiscriminantAnalysis`         | [`DiscriminantAnalysis.QDA`](/docs/apis/discriminant-analysis/qda.md)                                  | Per-class quadratic decision boundaries with `regParam`                            |
+| `sklearn.calibration.CalibratedClassifierCV`                          | [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md)                           | Out-of-fold sigmoid (Platt) or isotonic calibration                                |
+| `sklearn.multiclass.OneVsRestClassifier`                              | [`Multiclass.OneVsRestClassifier`](/docs/apis/multiclass/index.html.md)                                | One binary classifier per class with `estimator__param`                            |
+| `sklearn.multiclass.OneVsOneClassifier`                               | [`Multiclass.OneVsOneClassifier`](/docs/apis/multiclass/index.html.md)                                 | Pairwise voting with confidence tie-breaking                                       |
+| `sklearn.isotonic.IsotonicRegression`                                 | [`Isotonic.IsotonicRegression`](/docs/apis/isotonic/index.html.md)                                     | Monotonic 1D PAVA regression with `'clip'`/`'nan'`/`'raise'`                       |
+| `sklearn.dummy.DummyClassifier` / `DummyRegressor`                    | [`Dummy.DummyClassifier` / `DummyRegressor`](/docs/apis/dummy/index.html.md)                           | Baseline benchmarks (`prior`, `mostFrequent`, `mean`, `median`)                    |
+| `sklearn.datasets.make_blobs` / `make_moons` / `make_classification`  | [`Datasets`](/docs/apis/datasets/index.html.md)                                                        | Seeded synthetic data generators for tests & demos                                 |
+| `scipy.sparse.csr_matrix`                                             | [`CSRMatrix` / `Data`](/docs/apis/data/index.html.md)                                                  | Compressed Sparse Row matrix for text & wide features                              |
+
+## Metrics and preprocessing equivalents
+
+`Metrics` includes `accuracyScore`, `precisionScore`, `recallScore`, `f1Score`, `confusionMatrix`, `rocCurve`, `rocAucScore`, `precisionRecallCurve`, `meanSquaredError`, `r2Score`, and `adjustedRandScore`. `utils.Preprocessing` provides `StandardScaler`, `MinMaxScaler`, and `MaxAbsScaler`. `utils.ModelSelection` includes K-fold splitters, grid search, randomized search, and cross-validation. See the [Metrics API](/docs/apis/metrics/index.html.md) and [Utilities API](/docs/apis/utils/index.html.md).
+
+## Translation checklist
+
+1. Match feature preparation and train/test splitting before comparing estimators.
+2. Check constructor names and defaults; JavaScript positional APIs are not always identical to Python keyword arguments.
+3. Fix random seeds where available, but expect random-number streams and tie breaking to differ.
+4. Compare predictions, scores, and tolerances on fixed data rather than serialized internal structures.
+5. Confirm label conventions, especially Isolation Forest and any metric's positive class.
+
+For interactive examples, open the [algorithm playgrounds](/playground). For package-wide installation and runtime guidance, return to the [documentation home](/docs/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison -->
+
+---
+title: "JS ML Libraries vs TensorFlow.js & Pyodide"
+description: "Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for browser and Node.js ML across bundle size, classical tabular algorithms, and edge runtimes."
+canonical_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison"
+markdown_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md"
+---
+# JS ML Libraries vs TensorFlow\.js & Pyodide
+
+## Why choosing the right JavaScript ML runtime matters
+
+When engineering teams decide to move machine learning out of a Python microservice and into a **browser tab, Web Worker, Node.js API, or edge runtime**, they quickly discover that "JavaScript ML" is not a single category. A library built for GPU tensor graphs solves a very different problem from a library built for classical tabular models, or a WebAssembly port of the entire CPython scientific stack.
+
+Picking the wrong runtime usually leads to one of three costly mistakes:
+
+- Shipping a **15–40 MB WebAssembly Python runtime** into a browser just to run K-Means, PCA, or Logistic Regression on a 500-row CSV.
+- Trying to hand-build **decision trees, Isolation Forest, DBSCAN, or TF-IDF pipelines** on top of a neural-network tensor framework that was never designed for tree splits or sparse CSR text matrices.
+- Relying on native C++ Node.js bindings (`node-gyp`) that fail to install on ARM laptops, break in Cloudflare Workers / Vercel Edge, and cannot run in the browser at all.
+
+This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow\.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
+
+## Side-by-side comparison matrix
+
+| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow\.js (`@tensorflow/tfjs`)                                   | `scikitjs`                                                      | Pyodide (CPython + scikit-learn in WASM)                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow\.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
+| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow\.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
+| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                                | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
+| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                            | Impractical for standard edge memory & cold-start budgets                      |
+| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn            | Complete scikit-learn coverage                                                 |
+| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                         | Complete scikit-learn pipelines                                                |
+| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                            | `pickle` / `joblib` inside WASM virtual filesystem                             |
+| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow\.js backend                                          | Single-threaded WASM CPU                                                       |
+
+## When to choose each library
+
+### 1. Choose `@kanaries/ml` for classical ML in browser, Node.js, and Edge
+
+`@kanaries/ml` is purpose-built for **classical tabular, clustering, anomaly-detection, dimensionality-reduction, and text-vectorization workflows** in pure TypeScript with a scikit-learn-like API.
+
+Choose `@kanaries/ml` when you need:
+
+- **Zero-upload privacy in browser tools**: run [K-Means](/docs/apis/clusters/kmeans.md), [Isolation Forest](/docs/apis/ensemble/iforest.md), [PCA](/docs/apis/decomposition/pca.md), [Logistic Regression](/docs/apis/linear/logisticRegression.md), or [Random Forest](/docs/apis/ensemble/randomForestClassifier.md) directly on user CSVs or interactive dashboard filters without sending data to a backend.
+- **Tiny cold starts in Node.js & Edge functions**: load a trained [`Pipeline`](/docs/apis/pipeline/index.html.md) JSON artifact with [`loadModel()`](/docs/apis/serialization/index.html.md) in sub-millisecond time inside Cloudflare Workers, Vercel Edge, or AWS Lambda without Python sidecars.
+- **Full tabular ML ergonomics in TypeScript**: combine [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), [`IterativeImputer`](/docs/apis/impute/iterativeImputer.md), [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md), [`CSRMatrix`](/docs/apis/data/index.html.md), [`CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and [`Metrics`](/docs/apis/metrics/index.html.md) with strong static typing.
+
+### 2. Choose TensorFlow\.js (or ONNX Runtime Web) for neural networks & GPU inference
+
+If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow\.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
+
+A very common hybrid architecture uses **TensorFlow\.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
+
+### 3. Choose `scikitjs` only if you are already standardized on TensorFlow\.js tensors
+
+`scikitjs` wraps TensorFlow\.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow\.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
+
+### 4. Choose Pyodide when you need verbatim Python notebooks in the browser
+
+If you are building an in-browser Jupyter notebook (like JupyterLite), teaching a Python data-science course, or executing arbitrary user-authored Python scripts that rely on obscure `scipy.stats` or `scikit-learn` internals, Pyodide is unmatched. The tradeoff is UX and operational footprint: downloading 20–40 MB of WebAssembly wheels and booting CPython takes seconds—acceptable in an IDE/notebook tab, unacceptable for a responsive consumer SaaS widget or edge middleware.
+
+## Concrete workflow comparison: tabular pipeline in TypeScript
+
+Notice how clean a complete preprocessing + model + JSON serialization flow looks with `@kanaries/ml` compared to maintaining a separate Python service or managing GPU tensor lifecycles:
+
+```ts
+import { Pipeline, loadModel, Linear, utils, Metrics } from '@kanaries/ml';
+
+const XTrain = [[1, 100], [2, 110], [8, 20], [9, 15], [1.5, 105], [8.5, 18]];
+const yTrain = [0, 0, 1, 1, 0, 1];
+
+const pipe = new Pipeline({
+  steps: [
+    ['scaler', new utils.Preprocessing.StandardScaler()],
+    ['clf', new Linear.LogisticRegression({ maxIter: 200 })],
+  ],
+});
+
+pipe.fit(XTrain, yTrain);
+
+// Portable JSON artifact — works in localStorage, KV, S3, or Edge bundles
+const artifact = JSON.stringify(pipe);
+const restored = loadModel(artifact) as typeof pipe;
+
+const preds = restored.predict([[1.8, 108], [8.2, 19]]);
+console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
+```
+
+## Summary decision checklist
+
+1. **Deep learning / vision / GPU tensors?** → TensorFlow\.js or ONNX Runtime Web.
+2. **In-browser Python IDE / exact CPython scientific stack?** → Pyodide.
+3. **Classical tabular ML, clustering, anomaly detection, TF-IDF, or lightweight Edge/Web Worker inference in TypeScript?** → `@kanaries/ml`.
+
+### Next steps
+
+- Check exact class mappings in [scikit-learn Equivalents in JS & TypeScript](/docs/sklearn-equivalents.md).
+- Learn how to ship zero-lag browser and edge inference in [Classical ML in Edge & Web Workers](/docs/guides/edge-and-web-workers-ml.md).
+- Walk through a real port in [Migrating a scikit-learn Pipeline to TypeScript](/docs/guides/migrating-sklearn-pipeline-to-typescript.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/edge-and-web-workers-ml -->
+
+---
+title: "Classical ML in Edge & Web Workers (JS/TS)"
+description: "Run classical ML training and inference in Cloudflare Workers, Vercel Edge, and browser Web Workers with pure TypeScript @kanaries/ml and JSON models."
+canonical_url: "https://ml.kanaries.net/docs/guides/edge-and-web-workers-ml"
+markdown_url: "https://ml.kanaries.net/docs/guides/edge-and-web-workers-ml.md"
+---
+# Classical ML in Edge & Web Workers (JS/TS)
+
+## Why run classical ML in Edge runtimes and Web Workers?
+
+Modern web products run JavaScript across three distinct execution environments:
+
+1. **Browser Web Workers**: keeps UI rendering at 60 FPS while fitting clustering, PCA, or anomaly detection locally on user-uploaded CSVs—zero server cost, zero PII leaving the user's device.
+2. **Edge Runtimes (Cloudflare Workers, Vercel Edge Functions, Deno Deploy)**: delivers sub-10ms global inference close to the user for fraud heuristics, text classification, lead scoring, or anomaly gating—without maintaining a Python container cluster.
+3. **Node.js Backend Services**: runs periodic batch training, cross-validation (`GridSearchCV`), and publishes lightweight versioned JSON artifacts directly into object storage, KV, or your application bundle.
+
+Because `@kanaries/ml` is written in **pure TypeScript with zero native C++ addons, zero filesystem assumptions, and built-in JSON serialization (`toJSON()` / `loadModel()`)**, the exact same estimator code runs identically across all three environments.
+
+## Pattern 1: Train in Node.js, infer at the Edge
+
+Edge runtimes impose strict CPU time limits (often 10–50 ms per request) and bundle size ceilings, and they forbid native binaries. The cleanest architecture splits training from serving:
+
+1. **Offline / CI training (Node.js)**: fit your [`Pipeline`](/docs/apis/pipeline/index.html.md) (including scalers, [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md), and estimator), validate metrics, and write `JSON.stringify(pipe)` to `model.json` or Cloudflare KV / R2.
+2. **Cold-start revival (Edge module scope)**: call [`loadModel()`](/docs/apis/serialization/index.html.md) **once at module initialization** (or lazily cached per isolate), then run pure-JS `predict()` / `predictProba()` on every incoming HTTP request in microseconds.
+
+### Step 1: Train & export artifact in Node.js
+
+```ts
+import fs from 'node:fs';
+import { Pipeline, FeatureExtraction, Bayes } from '@kanaries/ml';
+
+const textPipe = new Pipeline({
+  steps: [
+    ['tfidf', new FeatureExtraction.TfidfVectorizer({ ngramRange: [1, 2], maxFeatures: 3000 })],
+    ['nb', new Bayes.ComplementNB({ alpha: 0.5, norm: true })],
+  ],
+});
+
+textPipe.fit(trainingTickets, trainingLabels);
+fs.writeFileSync('./artifacts/ticket-router.json', JSON.stringify(textPipe));
+```
+
+### Step 2: Serve at the Edge (Cloudflare Worker / Vercel Edge)
+
+Remember to import the modules referenced by your serialized pipeline (`Pipeline`, `FeatureExtraction`, `Bayes`) so tree-shaking bundlers register those classes before `loadModel()` executes:
+
+```ts
+import { Pipeline, FeatureExtraction, Bayes, loadModel } from '@kanaries/ml';
+import modelJson from './artifacts/ticket-router.json';
+
+// Keep references alive for tree-shakers & revive once per isolate
+void [Pipeline, FeatureExtraction, Bayes];
+const routerModel = loadModel(modelJson as unknown as string) as Pipeline;
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const { text } = (await request.json()) as { text: string };
+    const [predictedClass] = routerModel.predict([text]);
+    return Response.json({ category: predictedClass });
+  },
+};
+```
+
+## Pattern 2: Offload browser training to a Web Worker
+
+Fitting K-Means on 5,000 rows, HDBSCAN on 2,000 points, or Random Forest with 100 trees on the browser main thread can block click handlers and animations for hundreds of milliseconds. Moving fitting into a dedicated **Web Worker** keeps the interface completely responsive and lets you cancel stale runs when users drag sliders quickly.
+
+### `ml.worker.ts`
+
+```ts
+import { Clusters, utils, Pipeline } from '@kanaries/ml';
+
+interface ClusterRequest {
+  id: number;
+  rows: number[][];
+  nClusters: number;
+}
+
+self.onmessage = (event: MessageEvent<ClusterRequest>) => {
+  const { id, rows, nClusters } = event.data;
+
+  const scaler = new utils.Preprocessing.StandardScaler();
+  const scaled = scaler.fitTransform(rows);
+
+  const kmeans = new Clusters.KMeans({
+    n_clusters: nClusters,
+    n_init: 5,
+    random_state: 42,
+  });
+  const labels = kmeans.fitPredict(scaled);
+
+  self.postMessage({
+    id,
+    labels,
+    centroids: kmeans.getCentroids(),
+    inertia: kmeans.getInertia(),
+    serializedModel: JSON.stringify(kmeans),
+  });
+};
+```
+
+### React / browser client caller
+
+```ts
+const worker = new Worker(new URL('./ml.worker.ts', import.meta.url), { type: 'module' });
+let requestSeq = 0;
+
+export function runClusteringInWorker(rows: number[][], nClusters: number) {
+  const id = ++requestSeq;
+  return new Promise<{ labels: number[]; inertia: number }>((resolve) => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.data.id !== id) return; // ignore superseded slider drags
+      worker.removeEventListener('message', onMessage);
+      resolve(e.data);
+    };
+    worker.addEventListener('message', onMessage);
+    worker.postMessage({ id, rows, nClusters });
+  });
+}
+```
+
+## Practical performance & memory budgets
+
+Use these rules of thumb when sizing models for browser tabs and edge isolates:
+
+| Workload                                    | Recommended estimator choice                                                                                                                                                                                                                                        | Typical payload & latency target                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Edge classification (\< 1 ms inference)** | `Linear.LogisticRegression`, `Linear.RidgeClassifier`, `DiscriminantAnalysis.LDA`, `Bayes.ComplementNB`                                                                                                                                                             | 5–150 KB JSON; \< 0.2 ms per prediction                                                 |
+| **Edge non-linear tabular scoring**         | `Ensemble.RandomForestClassifier` or `XGBoostClassifier` with capped `max_depth: 6..8`, `nEstimators: 30..80`                                                                                                                                                       | 50–500 KB JSON; \< 1 ms per prediction                                                  |
+| **Browser clustering on 10,000+ vectors**   | [`Clusters.EMeans`](/docs/apis/clusters/eMeans.md) or [`Clusters.Birch`](/docs/apis/clusters/advancedClustering.md) inside a Web Worker                                                                                                                             | Avoid `O(n²)` methods (`AffinityPropagation`, `Isomap`, `KernelPCA`) above \~1,500 rows |
+| **High-dimensional text in browser/Edge**   | [`FeatureExtraction.TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) with `maxFeatures: 3000..10000` + [`CSRMatrix`](/docs/apis/data/index.html.md), or stateless [`HashingVectorizer`](/docs/apis/feature_extraction/hashingAndDictionaries.md) | Keeps memory proportional to non-zeros (`nnz`), not `docs × vocab`                      |
+| **Large streaming PCA in browser**          | [`Decomposition.IncrementalPCA`](/docs/apis/decomposition/incrementalPCA.md) via `partialFit(chunk)`                                                                                                                                                                | Constant memory per batch                                                               |
+
+## Caching & serialization checklist for production
+
+1. **Always serialize the entire `Pipeline`**: never ship a raw classifier JSON without its `StandardScaler`, `IterativeImputer`, or `TfidfVectorizer` step, or inference preprocessing will drift.
+2. **Revive once per isolate/worker**: parse JSON and call `loadModel()` once at module startup (or cache in an LRU map keyed by model version), not inside every request handler.
+3. **Avoid non-serializable closures**: prefer built-in named transforms (e.g., `FunctionTransformer({ func: 'log1p', inverseFunc: 'expm1' })`) over custom arrow functions so `toJSON()` succeeds without error.
+4. **Keep deterministic seeds (`randomState`)**: pin seeds across Node.js training jobs and browser demos so serialized outputs are reproducible across CI checks.
+
+### Related resources
+
+- [Model Serialization (`toJSON` / `loadModel`) API](/docs/apis/serialization/index.html.md)
+- [ML Pipelines API](/docs/apis/pipeline/index.html.md)
+- [JS ML Libraries: `@kanaries/ml` vs TensorFlow.js & Pyodide](/docs/guides/javascript-ml-libraries-comparison.md)
+- [Migrating a scikit-learn Pipeline to TypeScript](/docs/guides/migrating-sklearn-pipeline-to-typescript.md)
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/migrating-sklearn-pipeline-to-typescript -->
+
+---
+title: "Migrate a scikit-learn Pipeline to TypeScript"
+description: "Port a Python scikit-learn Pipeline, ColumnTransformer, cross-validation, and joblib artifact workflow to TypeScript with @kanaries/ml and loadModel()."
+canonical_url: "https://ml.kanaries.net/docs/guides/migrating-sklearn-pipeline-to-typescript"
+markdown_url: "https://ml.kanaries.net/docs/guides/migrating-sklearn-pipeline-to-typescript.md"
+---
+# Migrate a scikit-learn Pipeline to TypeScript
+
+## Why migrate a scikit-learn pipeline to TypeScript?
+
+Many product teams prototype tabular or text models in Python with `scikit-learn`, then hit an architectural wall when deploying to production:
+
+- Maintaining a separate Python microservice just to score a logistic regression, gradient-boosted tree, or TF-IDF classifier adds network latency, extra containers, and schema drift between TypeScript app code and Python preprocessing.
+- Frontend analytics features (instant CSV scoring, interactive what-if sliders, privacy-first local segmentation) cannot call a Python runtime in the browser without shipping heavy WebAssembly wheels.
+
+Because `@kanaries/ml` mirrors scikit-learn's **estimator contract** (`fit`, `predict`, `predictProba`, `transform`, `getParams`, `setParams`, `clone`), **pipeline composition** (`Pipeline`, `makePipeline`, `ColumnTransformer`, `FeatureUnion`), and **cross-validation utilities**, you can translate an end-to-end scikit-learn workflow into pure TypeScript in under an hour.
+
+## Step 1: Map your Python imports to `@kanaries/ml` namespaces
+
+`@kanaries/ml` groups estimators by domain namespace matching scikit-learn's module tree:
+
+| Python (`scikit-learn`)                                                       | TypeScript (`@kanaries/ml`)                                                                    |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `sklearn.pipeline.Pipeline`, `make_pipeline`, `FeatureUnion`                  | `Pipeline`, `makePipeline`, `FeatureUnion` (root or `MLPipeline`)                              |
+| `sklearn.compose.ColumnTransformer`                                           | `ColumnTransformer` (root or `MLPipeline`)                                                     |
+| `sklearn.preprocessing.StandardScaler`, `MinMaxScaler`, `OneHotEncoder`       | `utils.Preprocessing.StandardScaler`, `MinMaxScaler`, `OneHotEncoder`                          |
+| `sklearn.impute.SimpleImputer` / `IterativeImputer`                           | `utils.Preprocessing.SimpleImputer` / `Impute.IterativeImputer`                                |
+| `sklearn.model_selection.train_test_split`, `StratifiedKFold`, `GridSearchCV` | `utils.Sampling.trainTestSplit`, `utils.ModelSelection.StratifiedKFold`, `GridSearchCV`        |
+| `sklearn.linear_model.*`                                                      | `Linear.*` (`LogisticRegression`, `Ridge`, `Lasso`, `ElasticNet`, etc.)                        |
+| `sklearn.ensemble.*`                                                          | `Ensemble.*` (`RandomForestClassifier`, `GradientBoostingClassifier`, `IsolationForest`, etc.) |
+| `sklearn.metrics.*`                                                           | `Metrics.*` (`accuracyScore`, `f1Score`, `rocAucScore`, `confusionMatrix`, etc.)               |
+| `joblib.dump` / `joblib.load`                                                 | `JSON.stringify(model)` (`toJSON()`) / `loadModel(json)`                                       |
+
+See the complete lookup table in [scikit-learn Equivalents in JS & TypeScript](/docs/sklearn-equivalents.md).
+
+## Step 2: Translate `ColumnTransformer` + `Pipeline` side by side
+
+Notice the two primary syntactic shifts when porting from Python to TypeScript:
+
+1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake\_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
+2. **Numeric column indices**: `ColumnTransformer` selects slices by zero-based column indices (`number[]`) over numeric `number[][]` matrices rather than pandas DataFrame column name strings. Keep a small `COLUMNS` constant map in TypeScript so feature ordering stays self-documenting and type-safe.
+
+### End-to-End Tabular Pipeline: Python vs TypeScript: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+import joblib
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import IterativeImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+
+X_train, X_test, y_train, y_test = train_test_split(
+  X, y, test_size=0.2, random_state=42
+)
+
+preprocessor = ColumnTransformer(
+  transformers=[
+      ("num_std", StandardScaler(), [0, 1]),
+      ("num_ratio", MinMaxScaler(), [2]),
+      ("flags", "passthrough", [3]),
+  ],
+  remainder="drop",
+)
+
+pipe = Pipeline([
+  ("impute", IterativeImputer(max_iter=10, random_state=42)),
+  ("prep", preprocessor),
+  ("clf", LogisticRegression(max_iter=300)),
+])
+
+pipe.fit(X_train, y_train)
+preds = pipe.predict(X_test)
+print("F1:", f1_score(y_test, preds))
+
+joblib.dump(pipe, "churn_pipeline.joblib")
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import {
+Pipeline,
+ColumnTransformer,
+Impute,
+Linear,
+Metrics,
+utils,
+loadModel,
+} from '@kanaries/ml';
+
+const { XTrain, XTest, yTrain, yTest } = utils.Sampling.trainTestSplit(X, y, {
+testSize: 0.2,
+randomState: 42,
+});
+
+const preprocessor = new ColumnTransformer({
+transformers: [
+  ['num_std', new utils.Preprocessing.StandardScaler(), [0, 1]],
+  ['num_ratio', new utils.Preprocessing.MinMaxScaler(), [2]],
+  ['flags', 'passthrough', [3]],
+],
+remainder: 'drop',
+});
+
+const pipe = new Pipeline({
+steps: [
+  ['impute', new Impute.IterativeImputer({ maxIter: 10, randomState: 42 })],
+  ['prep', preprocessor],
+  ['clf', new Linear.LogisticRegression({ maxIter: 300 })],
+],
+});
+
+pipe.fit(XTrain, yTrain);
+const preds = pipe.predict(XTest);
+console.log('F1:', Metrics.f1Score(yTest!, preds));
+
+// Portable JSON artifact replacing joblib
+const serialized = JSON.stringify(pipe);
+const restored = loadModel(serialized) as typeof pipe;
+```
+
+## Step 3: Tune nested parameters with `step__param` & `GridSearchCV`
+
+Just like scikit-learn, `Pipeline`, `ColumnTransformer`, `FeatureUnion`, `OneVsRestClassifier`, and `TransformedTargetRegressor` support double-underscore (`__`) parameter routing in `setParams()` and `GridSearchCV`:
+
+```ts
+import { Pipeline, Linear, utils } from '@kanaries/ml';
+
+const pipe = new Pipeline({
+  steps: [
+    ['scaler', new utils.Preprocessing.StandardScaler()],
+    ['reg', new Linear.RidgeRegression({ alpha: 1.0 })],
+  ],
+});
+
+// Update nested hyperparameters directly
+pipe.setParams({
+  scaler__withMean: true,
+  reg__alpha: 0.25,
+});
+
+const search = new utils.ModelSelection.GridSearchCV(
+  pipe,
+  { reg__alpha: [0.01, 0.1, 1.0, 10.0] },
+  { cv: 5 }
+);
+search.fit(XTrain, yTrain);
+console.log(search.bestParams, search.bestScore);
+```
+
+## Step 4: Verify numerical parity before cutting over
+
+When migrating a production model from Python to TypeScript, never expect bit-for-bit identical internal floats across completely different PRNG streams or solver stopping tolerances. Instead, run a **parity test suite** on a frozen golden dataset:
+
+1. **Export a fixed test fixture** (`X_train`, `y_train`, `X_test`, `y_test`, and Python reference predictions/scores) to JSON from your existing scikit-learn notebook.
+2. **Verify conventions that intentionally differ**:
+   - **`IsolationForest` labels**: `@kanaries/ml` returns `1` (anomaly) / `0` (normal); scikit-learn returns `-1` (anomaly) / `1` (normal).
+   - **Class ordering**: verify `predictProba` column order matches sorted unique numeric class labels.
+   - **Text `maxDf` threshold**: in JavaScript there is only one `number` type, so `maxDf: 1` means `100%` (proportion) rather than an absolute count of `1` document.
+3. **Assert tolerance on business metrics**: compare held-out accuracy, macro-F1, ROC-AUC, or RMSE (for example within `±1–2%` for stochastic tree ensembles, or `< 1e-4` for closed-form linear/SVD estimators like Ridge, PCA, LDA, and QDA).
+4. **Verify serialization round-trip**: assert that `loadModel(JSON.stringify(pipe)).predict(XTest)` matches `pipe.predict(XTest)` identically to `1e-12` before deploying to browser or Edge workers.
+
+### Next steps
+
+- [ML Pipelines API Reference](/docs/apis/pipeline/index.html.md)
+- [Model Serialization (`toJSON` / `loadModel`)](/docs/apis/serialization/index.html.md)
+- [Classical ML in Edge & Web Workers](/docs/guides/edge-and-web-workers-ml.md)
+- [JS ML Libraries: `@kanaries/ml` vs TensorFlow.js & Pyodide](/docs/guides/javascript-ml-libraries-comparison.md)
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/isolation-forest -->
+
+---
+title: "Isolation Forest in JavaScript: Guide & Demo"
+description: "Learn how Isolation Forest detects anomalies, tune contamination and tree count in an interactive browser demo, and run it in JavaScript with @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/guides/isolation-forest"
+markdown_url: "https://ml.kanaries.net/docs/guides/isolation-forest.md"
+---
+# Isolation Forest in JavaScript: Guide & Demo
+
+Isolation Forest is an unsupervised anomaly-detection algorithm that looks for observations that are easy to separate from the rest of a dataset. Instead of estimating the full density of normal data, it repeatedly chooses a random feature and a random split value. Rare, isolated observations tend to reach a leaf after fewer splits than points inside a dense, ordinary region.
+
+This guide covers the intuition, score, contamination threshold, evaluation workflow, and browser or Node.js implementation. The live demo uses `Ensemble.IsolationForest` from `@kanaries/ml`, so changing a control fits a real JavaScript model locally rather than requesting a Python backend.
+
+## Interactive Isolation Forest demo
+
+Move the contamination slider and watch continuous scores remain stable while flagged labels change. Increase the number of trees to see the ranking stabilize. The five distant points remain fixed; **Generate new normal sample** changes the central cloud and refits the forest.
+
+> The HTML version includes an interactive Isolation Forest anomaly scoring demo. The complete runnable example and evaluation guidance continue below. [Open the HTML page](https://ml.kanaries.net/docs/guides/isolation-forest).
+
+## How Isolation Forest works
+
+An isolation tree recursively partitions a random subsample. At a node, it selects a feature and draws a split between the observed minimum and maximum. Points below the split go to one child and the rest go to the other. The process continues until a point is isolated, a node contains identical values, or a depth limit is reached.
+
+Consider one transaction far outside a dense group. Many random splits separate it early because empty space lies between it and ordinary observations. A central transaction generally needs more partitions before it is alone. Isolation Forest averages this path length over many randomized trees. Shorter average paths produce higher anomaly scores.
+
+The method is attractive because it does not need anomaly labels for fitting, handles multiple numeric features, and avoids constructing pairwise distances between every sample. It works especially well when anomalies are few and differ from normal observations in feature space.
+
+## Understanding the anomaly score
+
+The score normalizes average path length by the expected path length of an unsuccessful search in a binary search tree of the same subsample size. Scores closer to one indicate easier isolation; scores around one half resemble ordinary observations under the reference. Interpret ranking and stability rather than treating one generic number as universally meaningful.
+
+In `@kanaries/ml`, `anomalyScore(row)` returns the continuous score for one observation. `predict(rows)` applies the fitted threshold and returns `1` for an anomaly and `0` for normal. This differs from scikit-learn, whose `predict` returns `-1` for outliers and `1` for inliers. Normalize label conventions before comparing output or computing metrics.
+
+## Contamination is a threshold decision
+
+Contamination represents the expected fraction of outliers. During fitting it selects a score quantile used to convert scores into labels. Raising contamination usually flags more observations even though the underlying ranking may remain similar. It does not tell the model the true anomaly rate.
+
+Choose contamination from operational capacity and validation evidence. A fraud team that can investigate fifty alerts per day faces a different threshold than a safety monitor where one missed event is costly. If labeled incidents exist, evaluate precision and recall across thresholds. Without labels, inspect top-ranked cases, test stability across time windows, and measure whether alerts lead to useful action.
+
+## JavaScript and Python quick start
+
+### IsolationForest: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.ensemble import IsolationForest
+
+X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]]
+model = IsolationForest(n_estimators=100, contamination=0.25, random_state=42)
+labels = model.fit_predict(X)  # 1=inlier, -1=outlier
+scores = -model.score_samples(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]];
+const model = new Ensemble.IsolationForest(
+256,  // subsampling size
+100,  // number of trees
+0.25, // contamination
+42    // random seed
+);
+model.fit(X);
+const labels = model.predict(X); // 0=normal, 1=anomaly
+const scores = X.map((row) => model.anomalyScore(row));
+```
+
+The complete JavaScript example imports the public package, creates a deterministic estimator, fits numeric rows, and produces labels and scores. It runs in a browser bundler or Node.js. Store fitted preprocessing rules with the model and apply them unchanged to incoming observations.
+
+## Subsampling size and number of trees
+
+Each tree uses at most the configured subsampling size. A smaller sample makes trees fast and can emphasize rare structure, while a larger sample represents more of the distribution but increases work and expected path depth. The traditional default of 256 is a useful starting point, not a universal optimum. When training data is smaller, the implementation uses the available rows.
+
+Tree count controls Monte Carlo stability. Too few trees can produce a noisy ranking because it depends heavily on particular random partitions. Add trees until validation metrics or the top-alert set stops changing materially. More trees increase fitting and scoring cost but do not repair uninformative features, distribution drift, or bad evaluation data.
+
+## Feature preparation and common failure modes
+
+Isolation Forest does not rely on Euclidean distance, so it is less directly scale-sensitive than KNN or K-Means. Scale and transformations still affect ranges from which random thresholds are drawn and can change isolation behavior. Use domain-meaningful transforms for highly skewed quantities, encode categories carefully, and avoid identifiers that make every observation look unique.
+
+High-dimensional irrelevant features dilute the chance that useful separating features are selected. Clustered anomalies can look normal to one another, and local anomalies hidden inside regions of varying density may need Local Outlier Factor or a density-aware method. If normal behavior changes by customer, device, or season, one global forest may mainly rediscover those segments.
+
+## Evaluating anomaly detection without fooling yourself
+
+Random train/test splitting can leak repeated entities and future patterns. Prefer chronological evaluation for monitoring data and group splits when the same account or device appears repeatedly. Fit on a representative historical window, score a later window, and review precision at the alert volume the team can handle. Include delayed labels where possible.
+
+Track score distributions, flagged volume, investigation outcomes, and data quality after deployment. A sudden increase might indicate incidents, a feature-pipeline break, or population drift. Do not silently retrain away a meaningful anomaly wave. Pair monitoring with an escalation process and retain enough context to reproduce each score.
+
+## When to use Isolation Forest in JavaScript
+
+Browser-side scoring is useful for privacy-preserving quality checks, offline analytics, interactive teaching, and immediate feedback before data leaves a device. Node.js scoring keeps feature extraction and product logic in one runtime. For large training sets, train asynchronously or off the main UI thread and measure bundle, latency, and memory budgets.
+
+Use Isolation Forest when labels are scarce, anomalies are relatively rare, and random partitioning can expose them. Use supervised classification when reliable incident labels exist. Compare with robust rules when domain thresholds are known and must be auditable.
+
+Continue to the detailed [Isolation Forest JavaScript API](/docs/apis/ensemble/iforest.md), compare randomized classification trees in the [Random Forest playground](/playground/random-forest), or inspect alert quality with the [confusion matrix and F1 calculator](/tools/confusion-matrix-calculator).
+
+## Frequently asked questions
+
+### Is Isolation Forest supervised or unsupervised?
+
+It is normally fit without anomaly labels. Labels are still valuable for choosing contamination, measuring alert precision and recall, and deciding whether the ranking solves the operational problem.
+
+### Is a higher anomaly score more anomalous?
+
+Yes in `@kanaries/ml`: shorter average isolation paths produce higher `anomalyScore` values. Always verify conventions because some APIs return normality scores or negate decision values.
+
+### What is a good contamination value?
+
+There is no universal value. Start from plausible incident prevalence and alert capacity, then validate against reviewed examples or delayed outcomes. Report sensitivity across several thresholds.
+
+### Can Isolation Forest detect anomalies in real time?
+
+A fitted forest can score rows quickly and independently. Retraining and feature computation may be heavier. Benchmark the complete pipeline and move expensive fitting off the browser main thread when necessary.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/outlier-methods -->
+
+---
+title: "IQR vs Z-Score vs Isolation Forest Compared"
+description: "See why a robust fence, a mean-based score and a multivariate anomaly detector can disagree, with a reproducible CSV example."
+canonical_url: "https://ml.kanaries.net/docs/guides/outlier-methods"
+markdown_url: "https://ml.kanaries.net/docs/guides/outlier-methods.md"
+---
+# IQR vs Z-Score vs Isolation Forest Compared
+
+Different anomaly rules answer different questions. IQR measures distance beyond the middle half of a single column. Z-scores measure distance from its mean in standard-deviation units. Isolation Forest asks how easily a record can be separated from other records across the supplied features.
+
+## Run two rules on the same observations
+
+Load the example in the [outlier calculator](/tools/outlier-calculator). Its values are 10, 11, 12, 12, 13, 14, 15, 16, 17 and 80. IQR flags 80: the upper fence is 21.375. Switch to Z-score and calculate again. With the population standard deviation and a strict absolute threshold above 3, it flags no rows. The largest Z-score is about 2.98.
+
+That disagreement is expected. The value 80 pulls the mean upward and inflates the standard deviation used to judge itself. In a sample of ten observations, the maximum possible population Z-score is at most the square root of nine, or 3. A strict threshold above 3 cannot flag an observation in this sample. More data or a different rule is required; repeatedly adjusting a threshold until one preferred row is flagged is a weak validation procedure.
+
+## Compare assumptions before counts
+
+| Method           | Input and rule                              | Useful starting point                                  | Main limitation                                   |
+| ---------------- | ------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| IQR              | One column; outside Q1/Q3 by 1.5 times IQR  | Skewed numeric data and quick review                   | Cannot detect unusual feature combinations        |
+| Z-score          | One column; absolute population Z above 3   | Roughly symmetric data with meaningful mean and spread | Extreme values alter both mean and spread         |
+| Modified Z-score | One column; median/MAD score above 3.5      | A robust alternative to the mean                       | Undefined when MAD is zero                        |
+| Isolation Forest | One or more features; fitted anomaly scores | Unusual combinations of numeric features               | Depends on sampling, seed, features and threshold |
+
+## Fit Isolation Forest to those same ten values
+
+The following JavaScript uses the identical observations, 100 trees, a subsample of ten, seed 42 and contamination 0.1. Run it with `@kanaries/ml` in Node.js or a browser bundler.
+
+```javascript
+import { Ensemble } from '@kanaries/ml';
+
+const values = [10, 11, 12, 12, 13, 14, 15, 16, 17, 80];
+const X = values.map(value => [value]);
+const model = new Ensemble.IsolationForest(10, 100, 0.1, 42);
+model.fit(X);
+console.log(model.predict(X));
+// [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+console.log(X.map(row => model.anomalyScore(row)));
+```
+
+With the published version used by this site, 80 has the highest anomaly score, approximately 0.807, and is the only flagged value. IQR and this forest agree here; the strict 3σ rule flags none. Contamination 0.1 is an explicit threshold choice for this demonstration, not evidence that ten percent of future records will be anomalous. This small example checks behavior; it does not establish which detector is best on real data.
+
+## Add a second feature when the question requires it
+
+An order of 80 units may be ordinary for an account that usually buys 100 units and unusual for an account that buys one. A univariate quantity fence has no access to that context. Include a relevant historical feature, then compare the joint pattern with an Isolation Forest model.
+
+The [JavaScript Isolation Forest guide](/docs/guides/isolation-forest.md) provides a separate interactive model, explains contamination, and includes implementation examples. The CSV calculator implements the three statistical rules above; it does not silently substitute Isolation Forest. Use the guide's implementation for a controlled model comparison on your own matrix. Fix the seed, list the features and record the threshold alongside flagged row IDs.
+
+## Validate labels and outcomes
+
+The `@kanaries/ml` Isolation Forest API labels anomalies as 1 and normal records as 0. Scikit-learn's `predict` labels outliers as -1 and inliers as 1. Translate these conventions before comparing model outputs. Otherwise identical detections can look completely different.
+
+Prefer a reviewed set of incidents to a target anomaly percentage. If you have no labels, inspect examples from several score ranges, repeat the fit with different seeds, and ask whether the findings support a useful action. A method that flags fewer rows is not automatically more accurate. See the [CSV review workflow](/docs/guides/find-outliers-csv.md) for retaining and investigating original records.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/find-outliers-csv -->
+
+---
+title: "How to Find Outliers in a CSV File Without Python"
+description: "Review unusual CSV values with IQR, Z-score and modified Z-score, preserve original records, and export flags without uploading your data."
+canonical_url: "https://ml.kanaries.net/docs/guides/find-outliers-csv"
+markdown_url: "https://ml.kanaries.net/docs/guides/find-outliers-csv.md"
+---
+# How to Find Outliers in a CSV File Without Python
+
+An unusually large value can be a typo, a unit mismatch, or the most useful observation in your file. Start by flagging rows and checking their context. Deleting everything beyond a threshold can erase real events.
+
+## Try a complete CSV example
+
+Open the [outlier calculator](/tools/outlier-calculator), load the sample, select `value`, and calculate with IQR. You can also [download the sample CSV](/samples/outlier.csv). The ten values are 10, 11, 12, 12, 13, 14, 15, 16, 17 and 80. The record IDs are text; `001` should remain `001` when you export.
+
+The calculator uses linear interpolation between sorted observations, matching NumPy's `quantile(method="linear")`. Q1 is 12, Q3 is 15.75, and the interquartile range is 3.75. Multiplying that range by 1.5 gives fences of 6.375 and 21.375. Only the value 80 falls outside. Values exactly on either fence are retained as unflagged.
+
+## Prepare your own file
+
+Use a header row and one observation per following row. A numeric column should contain plain numbers, with decimal points where needed. Remove currency symbols and thousands separators from numeric fields. Quoted commas are supported in text fields such as descriptions. Blank numeric cells produce an error instead of becoming zero. Select one numeric column; the other columns remain attached to the exported flags.
+
+Files are parsed in the browser. The current limit is 2,000 data rows and 30 columns, with a 1 MB file limit. This makes the tool useful for a small audit or an exploratory sample. For a larger dataset, copy the JavaScript or Python calculation and run it in your own environment.
+
+## Decide what each flag means
+
+Check whether flagged rows use a different unit, represent duplicate transactions, or belong to another population. A large wholesale order may be ordinary for wholesale customers and unusual for retail customers. In that case, calculate thresholds within each population rather than across both.
+
+Use Z-scores when a mean and standard deviation describe the distribution sensibly. Use IQR for a robust first review of a single column. Modified Z-scores use the median absolute deviation; when that deviation is zero, the score is undefined. The calculator reports this case rather than fabricating a score.
+
+## Export a review queue
+
+Download the results CSV. It retains every input row and adds an outlier flag. Keep a separate decision column in your working spreadsheet: investigate, correct, retain, or exclude with a reason. Exporting a chart gives a quick visual overview, but the row-level file is the audit trail.
+
+When the suspicious pattern depends on several columns together, read [IQR vs Z-score vs Isolation Forest](/docs/guides/outlier-methods.md). For the effect on fitting, continue with [how outliers change a regression line](/docs/guides/outliers-regression.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/choose-polynomial-degree -->
+
+---
+title: "How to Choose a Polynomial Degree Safely"
+description: "Compare polynomial fits using held-out errors and residuals instead of choosing the curve with the highest training R²."
+canonical_url: "https://ml.kanaries.net/docs/guides/choose-polynomial-degree"
+markdown_url: "https://ml.kanaries.net/docs/guides/choose-polynomial-degree.md"
+---
+# How to Choose a Polynomial Degree Safely
+
+A polynomial curve can fit a pattern or memorize noise. Increasing the degree usually gives the model more freedom, so a higher training R² alone is not evidence that it predicts better. Compare the errors on observations excluded from fitting.
+
+## Start with a known curve
+
+Open the [polynomial regression calculator](/tools/polynomial-regression-calculator) and load its [sample CSV](/samples/polynomial.csv). The sample follows y = 2 + 2x² for x from 0 through 14. Fit degree 1, then degree 2. The second-degree fit should reproduce the data to numerical precision, with R² close to 1 and both fitting and holdout RMSE close to zero.
+
+This is a check of the implementation, not a realistic claim about forecast accuracy. Add modest measurement noise to several Y values and repeat the comparison. The errors should then remain nonzero even when the general curve is correct.
+
+## Read the two error measurements
+
+The displayed curve and equation use every input row. Full-data RMSE describes that fitted curve. The holdout metric comes from a separate model trained on rows other than 1, 6, 11 and so on. Those regularly spaced rows form the fixed test set. Scaling parameters are calculated on training data alone for this validation model.
+
+Keeping the split fixed makes changes of degree comparable. It does not make the split appropriate for every dataset. For time-ordered observations, train on earlier records and test on later ones in a separate workflow. For repeated measurements from the same customer, split by customer to avoid putting closely related records on both sides.
+
+## Compare a small set of degrees
+
+Record degree, fitting RMSE and holdout RMSE for degrees 1 through 4. Continue higher only if the shape and sample size justify it. The calculator allows degrees up to 6 and requires more distinct training X values than the chosen degree. Repeated X values can contain useful measurements, but they do not provide additional independent polynomial terms.
+
+Choose a simpler degree when holdout performance is similar. Treat a single split as an exploratory signal. If you use the holdout repeatedly to choose features and degrees, it has become a validation set. Reserve another untouched dataset for a final performance estimate.
+
+## Check residuals and the equation
+
+Residuals are observed Y minus predicted Y. A curved residual pattern suggests the model missed structure. Increasing residual spread may indicate changing measurement variance. One very large residual deserves investigation before it drives the degree choice.
+
+The equation is expressed in a normalized variable z = (x − center) / scale. This reduces numerical problems caused by raising large raw X values to high powers. Keep that transformation with the coefficients when reproducing predictions. The code panel uses the same transformation and data split.
+
+Avoid extrapolating a high-degree polynomial far outside the observed X range. The chart intentionally draws the curve only between the smallest and largest observed X. Read [how outliers change a regression line](/docs/guides/outliers-regression.md) before using degree as a response to one unusual point.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/outliers-regression -->
+
+---
+title: "How Outliers Change a Regression Line"
+description: "Inspect leverage and residuals with paired fits before deciding whether an unusual observation should be corrected or retained."
+canonical_url: "https://ml.kanaries.net/docs/guides/outliers-regression"
+markdown_url: "https://ml.kanaries.net/docs/guides/outliers-regression.md"
+---
+# How Outliers Change a Regression Line
+
+Ordinary least squares minimizes squared residuals, so a large error can strongly affect its fit. The location of an observation on the X axis also matters. A point far from the other X values can pull the slope substantially, even if the fitted model leaves it a modest residual.
+
+## Run a controlled comparison
+
+In the [polynomial regression calculator](/tools/polynomial-regression-calculator), paste a CSV with X values 0 through 14 and Y = 2 + 2X. Use degree 1. The fitted slope is 2 and the intercept is 2, apart from rounding. Now change only the final Y value, at X = 14, from 30 to 80 and calculate again.
+
+The full-data least-squares slope becomes 3.25 and the intercept becomes approximately -3.41667. A single changed observation has moved predictions across the entire range. Export both result files so you can compare the effect row by row. The holdout result is a separate calculation; it need not change by the same amount as the full-data fit.
+
+## Separate unusual values from influential observations
+
+An extreme Y value is a univariate outlier. A point with an unusual X position has high leverage. An influential observation is one that changes the fitted model substantially. These categories overlap, but none is a substitute for the others.
+
+Use the [outlier calculator](/tools/outlier-calculator) to review a numeric column. Use the regression residual chart to inspect deviations from the fitted relationship. Neither display by itself is a full influence diagnostic such as Cook's distance. For a formal analysis, examine leverage and influence with an appropriate statistical package and retain the same row identifiers.
+
+## Investigate before excluding
+
+Check the source record, unit, timestamp and population. If the observation is a confirmed transcription error, correct it and document the correction. If it represents a valid rare event, a model that suppresses it may fail exactly where you need it most.
+
+Compare fits with and without the point as a sensitivity analysis. Report both results when the decision remains uncertain. Do not describe a better-looking R² after deletion as proof that deletion was justified. Removing hard cases changes the evaluation population.
+
+## Choose the model after understanding the data
+
+Adding polynomial terms may bend a curve toward an unusual observation without improving the underlying relationship. A transformation, a separate model for a distinct population, or a robust estimator can be more appropriate, but each changes assumptions and interpretation.
+
+The browser calculator uses ordinary least squares through `@kanaries/ml`; it is not a robust regression estimator. Its degree control is useful for checking shape, and the held-out error helps expose some overfitting. Follow the [polynomial degree guide](/docs/guides/choose-polynomial-degree.md) to compare complexity while keeping the validation procedure fixed.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/customer-segmentation-csv -->
+
+---
+title: "Customer Segmentation from CSV: RFM Guide"
+description: "Turn dated transactions into recency, frequency and monetary features, then inspect reproducible K-Means customer groups in your browser."
+canonical_url: "https://ml.kanaries.net/docs/guides/customer-segmentation-csv"
+markdown_url: "https://ml.kanaries.net/docs/guides/customer-segmentation-csv.md"
+---
+# Customer Segmentation from CSV: RFM Guide
+
+A useful customer segment should describe a difference you can act on. Before clustering, decide what one row means and which observation window you want to summarize. Mixing line items, orders and customer summaries produces misleading frequency counts.
+
+## Prepare transaction records
+
+Open the [customer segmentation tool](/tools/customer-segmentation) and choose **Load transaction example**. The required fields are a text customer ID, a date in YYYY-MM-DD format, and a nonnegative amount in one currency. Use an explicit reference date; the example uses 2026-09-01 UTC.
+
+The tool counts each transaction row once. If your export has one row per line item, aggregate it to one row per order first when you want order frequency. Deduplicate repeated transactions before importing. Refunds need an explicit accounting policy; this version rejects negative amounts rather than guessing how to net them.
+
+## Check the RFM transformation
+
+Recency is the number of UTC calendar days from the customer's most recent transaction to the reference date. Smaller recency means more recent activity. Frequency is the number of transaction rows. Monetary value is their total amount.
+
+In the example, customer `001` has transactions on August 28 and August 30 for 120 and 80. At the September 1 reference date, its features are recency 2, frequency 2 and monetary 200. Customer `003` has one transaction on June 1 for 20, producing recency 92, frequency 1 and monetary 20. IDs keep their leading zeros throughout aggregation and export.
+
+Future transactions, invalid calendar dates and missing amounts cause visible errors. Set the observation window before exporting your source data, and use the same window for every customer. Otherwise a customer observed for years has an unfair advantage over a newly acquired customer on frequency and spending.
+
+## Fit and inspect groups
+
+The tool standardizes each numeric feature using its population mean and standard deviation, then fits K-Means with a fixed seed and five initializations. Standardization prevents the currency column from dominating solely because its raw scale is larger. It does not remove skew or make correlated features independent.
+
+Choose a small number of groups, calculate, and inspect group counts and mean features in original units. Group 0 is merely an identifier. It is not automatically the best group. A cluster with recent purchases and high spending might support a retention experiment; another with infrequent small purchases might require a different message. Those are hypotheses to test against business outcomes.
+
+## Export a reusable customer table
+
+The output contains one row per customer, prepared numeric features and a cluster label. The code panel begins with those prepared features so you can reproduce the clustering in JavaScript. Python uses equivalent standardization and K-Means settings, although implementation differences can produce different partitions and label numbering.
+
+For existing customer-level exports, use feature mode with a unique ID and only numeric feature columns. Remove free-text labels before fitting. The first version supports up to 500 customers and 12 features. Compare this workflow with [RFM scoring vs K-Means](/docs/guides/rfm-vs-kmeans.md) before selecting a segmentation policy.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/guides/rfm-vs-kmeans -->
+
+---
+title: "RFM Scoring vs K-Means Customer Segmentation"
+description: "Compare explicit RFM score rules with distance-based customer clusters, including ties, skew, stability and how to validate a segment."
+canonical_url: "https://ml.kanaries.net/docs/guides/rfm-vs-kmeans"
+markdown_url: "https://ml.kanaries.net/docs/guides/rfm-vs-kmeans.md"
+---
+# RFM Scoring vs K-Means Customer Segmentation
+
+RFM scoring and K-Means can start from the same recency, frequency and monetary table but create groups for different reasons. Scoring uses explicit cutoffs. K-Means learns groups that reduce within-group squared distance in the supplied feature space.
+
+## What an RFM score means
+
+A common scoring system assigns each feature a score from 1 to 5 using quantile boundaries. Recent activity receives a high recency score, while frequent purchases and high spending receive high frequency and monetary scores. A customer labeled 555 therefore meets three favorable score rules; it does not belong to a model-discovered cluster.
+
+Define how boundary ties are handled. If many customers have exactly one order, forcing them into equally sized buckets assigns different frequency scores to identical behavior. Prefer consistent cutoffs, accept unequal bucket sizes, and record the observation window. For recurring reports, decide whether cutoffs remain fixed or are recalculated each period.
+
+## What a K-Means group means
+
+K-Means partitions standardized numeric profiles according to distance from fitted centroids. Two customers can be close even if they fall on opposite sides of a score cutoff. Conversely, a very large spender can form a small cluster because extreme distances dominate the objective.
+
+Try the [customer segmentation tool](/tools/customer-segmentation), which computes RFM features and K-Means groups. It does not output five-level RFM scores. Use the exported feature table to apply your own score policy, then cross-tabulate those scores against cluster labels. That comparison separates a business rule from a fitted grouping.
+
+## Choose based on the decision
+
+| Decision                                            | Useful starting approach                | What to document                                       |
+| --------------------------------------------------- | --------------------------------------- | ------------------------------------------------------ |
+| Repeat a transparent lifecycle rule every month     | Fixed RFM score thresholds              | Cutoffs, tie behavior, window and reference date       |
+| Explore different combinations of customer behavior | K-Means on prepared features            | Scaling, feature selection, K, seed and group profiles |
+| Monitor whether a campaign helps a segment          | Either, with a stable assignment policy | Eligibility, comparison group and outcome window       |
+
+Neither method proves that a campaign will work. Compare outcomes with a suitable experiment rather than inferring effectiveness from attractive group names.
+
+## Check stability before operational use
+
+Repeat clustering after small changes to the input window and number of groups. Compare membership overlap after matching groups by their profiles; integer group IDs can be permuted between runs. Inspect tiny clusters and the influence of unusually high spending. Consider a documented transformation such as log1p for nonnegative, highly skewed spending, then evaluate whether the resulting groups are easier to explain.
+
+Inertia normally falls as you add groups, so the smallest inertia is not an automatic choice of K. The tool reports it in standardized feature space and exposes group counts and original-unit averages. Choose a grouping that remains interpretable and useful under reasonable data changes. The [RFM CSV walkthrough](/docs/guides/customer-segmentation-csv.md) gives exact aggregation rules and a small checkable example.

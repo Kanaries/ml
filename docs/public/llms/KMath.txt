@@ -1,0 +1,79 @@
+# @kanaries/ml — KMath module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/KMath -->
+
+---
+title: "KMath Utilities in JavaScript with @kanaries/ml"
+description: "Compute sums, expected mean, sample/population variance, standard deviation, and covariance in JavaScript and TypeScript with KMath from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/KMath"
+markdown_url: "https://ml.kanaries.net/docs/apis/KMath/index.html.md"
+---
+# KMath Utilities in JavaScript with @kanaries/ml
+
+## Module overview
+
+Exploratory data analysis, browser CSV profilers, z-score outlier rules, and feature engineering pipelines constantly need crisp descriptive statistics—mean, sample vs. population variance, standard deviation, and pairwise covariance—with clear degrees-of-freedom semantics (`ddof = 0` vs `ddof = 1`).
+
+The **`KMath`** module packages `@kanaries/ml`'s lightweight, zero-dependency numeric statistics helpers for flat `number[]` vectors so you can profile columns and compute summary metrics without adding another math dependency.
+
+## JavaScript implementation
+
+Import helpers from `import { KMath } from '@kanaries/ml'` in browser and Node.js codebases. Every function operates on standard JavaScript `number[]` arrays and explicitly distinguishes **sample** (`n - 1` denominator: `varSample`, `SDSample`) from **population** (`n` denominator: `varPopulation`, `SDPopulation`) estimators so results match NumPy (`ddof=1` vs `ddof=0`) cleanly.
+
+## Quick start example
+
+```ts
+import { KMath } from '@kanaries/ml';
+
+const values = [1, 2, 3, 4];
+const mean = KMath.expected(values);
+const sampleVariance = KMath.varSample(values);
+const populationSd = KMath.SDPopulation(values);
+const cov = KMath.covariance([1, 2, 3, 4], [2, 4, 5, 8]);
+console.log({ mean, sampleVariance, populationSd, cov });
+```
+
+### Descriptive Statistics (KMath vs NumPy): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+import numpy as np
+
+x = np.array([1.0, 2.0, 3.0, 4.0])
+y = np.array([2.0, 4.0, 5.0, 8.0])
+mean = np.mean(x)
+var_sample = np.var(x, ddof=1)
+sd_pop = np.std(x, ddof=0)
+cov_xy = np.cov(x, y, ddof=1)[0, 1]
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { KMath } from '@kanaries/ml';
+
+const x = [1, 2, 3, 4];
+const y = [2, 4, 5, 8];
+const mean = KMath.expected(x);
+const varSample = KMath.varSample(x);
+const sdPop = KMath.SDPopulation(x);
+const covXY = KMath.covariance(x, y);
+```
+
+## Detailed API reference
+
+| Function                                     | Signature                                | Description                                                          |
+| -------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| `KMath.sum`                                  | `(nums: number[]) => number`             | Arithmetic sum of all elements.                                      |
+| `KMath.expected`                             | `(nums: number[]) => number`             | Arithmetic mean (`sum(nums) / nums.length`).                         |
+| `KMath.variance`                             | `(nums: number[], df: number) => number` | Variance with explicit denominator `nums.length - df`.               |
+| `KMath.varSample` / `KMath.SDSample`         | `(nums: number[]) => number`             | Unbiased sample variance and standard deviation (`n - 1`).           |
+| `KMath.varPopulation` / `KMath.SDPopulation` | `(nums: number[]) => number`             | Population variance and standard deviation (`n`).                    |
+| `KMath.covariance`                           | `(X: number[], Y: number[]) => number`   | Pairwise covariance between equal-length numeric arrays `X` and `Y`. |
+
+- **Related pages**: [Statistical Utilities (`utils.Stat`)](/docs/apis/utils/stat.md), [Covariance Estimators](/docs/apis/covariance/index.html.md), [Algebra Utilities](/docs/apis/algebra/index.html.md), [Outlier Detection Calculator](/tools/outlier-calculator).

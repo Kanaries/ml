@@ -1,4 +1,4 @@
-import { Linear, Clusters } from '@kanaries/ml';
+import { Linear, Clusters, Ensemble } from '@kanaries/ml';
 
 export type Table = { headers: string[]; rows: string[][] };
 export function parseCsv(text: string): Table {
@@ -106,6 +106,71 @@ export function quantile(x: number[], p: number): number {
         lo = Math.floor(at);
     return a[lo] + (a[Math.ceil(at)] - a[lo]) * (at - lo);
 }
+export function logGamma(z: number): number {
+    const coeffs = [
+        676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905,
+        -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+    ];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+    const zm = z - 1;
+    let x = 0.99999999999980993;
+    for (let i = 0; i < coeffs.length; i++) x += coeffs[i] / (zm + i + 1);
+    const t = zm + coeffs.length - 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (zm + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function betaContinuedFraction(x: number, a: number, b: number): number {
+    const eps = 3e-12;
+    const fpmin = 1e-30;
+    const qab = a + b,
+        qap = a + 1,
+        qam = a - 1;
+    let c = 1,
+        d = 1 - (qab * x) / qap;
+    if (Math.abs(d) < fpmin) d = fpmin;
+    d = 1 / d;
+    let h = d;
+    for (let m = 1; m <= 200; m++) {
+        const m2 = 2 * m;
+        let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+        d = 1 + aa * d;
+        if (Math.abs(d) < fpmin) d = fpmin;
+        c = 1 + aa / c;
+        if (Math.abs(c) < fpmin) c = fpmin;
+        d = 1 / d;
+        h *= d * c;
+        aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+        d = 1 + aa * d;
+        if (Math.abs(d) < fpmin) d = fpmin;
+        c = 1 + aa / c;
+        if (Math.abs(c) < fpmin) c = fpmin;
+        d = 1 / d;
+        const del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < eps) break;
+    }
+    return h;
+}
+export function regularizedBeta(x: number, a: number, b: number): number {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return (bt * betaContinuedFraction(x, a, b)) / a;
+    return 1 - (bt * betaContinuedFraction(1 - x, b, a)) / b;
+}
+export function grubbsCriticalValue(n: number, alpha = 0.05): number {
+    if (!Number.isInteger(n) || n < 4) throw new Error('Grubbs test requires at least four observations.');
+    const target = alpha / n;
+    const dfHalf = (n - 2) / 2;
+    let lo = 0,
+        hi = 1;
+    for (let i = 0; i < 64; i++) {
+        const mid = (lo + hi) / 2;
+        if (regularizedBeta(mid, dfHalf, 0.5) < target) lo = mid;
+        else hi = mid;
+    }
+    const x = (lo + hi) / 2;
+    return ((n - 1) / Math.sqrt(n)) * Math.sqrt(Math.max(0, 1 - x));
+}
 export function outliers(values: number[], method: string) {
     if (values.length < 4) throw new Error('Use at least four observations.');
     const q1 = quantile(values, 0.25),
@@ -113,14 +178,34 @@ export function outliers(values: number[], method: string) {
         median = quantile(values, 0.5);
     const avg = mean(values),
         sd = Math.sqrt(mean(values.map((v) => (v - avg) ** 2)));
+    const sampleSd = Math.sqrt(values.reduce((s, v) => s + (v - avg) ** 2, 0) / (values.length - 1));
     const mad = quantile(
         values.map((v) => Math.abs(v - median)),
         0.5,
     );
     if (method === 'modified' && mad === 0)
         throw new Error('MAD is zero: modified Z-scores are undefined. Choose IQR instead.');
-    if (method === 'z' && sd === 0)
-        throw new Error('Standard deviation is zero: Z-scores are undefined. All values are equal.');
+    if ((method === 'z' || method === 'grubbs') && sd === 0)
+        throw new Error('Standard deviation is zero: Z-scores and Grubbs test are undefined. All values are equal.');
+    if (method === 'grubbs') {
+        const gCrit = grubbsCriticalValue(values.length, 0.05);
+        const absDevs = values.map((v) => Math.abs(v - avg));
+        const maxDev = Math.max(...absDevs);
+        const gStat = maxDev / sampleSd;
+        const lower = avg - gCrit * sampleSd;
+        const upper = avg + gCrit * sampleSd;
+        const flagged = gStat > gCrit;
+        return {
+            q1,
+            q3,
+            median,
+            lower,
+            upper,
+            gStat,
+            gCrit,
+            flags: absDevs.map((dev) => flagged && Math.abs(dev - maxDev) <= 1e-12 * Math.max(1, maxDev)),
+        };
+    }
     const lower =
         method === 'iqr'
             ? q1 - 1.5 * (q3 - q1)
@@ -134,6 +219,56 @@ export function outliers(values: number[], method: string) {
               ? avg + 3 * sd
               : median + (3.5 * mad) / 0.6744897501960817;
     return { q1, q3, median, lower, upper, flags: values.map((v) => v < lower || v > upper) };
+}
+export function isolationForestOutliers(matrix: number[][], contamination = 0.1) {
+    if (matrix.length < 4) throw new Error('Isolation Forest requires at least four observations.');
+    const model = new Ensemble.IsolationForest({
+        subsampling_size: Math.min(256, matrix.length),
+        tree_num: 100,
+        contamination,
+        random_state: 42,
+    });
+    model.fit(matrix);
+    const predictions = model.predict(matrix);
+    return {
+        predictions,
+        flags: predictions.map((label) => label === 1),
+        contamination,
+    };
+}
+export function numericColumns(table: Table, fallbackIndex: number): { indices: number[]; names: string[]; matrix: number[][] } {
+    const indices: number[] = [];
+    for (let j = 0; j < table.headers.length; j++) {
+        const header = table.headers[j].toLowerCase();
+        if (j !== fallbackIndex && (header === 'id' || header === 'row' || header.endsWith('_id'))) continue;
+        let ok = true;
+        for (let i = 0; i < table.rows.length; i++) {
+            try {
+                numeric(table.rows[i][j] ?? '', 'cell');
+            } catch {
+                ok = false;
+                break;
+            }
+        }
+        if (ok) indices.push(j);
+    }
+    const chosen = indices.length > 0 ? indices : [fallbackIndex];
+    const matrix = table.rows.map((row, i) =>
+        chosen.map((colIndex) => numeric(row[colIndex] ?? '', `Row ${i + 2}, ${table.headers[colIndex]}`)),
+    );
+    return { indices: chosen, names: chosen.map((idx) => table.headers[idx]), matrix };
+}
+export function unscaleQuadratic(center: number, scale: number, coefficients: number[]) {
+    if (coefficients.length !== 3) throw new Error('Quadratic equation requires exactly three coefficients.');
+    const [c0, c1, c2] = coefficients;
+    const invS = 1 / scale;
+    const invS2 = invS * invS;
+    const a = c2 * invS2;
+    const b = c1 * invS - 2 * c2 * center * invS2;
+    const c = c0 - c1 * center * invS + c2 * center * center * invS2;
+    const vertexX = Math.abs(a) > 1e-12 ? -b / (2 * a) : null;
+    const vertexY = vertexX === null ? null : a * vertexX * vertexX + b * vertexX + c;
+    return { a, b, c, vertexX, vertexY };
 }
 function fitPolynomial(x: number[], y: number[], degree: number) {
     if (new Set(x).size <= degree)

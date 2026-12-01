@@ -153,9 +153,10 @@ async function runCode(js) {
     return captured;
 }
 test('all generated JavaScript examples reproduce exported sample rows', async () => {
-    for (const kind of ['outlier', 'polynomial', 'customer']) {
-        const table = m.parseCsv(await readFile(new URL(`../../public/samples/${kind}.csv`, import.meta.url), 'utf8'));
-        for (const method of kind === 'outlier' ? ['iqr', 'z', 'modified'] : ['iqr']) {
+    for (const kind of ['outlier', 'polynomial', 'quadratic', 'customer']) {
+        const sampleFile = kind === 'quadratic' ? 'polynomial' : kind;
+        const table = m.parseCsv(await readFile(new URL(`../../public/samples/${sampleFile}.csv`, import.meta.url), 'utf8'));
+        for (const method of kind === 'outlier' ? ['iqr', 'z', 'modified', 'grubbs', 'iforest'] : ['iqr']) {
             const result = calculateWorkflow(table, kind, { ...settings, a: kind === 'outlier' ? 1 : 0, method });
             const logs = await runCode(result.js),
                 values = logs[0][0];
@@ -164,9 +165,9 @@ test('all generated JavaScript examples reproduce exported sample rows', async (
                     values.map((v) => v.outlier),
                     result.rows.map((r) => r.at(-1)),
                 );
-            if (kind === 'polynomial') {
+            if (kind === 'polynomial' || kind === 'quadratic') {
                 values.forEach((v, i) => near(v, result.rows[i].at(-2)));
-                near(logs[1][1], Number(result.stats[2][1]));
+                near(logs[1][1], Number(result.stats[kind === 'quadratic' ? 3 : 2][1]));
             }
             if (kind === 'customer')
                 assert.deepEqual(
@@ -177,6 +178,40 @@ test('all generated JavaScript examples reproduce exported sample rows', async (
             assert.ok(result.points.every((p) => p.slice(0, 2).every(Number.isFinite)));
         }
     }
+});
+test('Grubbs test matches SciPy critical values and flags single extreme outlier', () => {
+    near(m.grubbsCriticalValue(4, 0.05), 1.48125, 1e-5);
+    near(m.grubbsCriticalValue(5, 0.05), 1.7150373123, 1e-6);
+    near(m.grubbsCriticalValue(10, 0.05), 2.2899540845, 1e-6);
+    near(m.grubbsCriticalValue(20, 0.05), 2.7082456458, 1e-6);
+    near(m.grubbsCriticalValue(50, 0.05), 3.1282473343, 1e-6);
+    near(m.grubbsCriticalValue(100, 0.05), 3.3840829012, 1e-6);
+
+    const values = [10, 11, 12, 12, 13, 14, 15, 16, 17, 80];
+    const r = m.outliers(values, 'grubbs');
+    near(r.gStat, 2.8305245868, 1e-6);
+    near(r.gCrit, 2.2899540845, 1e-6);
+    assert.deepEqual(r.flags, [false, false, false, false, false, false, false, false, false, true]);
+    assert.throws(() => m.outliers([5, 5, 5, 5], 'grubbs'), /undefined/);
+});
+test('unscaleQuadratic recovers exact y = ax^2 + bx + c and vertex', () => {
+    const x = Array.from({ length: 15 }, (_, i) => i);
+    const y = x.map((v) => 2 * v * v + 3 * v + 5);
+    const fit = m.polynomial(x, y, 2);
+    const q = m.unscaleQuadratic(fit.center, fit.scale, fit.coefficients);
+    near(q.a, 2, 1e-6);
+    near(q.b, 3, 1e-6);
+    near(q.c, 5, 1e-6);
+    near(q.vertexX, -0.75, 1e-6);
+    near(q.vertexY, 3.875, 1e-6);
+});
+test('multivariate Isolation Forest flags joint anomaly in CSV', () => {
+    const table = m.parseCsv(
+        'id,x1,x2\n1,10,10\n2,11,11\n3,12,12\n4,10.5,10.5\n5,11.5,11.5\n6,9.5,9.5\n7,10.2,10.1\n8,11.2,11.3\n9,10.8,10.9\n10,10,95',
+    );
+    const result = calculateWorkflow(table, 'outlier', { ...settings, a: 1, method: 'iforest' });
+    assert.equal(result.rows.at(-1).at(-1), true);
+    assert.match(result.note, /2 numeric features/);
 });
 test('transaction workflow exports aggregated customers and reproducible cluster assignments', async () => {
     const table = m.parseCsv(

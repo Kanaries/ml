@@ -27,8 +27,9 @@ export const metadata: Metadata = {
 };
 
 const tools = [
-  {"href": "/tools/outlier-calculator", "title": "Outlier Calculator", "description": "Flag unusual CSV values with IQR and Z-score rules, then export a review queue."},
-  {"href": "/tools/polynomial-regression-calculator", "title": "Polynomial Regression Calculator", "description": "Fit a curve, compare held-out error, and inspect residuals."},
+  {"href": "/tools/outlier-calculator", "title": "Outlier Calculator", "description": "Flag CSV or number-list outliers with IQR, Z-score, Modified Z-score, Grubbs’ test, or multivariate Isolation Forest."},
+  {"href": "/tools/quadratic-regression-calculator", "title": "Quadratic Regression Calculator", "description": "Fit an exact parabola y = ax² + bx + c on CSV data, find the vertex, inspect residuals, and validate holdout RMSE."},
+  {"href": "/tools/polynomial-regression-calculator", "title": "Polynomial Regression Calculator", "description": "Fit a degree 1–6 polynomial curve, compare held-out error, and inspect residuals."},
   {"href": "/tools/customer-segmentation", "title": "Customer Segmentation Tool", "description": "Turn customer features or transactions into explainable group profiles."},
 
   {

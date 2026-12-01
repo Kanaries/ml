@@ -1,0 +1,1020 @@
+# @kanaries/ml — linear module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear -->
+
+---
+title: "Linear Models in JavaScript with @kanaries/ml"
+description: "Explore linear regression, logistic regression, regularized regression, and linear classification in JavaScript and TypeScript with @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/index.html.md"
+---
+# Linear Models in JavaScript
+
+## Module overview
+
+The Linear module provides simple, fast, and interpretable supervised learning algorithms for common tabular problems. These models are often the best starting point when you want a strong baseline before moving to trees, SVMs, or ensembles.
+
+This module is a strong fit when:
+
+- you need transparent coefficients and easy-to-debug predictions
+- training speed and low implementation overhead matter
+- you are solving common regression, regularized regression, or classification tasks
+
+## JavaScript implementation
+
+`@kanaries/ml` provides core linear models in JavaScript and TypeScript so teams can keep prediction logic close to application code. This is especially useful for browser demos, pricing tools, forecasting helpers, and product features where stakeholders care about both the result and the reasoning behind it.
+
+If someone searches for "linear regression in JavaScript" or "logistic regression in TypeScript", this module is the right entry point.
+
+## Quick navigation
+
+- [Linear Regression](/docs/apis/linear/linearRegression.md): numeric prediction with interpretable coefficients
+- [Polynomial Regression](/docs/apis/linear/polynomialRegression.md): curve fitting through polynomial feature expansion
+- [Ridge Regression](/docs/apis/linear/ridgeRegression.md): L2-regularized numeric prediction
+- [Lasso Regression](/docs/apis/linear/lassoRegression.md): L1-regularized numeric prediction with sparse coefficients
+- [Ridge](ridge): sklearn-style alias for RidgeRegression
+- [Lasso](lasso): sklearn-style alias for LassoRegression
+- [ElasticNet](/docs/apis/linear/elasticNet.md): combined L1 and L2 regularized regression
+- [RidgeClassifier](/docs/apis/linear/ridgeClassifier.md): one-vs-rest L2-regularized linear classification
+- [Logistic Regression](/docs/apis/linear/logisticRegression.md): binary classification with probability-oriented outputs
+- [Robust Regression](/docs/apis/linear/robustRegressors.md): Huber, RANSAC, Theil-Sen, and conditional quantiles
+- [Bayesian Regressors](/docs/apis/linear/bayesianRegressors.md): posterior uncertainty and automatic relevance determination
+- [Generalized Linear Models](/docs/apis/linear/generalizedLinearModels.md): Poisson, Gamma, and Tweedie targets
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use [Linear Regression](/docs/apis/linear/linearRegression.md) for continuous targets.
+2. Use [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [Lasso Regression](/docs/apis/linear/lassoRegression.md), or [ElasticNet](/docs/apis/linear/elasticNet.md) when plain linear regression overfits or coefficients are unstable.
+3. Use [Polynomial Regression](/docs/apis/linear/polynomialRegression.md) when a smooth nonlinear relationship is enough.
+4. Use [Logistic Regression](/docs/apis/linear/logisticRegression.md) or [RidgeClassifier](/docs/apis/linear/ridgeClassifier.md) for classification.
+
+### JavaScript deployment notes
+
+- Normalize numeric inputs when optimization stability matters.
+- Linear models are often ideal when you need predictions to remain explainable to both engineers and stakeholders.
+- Keep them in the application layer when the product benefits from transparent, low-latency inference.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/linearRegression -->
+
+---
+title: "Linear Regression in JavaScript with @kanaries/ml"
+description: "Fit ordinary least squares linear regression in JavaScript and TypeScript with @kanaries/ml. Includes interactive playground, sklearn comparison, and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/linearRegression"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/linearRegression.md"
+---
+# Linear Regression in JavaScript
+
+## Algorithm overview
+
+LinearRegression models continuous targets with an interpretable linear relationship between features and outputs.
+
+This algorithm is especially useful when:
+
+- You need a transparent baseline for numeric prediction tasks.
+- Feature-target relationships are approximately linear after transformation.
+- You want fast training and low-latency inference in JavaScript.
+
+## JavaScript implementation
+
+@kanaries/ml gives JavaScript teams a straightforward linear regression implementation for numeric prediction tasks that need to stay in the application layer. This is useful for browser-side demos, pricing calculators, forecasting helpers, and Node.js APIs that want transparent coefficients instead of opaque black-box behavior.
+
+Because the model is simple and explainable, it fits especially well in product contexts where engineers and stakeholders need to reason about why a prediction changed.
+
+## Interactive linear regression playground
+
+Change the dataset and noise, then click the chart to add your own observation. The fitted line and holdout metrics update immediately using `Linear.LinearRegression` in your browser.
+
+> The HTML version includes an interactive Linear Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/linearRegression).
+
+## Quick start
+
+### LinearRegression: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import LinearRegression
+
+X = [[0], [1], [2], [3]]
+y = [1, 3, 5, 7]
+
+reg = LinearRegression()
+reg.fit(X, y)
+pred = reg.predict([[4], [5]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1, 3, 5, 7];
+
+const reg = new Linear.LinearRegression();
+reg.fit(X, y);
+const pred = reg.predict([[4], [5]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1, 3, 5, 7];
+
+const reg = new Linear.LinearRegression();
+reg.fit(X, y);
+const pred = reg.predict([[4], [5]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+constructor()
+```
+
+This class implements ordinary least squares linear regression. It estimates
+coefficients for a linear model by minimizing the squared error between
+predicted and actual values.
+
+### Methods
+
+- `fit(X: number[][], Y: number[]): void`
+- `predict(X: number[][]): number[]`
+
+#### fit
+
+- `X` - Feature matrix of shape `[nSamples, nFeatures]`.
+- `Y` - Target values of length `nSamples`.
+
+#### predict
+
+- `X` - Feature matrix for which to compute predictions.
+
+### Implementation workflow
+
+1. Prepare numeric features and split into train/validation sets.
+2. Fit the model and inspect residual patterns for systematic errors.
+3. Iterate on feature engineering when residuals show non-linear structure.
+
+### JavaScript deployment notes
+
+- Use linear regression as a baseline before moving to more complex non-linear models.
+- Inspect residuals to decide whether feature engineering or a different model family is needed.
+- This estimator is a strong fit for small to medium tabular problems where interpretability matters.
+- Want to fit pasted CSV columns and inspect R², RMSE, and residual plots directly in your browser? Try the [Linear & Ridge Regression CSV Calculator](/tools/linear-regression-calculator).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/logisticRegression -->
+
+---
+title: "Logistic Regression in JavaScript with @kanaries/ml"
+description: "Learn what logistic regression does, when to use it, and how to run logistic regression in JavaScript or TypeScript with @kanaries/ml in the browser or Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/logisticRegression"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/logisticRegression.md"
+---
+# Logistic Regression in JavaScript
+
+## Algorithm overview
+
+Logistic regression is a classic supervised learning algorithm for binary and multiclass classification. It models class probabilities with a sigmoid for two classes and multinomial softmax for three or more classes, which makes it useful when you need both a final prediction and interpretable linear scores.
+
+This algorithm works especially well when:
+
+- you need a strong and explainable baseline for binary or multiclass classification
+- you want probability-like outputs for ranking, thresholding, or alerts
+- your decision boundary is approximately linear after feature engineering or scaling
+
+Compared with heavier models, logistic regression is fast to train, easy to inspect, and usually a sensible first model before trying trees, SVMs, or ensembles.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides a JavaScript and TypeScript implementation of logistic regression so you can run classification workflows without leaving the JS ecosystem. That means you can train or serve models in browser applications, Node.js services, and frontend-heavy products that want a scikit-learn-like API without switching to Python at runtime.
+
+This is particularly useful for product decisions, ranking thresholds, and multiclass prediction tasks where teams want coefficients and prediction logic to stay understandable to both engineers and stakeholders.
+
+## Quick start
+
+### LogisticRegression: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+X = [[0, 0], [1, 1], [1, 0], [0, 1]]
+y = [0, 1, 1, 0]
+
+clf = LogisticRegression(max_iter=500, random_state=0)
+clf.fit(X, y)
+pred = clf.predict([[0.9, 0.8], [0.2, 0.1]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Linear.LogisticRegression({ learningRate: 0.1, maxIter: 800 });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.2, 0.1]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const trainX = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const trainY = [0, 1, 1, 0];
+
+const model = new Linear.LogisticRegression({
+    learningRate: 0.1,
+    maxIter: 800,
+});
+
+model.fit(trainX, trainY);
+
+const predictions = model.predict([[0.9, 0.8], [0.2, 0.1]]);
+console.log(predictions);
+```
+
+> The HTML version includes an interactive logistic regression visualization. The complete runnable example and API details are included in this Markdown page. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/logisticRegression).
+
+## Detailed API reference
+
+```ts
+interface LogisticRegressionProps {
+    learningRate?: number;
+    maxIter?: number;
+    C?: number | null;
+}
+constructor(props: LogisticRegressionProps = {})
+```
+
+`learningRate` controls the optimizer step size, `maxIter` controls how many optimization rounds the model runs, and `C` is the inverse L2 regularization strength. The default `C: null` preserves the unregularized behavior from earlier releases.
+
+### Parameters
+
+- `learningRate`: gradient descent step size
+- `maxIter`: maximum number of training iterations
+- `C`: inverse L2 regularization strength; smaller positive values regularize more strongly, while `null` disables L2 regularization
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+- `decisionFunction(testX: number[][]): number[] | number[][]`
+
+#### fit
+
+- `trainX`: training features with shape `[nSamples, nFeatures]`
+- `trainY`: numeric class labels for each training sample; at least two distinct classes are required
+
+#### predict
+
+- `testX`: feature matrix to classify
+
+`predictProba` returns columns in sorted class-label order. `decisionFunction` returns one signed score for a binary fit and one logit column per class for a multiclass fit. The `coef` getter similarly returns one coefficient vector for binary classification or a matrix with one row per class.
+
+### Usage notes
+
+- Standardize numeric features before training for more stable optimization.
+- Use this model when you want interpretable coefficients and threshold-based decision logic.
+- For browser applications, move large training jobs into a Web Worker to keep the UI responsive.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/polynomialRegression -->
+
+---
+title: "Polynomial Regression in JavaScript with @kanaries/ml"
+description: "Fit smooth nonlinear curves in JavaScript and TypeScript with Linear.PolynomialRegression from @kanaries/ml. Includes live demo, degree guide, and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/polynomialRegression"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/polynomialRegression.md"
+---
+# Polynomial Regression in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**Polynomial Regression** extends linear regression to smooth non-linear curves by transforming each numeric input feature `x` into powers `[x, x², ..., xᵈ]` up to `degree` and fitting an ordinary least-squares model over the expanded basis. Although the resulting prediction curve is non-linear in `x`, the estimation problem remains strictly linear in the polynomial coefficients—meaning it solves rapidly in closed form with zero gradient-descent tuning.
+
+Polynomial regression works best when:
+
+- A scatter plot shows clear curvature (parabolic growth, diminishing returns, saturation) that a straight line underfits.
+- You have a low-dimensional numeric problem where degree `2`–`4` captures the domain trend cleanly.
+- You want lightweight, interpretable trendlines embedded directly inside browser charts or CSV calculators.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Linear.PolynomialRegression` as a self-contained estimator in pure TypeScript for browser and Node.js apps. Rather than manually constructing a separate polynomial basis transformer before fitting, `PolynomialRegression` encapsulates power expansion, fitting, and prediction inside one serializable estimator (`toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md)).
+
+## Interactive polynomial regression playground
+
+Adjust the polynomial degree, underlying data shape, and noise level below. The curve refits live with `Linear.PolynomialRegression`; click anywhere on the chart to see how an added point—or an overly high degree—bends the fit.
+
+> The HTML version includes an interactive Polynomial Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/polynomialRegression).
+
+## Quick start example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1, 2, 5, 10];
+
+const model = new Linear.PolynomialRegression({ degree: 2 });
+model.fit(X, y);
+const pred = model.predict([[4]]);
+console.log(pred);
+```
+
+### Polynomial Regression: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.linear_model import LinearRegression
+
+model = make_pipeline(PolynomialFeatures(degree=2), LinearRegression())
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const model = new Linear.PolynomialRegression({ degree: 2 });
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Linear.PolynomialRegression(props?)`
+
+| Parameter | Type     | Default | Description                                                                                         |
+| --------- | -------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `degree`  | `number` | `2`     | Integer `≥ 1` specifying the highest power per feature (`1` reduces to standard linear regression). |
+
+### Methods
+
+- `fit(X: number[][], Y: number[]): void` — expands each column to powers `1..degree` and fits ordinary least squares with an intercept.
+- `predict(X: number[][]): number[]` — applies the same power expansion and returns predicted values.
+
+### Avoiding polynomial overfitting
+
+- **Keep degree low (`2` or `3`) unless cross-validation proves higher degree helps**: High degrees oscillate wildly between points (Runge's phenomenon) and diverge rapidly outside the training range. Read our practical guide on [how to choose polynomial degree](/docs/guides/choose-polynomial-degree.md) or test interactively in the [Polynomial Regression Calculator](/tools/polynomial-regression-calculator).
+- **Scale inputs before high-degree fits**: Large `x` values (like years `2020..2026`) raised to the 4th power cause numerical ill-conditioning; center or standardize `X` with [`StandardScaler`](/docs/apis/utils/preprocessing.md) first.
+- **Related pages**: [Choosing Polynomial Degree Guide](/docs/guides/choose-polynomial-degree.md), [Polynomial Regression Calculator](/tools/polynomial-regression-calculator), [Ridge Regression](/docs/apis/linear/ridgeRegression.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/ridgeRegression -->
+
+---
+title: "Ridge Regression in JavaScript with @kanaries/ml"
+description: "Fit L2-regularized linear regression in JavaScript and TypeScript with Linear.RidgeRegression (Ridge) from @kanaries/ml. Includes live demo and API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/ridgeRegression"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/ridgeRegression.md"
+---
+# Ridge Regression in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**Ridge Regression** adds an **L2 regularization penalty** (`alpha * ||w||²`) to the ordinary least squares objective. Whenever predictors are strongly correlated (multicollinearity), feature count approaches sample count, or unregularized coefficients explode in magnitude, L2 shrinkage pulls weights smoothly toward zero without forcing them to exactly zero—trading a tiny amount of bias for a substantial drop in prediction variance.
+
+Use Ridge Regression when:
+
+- Numeric features are collinear (for example, overlapping telemetry metrics or polynomial expansions).
+- Ordinary least squares (`LinearRegression`) overfits training noise or exhibits wild coefficient swings across cross-validation folds.
+- You expect most features to carry small, spread-out contributions rather than a handful of sparse nonzero predictors.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Linear.RidgeRegression` along with its scikit-learn alias `Linear.Ridge`. Both run synchronously in pure TypeScript across browsers and Node.js, compose directly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) with [`StandardScaler`](/docs/apis/utils/preprocessing.md), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive Ridge regression playground
+
+Tune the L2 penalty (`alpha`) and noise level below. `Linear.RidgeRegression` refits live in your browser after every change, including observations you click to add to the chart.
+
+> The HTML version includes an interactive Ridge Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/ridgeRegression).
+
+## Quick start example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1, 3, 5, 7];
+
+const model = new Linear.RidgeRegression({ alpha: 0.5, fitIntercept: true });
+model.fit(X, y);
+const pred = model.predict([[4]]);
+console.log(pred);
+```
+
+### Ridge Regression (RidgeRegression / Ridge): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import Ridge
+
+model = Ridge(alpha=0.5, fit_intercept=True)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const model = new Linear.Ridge({ alpha: 0.5, fitIntercept: true });
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Linear.RidgeRegression(props?)` / `new Linear.Ridge(props?)`
+
+| Parameter      | Type      | Default | Description                                                                                               |
+| -------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `alpha`        | `number`  | `1`     | Non-negative finite L2 penalty strength. Larger values shrink coefficients more aggressively toward zero. |
+| `fitIntercept` | `boolean` | `true`  | Estimate an unpenalized intercept term (`false` assumes centered data).                                   |
+
+### Methods
+
+- `fit(X: number[][], Y: number[]): void` — solves the closed-form L2-regularized normal equations.
+- `predict(X: number[][]): number[]` — predicts continuous targets; throws if unfitted or if feature count mismatches.
+
+### Tuning & comparison tips
+
+- **Scale features before regularizing**: Because L2 penalizes squared coefficient magnitude equally across features, wrap `StandardScaler` and `Ridge` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) so large-scale columns are not unfairly favored.
+- **Ridge vs Lasso vs ElasticNet**: Prefer Ridge when all features matter slightly; switch to [`Linear.LassoRegression`](/docs/apis/linear/lassoRegression.md) for sparse feature selection or [`Linear.ElasticNet`](/docs/apis/linear/elasticNet.md) when correlated groups need sparsity.
+- **Related pages**: [Linear & Ridge Regression CSV Calculator](/tools/linear-regression-calculator), [Linear Regression](/docs/apis/linear/linearRegression.md), [Lasso Regression](/docs/apis/linear/lassoRegression.md), [ElasticNet](/docs/apis/linear/elasticNet.md), [Bayesian Ridge](/docs/apis/linear/bayesianRegressors.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/lassoRegression -->
+
+---
+title: "Lasso Regression in JavaScript with @kanaries/ml"
+description: "Fit L1-regularized sparse linear regression in JavaScript and TypeScript with Linear.LassoRegression (Lasso) from @kanaries/ml. Includes live demo and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/lassoRegression"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/lassoRegression.md"
+---
+# Lasso Regression in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**Lasso Regression** (Least Absolute Shrinkage and Selection Operator) adds an **L1 penalty** (`alpha * ||w||₁`) to the least-squares regression objective. Because the L1 norm has sharp corners along coordinate axes, soft-thresholding during coordinate descent drives weak or irrelevant feature weights to **exact zero**—performing automatic embedded feature selection alongside regularization.
+
+Use Lasso Regression when:
+
+- Your dataset contains many candidate numeric features but only a subset truly drives the target.
+- You want a compact, human-interpretable linear formula with sparse non-zero coefficients.
+- You need embedded feature selection inside [`FeatureSelection.SelectFromModel`](/docs/apis/feature_selection/selectors.md) or a browser-side analytics workflow.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Linear.LassoRegression` and its scikit-learn alias `Linear.Lasso`, solved via deterministic coordinate descent in pure TypeScript for browsers and Node.js. It composes with [`Pipeline`](/docs/apis/pipeline/index.html.md), supports `getParams()` / `setParams()` for hyperparameter search, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive Lasso regression playground
+
+Adjust the L1 penalty (`alpha`), dataset shape, and noise level below. The regression curve refits live with `Linear.LassoRegression` in your browser as you drag sliders or click to add data points.
+
+> The HTML version includes an interactive Lasso Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/lassoRegression).
+
+## Quick start example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0, 1], [1, 1], [2, 0], [3, 0]];
+const y = [1, 2, 3, 4];
+
+const model = new Linear.LassoRegression({ alpha: 0.1, maxIter: 1000, tol: 1e-6 });
+model.fit(X, y);
+const pred = model.predict([[4, 0]]);
+console.log(pred);
+```
+
+### Lasso Regression (LassoRegression / Lasso): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import Lasso
+
+model = Lasso(alpha=0.1, max_iter=1000, tol=1e-6)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const model = new Linear.Lasso({ alpha: 0.1, maxIter: 1000, tol: 1e-6 });
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Linear.LassoRegression(props?)` / `new Linear.Lasso(props?)`
+
+| Parameter      | Type      | Default | Description                                                                                                 |
+| -------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `alpha`        | `number`  | `1`     | L1 penalty strength. Larger values push more coefficients to exact zero.                                    |
+| `fitIntercept` | `boolean` | `true`  | Estimate an unpenalized intercept term.                                                                     |
+| `maxIter`      | `number`  | `1000`  | Maximum coordinate-descent passes. Increase if convergence is slow on small `alpha` or correlated features. |
+| `tol`          | `number`  | `1e-6`  | Convergence tolerance on maximum coefficient update per pass.                                               |
+
+### Methods & practical guidance
+
+- `fit(X: number[][], Y: number[]): void` — runs cyclic coordinate descent with soft-thresholding.
+- `predict(X: number[][]): number[]` — computes linear predictions from the sparse weights.
+- **Standardize features first**: Always pair Lasso with [`StandardScaler`](/docs/apis/utils/preprocessing.md) inside a [`Pipeline`](/docs/apis/pipeline/index.html.md); unscaled columns receive unequal effective L1 penalties.
+- **Highly correlated predictors**: Pure L1 tends to select one arbitrary feature from a correlated group and zero out the rest. Switch to [`Linear.ElasticNet`](/docs/apis/linear/elasticNet.md) when you want grouped selection with stability.
+- **Related pages**: [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [ElasticNet](/docs/apis/linear/elasticNet.md), [Feature Selection](/docs/apis/feature_selection/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/elasticNet -->
+
+---
+title: "ElasticNet in JavaScript with @kanaries/ml"
+description: "Fit L1+L2 regularized linear regression in JavaScript and TypeScript with Linear.ElasticNet from @kanaries/ml. Includes live playground and sklearn comparison."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/elasticNet"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/elasticNet.md"
+---
+# ElasticNet in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**ElasticNet** combines the **L1 sparsity penalty** of [Lasso Regression](/docs/apis/linear/lassoRegression.md) with the **L2 stability penalty** of [Ridge Regression](/docs/apis/linear/ridgeRegression.md) via a mixing hyperparameter `l1Ratio` in `[0, 1]`.
+
+On real-world tabular datasets with groups of correlated predictors (or more features than rows), pure Lasso can arbitrarily pick one column from a correlated cluster and fluctuate wildly across resamples, while pure Ridge retains every noisy feature. ElasticNet delivers the best of both worlds: it zeros out irrelevant columns like Lasso while keeping correlated informative features together smoothly like Ridge.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Linear.ElasticNet` in pure TypeScript for browser and Node.js runtimes. When `l1Ratio === 0`, it delegates directly to `RidgeRegression`; when `l1Ratio === 1`, it delegates to `LassoRegression`; for intermediate values it runs regularized coordinate descent. It integrates cleanly with [`Pipeline`](/docs/apis/pipeline/index.html.md), `GridSearchCV`, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive ElasticNet playground
+
+Tune regularization strength and test noisy or outlier-contaminated datasets below. The curve is refitted live with `Linear.ElasticNet` in your browser and updates immediately when you add points.
+
+> The HTML version includes an interactive ElasticNet playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/elasticNet).
+
+## Quick start example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0, 1], [1, 1], [2, 0], [3, 0]];
+const y = [1, 2, 3, 4];
+
+const model = new Linear.ElasticNet({ alpha: 0.1, l1Ratio: 0.5 });
+model.fit(X, y);
+const pred = model.predict([[4, 0]]);
+console.log(pred);
+```
+
+### ElasticNet: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import ElasticNet
+
+model = ElasticNet(alpha=0.1, l1_ratio=0.5, max_iter=1000, tol=1e-6)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const model = new Linear.ElasticNet({
+alpha: 0.1,
+l1Ratio: 0.5,
+maxIter: 1000,
+tol: 1e-6,
+});
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Linear.ElasticNet(props?)`
+
+| Parameter      | Type      | Default | Description                                                                        |
+| -------------- | --------- | ------- | ---------------------------------------------------------------------------------- |
+| `alpha`        | `number`  | `1`     | Overall regularization multiplier controlling total penalty strength.              |
+| `l1Ratio`      | `number`  | `0.5`   | Mixing weight in `[0, 1]`. `0` equals pure L2 (Ridge), `1` equals pure L1 (Lasso). |
+| `fitIntercept` | `boolean` | `true`  | Estimate an unpenalized intercept term.                                            |
+| `maxIter`      | `number`  | `1000`  | Maximum coordinate-descent iterations.                                             |
+| `tol`          | `number`  | `1e-6`  | Convergence tolerance on coefficient updates.                                      |
+
+### Methods & tuning workflow
+
+- `fit(X: number[][], Y: number[]): void` — fits the combined L1/L2 regression model.
+- `predict(X: number[][]): number[]` — generates numeric predictions for `X`.
+- **Recommended grid**: Standardize columns with [`StandardScaler`](/docs/apis/utils/preprocessing.md) inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), then search `l1Ratio` in `[0.1, 0.5, 0.9]` and `alpha` across `[0.001, 0.01, 0.1, 1]`.
+- **Related pages**: [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [Lasso Regression](/docs/apis/linear/lassoRegression.md), [Robust Regressors](/docs/apis/linear/robustRegressors.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/ridgeClassifier -->
+
+---
+title: "RidgeClassifier in JavaScript with @kanaries/ml"
+description: "Train fast L2-regularized linear classifiers in JavaScript and TypeScript with Linear.RidgeClassifier from @kanaries/ml for browser and Node.js apps."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/ridgeClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/ridgeClassifier.md"
+---
+# RidgeClassifier in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**RidgeClassifier** repurposes L2-regularized [Ridge Regression](/docs/apis/linear/ridgeRegression.md) for binary and multiclass classification. It encodes target labels into numerical class indicators, solves one closed-form L2-penalized least-squares system per class (one-vs-rest), and predicts the class achieving the highest linear score.
+
+Compared to iterative classifiers such as [Logistic Regression](/docs/apis/linear/logisticRegression.md) or [LinearSVC](/docs/apis/svm/LinearSVC.md), `RidgeClassifier` requires no learning-rate schedule or epoch budget and fits rapidly in closed form—making it a fast, low-variance baseline on numeric tabular datasets and standardized feature matrices.
+
+Use `RidgeClassifier` when:
+
+- You want deterministic, closed-form linear classification without tuning optimizer convergence.
+- Features are correlated and benefit from L2 coefficient shrinkage (`alpha`).
+- You only need hard class labels (or combine with [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md) when calibrated probabilities are required).
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Linear.RidgeClassifier` in pure TypeScript for browser and Node.js runtimes. It sorts unique numeric class labels ascending, fits one internal `RidgeRegression` per class, integrates cleanly into [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`utils.ModelSelection`](/docs/apis/utils/modelSelection.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0, 0], [0, 1], [2, 2], [3, 2]];
+const y = [0, 0, 1, 1];
+
+const clf = new Linear.RidgeClassifier({ alpha: 1 });
+clf.fit(X, y);
+const pred = clf.predict([[1, 1], [3, 3]]);
+console.log(pred);
+```
+
+### RidgeClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import RidgeClassifier
+
+clf = RidgeClassifier(alpha=1.0, fit_intercept=True)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const clf = new Linear.RidgeClassifier({ alpha: 1.0, fitIntercept: true });
+clf.fit(XTrain, yTrain);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Linear.RidgeClassifier(props?)`
+
+| Parameter      | Type      | Default | Description                                                             |
+| -------------- | --------- | ------- | ----------------------------------------------------------------------- |
+| `alpha`        | `number`  | `1`     | Non-negative L2 regularization strength controlling variance reduction. |
+| `fitIntercept` | `boolean` | `true`  | Include an unpenalized intercept term per class model.                  |
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void` — sorts unique class labels and fits one `RidgeRegression` estimator per class.
+- `predict(testX: number[][]): number[]` — evaluates every class score and returns the label with the highest score.
+
+### Practical guidance
+
+- Standardize input columns with [`StandardScaler`](/docs/apis/utils/preprocessing.md) inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) before sweeping `alpha` across logarithmic values (`0.01`, `0.1`, `1`, `10`, `100`).
+- Need calibrated class probabilities out of the box? Compare against [`Linear.LogisticRegression`](/docs/apis/linear/logisticRegression.md) or [`DiscriminantAnalysis.LDA`](/docs/apis/discriminant-analysis/lda.md).
+- **Related pages**: [Logistic Regression](/docs/apis/linear/logisticRegression.md), [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [LinearSVC](/docs/apis/svm/LinearSVC.md), [Confusion Matrix Calculator](/tools/confusion-matrix-calculator).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/robustRegressors -->
+
+---
+title: "Robust Regression in JavaScript and TypeScript"
+description: "Fit Huber, RANSAC, Theil-Sen, and Quantile regression in JavaScript and TypeScript with @kanaries/ml to handle outliers and predict quantile bands."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/robustRegressors"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/robustRegressors.md"
+---
+# Robust Regression in JavaScript and TypeScript
+
+## Algorithm overview
+
+Ordinary least squares minimizes squared residuals, so even one corrupted sensor reading, typo, or extreme transaction can tilt the entire fitted slope dramatically. **Robust regression** estimators limit or eliminate the influence of outliers—or target conditional quantiles instead of conditional means:
+
+| Estimator           | How it resists outliers                                                    | Best when                                                                       |
+| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `HuberRegressor`    | Switches from quadratic loss to linear loss beyond `epsilon * scale`       | Moderate `y`-outliers and you want fast smooth optimization                     |
+| `RANSACRegressor`   | Repeatedly fits minimal subsets and keeps the largest consensus inlier set | Severe gross outliers (`20%–40%` bad rows) in `y`                               |
+| `TheilSenRegressor` | Computes the spatial median across many subsample slopes                   | Small-to-medium datasets with outliers in both `X` and `y`                      |
+| `QuantileRegressor` | Minimizes asymmetric pinball loss (L1 at `quantile: 0.5`) via ADMM         | Median regression or prediction intervals (for example 10th & 90th percentiles) |
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Linear.HuberRegressor`, `Linear.RANSACRegressor`, `Linear.TheilSenRegressor`, and `Linear.QuantileRegressor` in pure TypeScript for browser and Node.js apps. All four expose scikit-learn-style `fit`/`predict` APIs, integrate inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive robust regression playground
+
+Switch between Huber, RANSAC, Theil–Sen, and Quantile regression, select the outlier dataset, or click to add extreme points. Each curve refits live using `@kanaries/ml`.
+
+> The HTML version includes an interactive Robust Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/robustRegressors).
+
+## Quick start
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const model = new Linear.RANSACRegressor({ randomState: 42 });
+model.fit([[0], [1], [2], [3]], [0, 1, 20, 3]);
+console.log(model.predict([[4]]), model.inlierMask);
+```
+
+### Robust Regressors (Huber, RANSAC, TheilSen, Quantile): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import HuberRegressor, RANSACRegressor, TheilSenRegressor, QuantileRegressor
+
+huber = HuberRegressor(epsilon=1.35).fit(X, y)
+ransac = RANSACRegressor(random_state=42).fit(X, y)
+theil = TheilSenRegressor(random_state=42).fit(X, y)
+q90 = QuantileRegressor(quantile=0.9, alpha=0.01).fit(X, y)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const huber = new Linear.HuberRegressor({ epsilon: 1.35 });
+huber.fit(X, y);
+
+const ransac = new Linear.RANSACRegressor({ randomState: 42 });
+ransac.fit(X, y);
+
+const theil = new Linear.TheilSenRegressor({ randomState: 42 });
+theil.fit(X, y);
+
+const q90 = new Linear.QuantileRegressor({ quantile: 0.9, alpha: 0.01 });
+q90.fit(X, y);
+```
+
+## Detailed API reference
+
+- **`Linear.HuberRegressor({ epsilon = 1.35, alpha = 0.0001, maxIter = 100, tol = 1e-5, fitIntercept = true })`** — smaller `epsilon` (minimum `1.0`) increases robustness; exposes `coef`, `intercept`, `scale`, and boolean `outliers`.
+- **`Linear.RANSACRegressor({ estimator, minSamples, residualThreshold, maxTrials = 100, stopProbability = 0.99, randomState })`** — defaults to `LinearRegression`; exposes `estimatorFitted`, boolean `inlierMask`, and `nTrials`.
+- **`Linear.TheilSenRegressor({ nSubsamples, maxSubpopulation = 10000, maxIter = 300, tol = 1e-3, randomState })`** — exposes `coef`, `intercept`, and `nIter`.
+- **`Linear.QuantileRegressor({ quantile = 0.5, alpha = 1, fitIntercept = true, maxIter = 5000, tol = 1e-7 })`** — fits any conditional quantile in `(0, 1)` via ADMM; fit `quantile: 0.1` and `quantile: 0.9` to build an 80% prediction interval.
+- **Related pages**: [Handling Outliers in Regression Guide](/docs/guides/outliers-regression.md), [Outlier Detection Calculator](/tools/outlier-calculator), [Ridge Regression](/docs/apis/linear/ridgeRegression.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/bayesianRegressors -->
+
+---
+title: "Bayesian Ridge and ARD Regression in JavaScript"
+description: "Fit BayesianRidge and sparse ARDRegression with predictive uncertainty in JavaScript and TypeScript using @kanaries/ml. Includes live demo and sklearn guide."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/bayesianRegressors"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/bayesianRegressors.md"
+---
+# Bayesian Ridge and ARD Regression in JavaScript
+
+## Algorithm overview
+
+**Bayesian linear regression** places conjugate Gaussian–Gamma priors over regression weights and noise precision, automatically estimating regularization strength from the data via empirical Bayes (evidence maximization) instead of requiring manual `alpha` grid searches.
+
+`@kanaries/ml` provides two complementary Bayesian linear regressors:
+
+- **`BayesianRidge`**: places a single isotropic precision `lambda` across all feature weights (analogous to Ridge regression with learned regularization) and returns **predictive standard deviations** (`predictStd`) quantifying epistemic plus noise uncertainty at every test point.
+- **`ARDRegression` (Automatic Relevance Determination)**: learns a *separate* precision `lambda_j` for every feature and prunes irrelevant weights whose precision exceeds `thresholdLambda`—producing sparse models with built-in uncertainty estimates.
+
+## JavaScript implementation
+
+Both `Linear.BayesianRidge` and `Linear.ARDRegression` run in pure TypeScript across browser and Node.js runtimes, mirror scikit-learn's `BayesianRidge` and `ARDRegression` hyperparameter families, compose inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive Bayesian regression playground
+
+Compare `BayesianRidge` and `ARDRegression` while varying noise and iteration budgets. The live curve and holdout error metrics come directly from `@kanaries/ml` running in your browser.
+
+> The HTML version includes an interactive Bayesian Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/bayesianRegressors).
+
+## Quick start
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1, 3, 5, 7];
+const model = new Linear.BayesianRidge();
+model.fit(X, y);
+const mean = model.predict([[4]]);
+const standardDeviation = model.predictStd([[4]]);
+console.log({ mean, standardDeviation });
+```
+
+### BayesianRidge & ARDRegression: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import BayesianRidge, ARDRegression
+
+br = BayesianRidge(max_iter=300, tol=1e-3)
+br.fit(X_train, y_train)
+mean, std = br.predict(X_test, return_std=True)
+
+ard = ARDRegression(threshold_lambda=1e4)
+ard.fit(X_train, y_train)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const br = new Linear.BayesianRidge({ maxIter: 300, tol: 1e-3 });
+br.fit(XTrain, yTrain);
+const mean = br.predict(XTest);
+const std = br.predictStd(XTest);
+
+const ard = new Linear.ARDRegression({ thresholdLambda: 1e4 });
+ard.fit(XTrain, yTrain);
+```
+
+## Detailed API reference
+
+### Shared constructor options (`BayesianRidge` & `ARDRegression`)
+
+| Parameter                      | Type      | Default | Description                                                      |
+| ------------------------------ | --------- | ------- | ---------------------------------------------------------------- |
+| `maxIter`                      | `number`  | `300`   | Maximum empirical-Bayes update iterations.                       |
+| `tol`                          | `number`  | `1e-3`  | Convergence tolerance on weight updates.                         |
+| `alpha1` / `alpha2`            | `number`  | `1e-6`  | Gamma prior shape and rate on noise precision `alpha`.           |
+| `lambda1` / `lambda2`          | `number`  | `1e-6`  | Gamma prior shape and rate on weight precision `lambda`.         |
+| `fitIntercept`                 | `boolean` | `true`  | Center features and target to estimate an unpenalized intercept. |
+| `thresholdLambda` *(ARD only)* | `number`  | `1e4`   | Precision cutoff above which a feature weight is pruned to `0`.  |
+
+### Methods & fitted properties
+
+- `fit(X, y)` — maximizes marginal log-likelihood to learn posterior mean `coef`, posterior covariance `sigma`, noise precision `alpha`, weight precision `lambda`, `intercept`, and iteration count `nIter`.
+- `predict(X)` — returns posterior predictive means.
+- `predictStd(X)` — returns per-sample predictive standard deviations (ideal for plotting confidence bands in browser dashboards).
+- **Related pages**: [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [Gaussian Process Regressor](/docs/apis/gaussian_process/regressor.md), [Lasso Regression](/docs/apis/linear/lassoRegression.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/linear/generalizedLinearModels -->
+
+---
+title: "Poisson, Gamma & Tweedie Regression in JS"
+description: "Model count, positive skewed, and compound targets with PoissonRegressor, GammaRegressor, and TweedieRegressor in JavaScript and TypeScript using @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/linear/generalizedLinearModels"
+markdown_url: "https://ml.kanaries.net/docs/apis/linear/generalizedLinearModels.md"
+---
+# Poisson, Gamma & Tweedie Regression in JS
+
+## Algorithm overview
+
+Ordinary least squares assumes symmetric Gaussian noise with constant variance across the target range—an assumption that breaks down on **non-negative counts** (website clicks, support tickets, defect counts), **positive right-skewed continuous metrics** (response latency, order value, insurance severity), or **zero-inflated compound totals** (expected claim cost per policy).
+
+**Generalized Linear Models (GLMs)** pair a linear predictor `η = Xw + b` with a link function (such as the log link `μ = exp(η)`) and an exponential-dispersion deviance loss tailored to the target distribution:
+
+| Estimator          | Target domain               | Variance function `V(μ)`   | Typical use case                                              |
+| ------------------ | --------------------------- | -------------------------- | ------------------------------------------------------------- |
+| `PoissonRegressor` | Non-negative (`y ≥ 0`)      | `μ` (`power = 1`)          | Event counts, rates, daily conversions                        |
+| `GammaRegressor`   | Strictly positive (`y > 0`) | `μ²` (`power = 2`)         | Latency, duration, skewed spend amounts                       |
+| `TweedieRegressor` | Depends on `power`          | `μ^p` (`p ≤ 0` or `p ≥ 1`) | Compound Poisson–Gamma (`1 < p < 2`) for zero-inflated totals |
+
+## JavaScript implementation
+
+`Linear.PoissonRegressor`, `Linear.GammaRegressor`, and `Linear.TweedieRegressor` in `@kanaries/ml` optimize L2-regularized deviance via damped Newton updates with a guarded line search in pure TypeScript—ensuring strictly positive log-link predictions in browsers and Node.js without external numerical libraries. All three serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Interactive generalized linear model playground
+
+Switch between Poisson, Gamma, and Tweedie regression, tune L2 regularization (`alpha`), and add positive observations directly on the plot. The fitted curve updates live using `@kanaries/ml`.
+
+> The HTML version includes an interactive Generalized Linear Models playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/generalizedLinearModels).
+
+## Quick start
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const model = new Linear.PoissonRegressor({ alpha: 0.1 });
+model.fit([[0], [1], [2]], [1, 2, 4]);
+console.log(model.predict([[3]]));
+```
+
+### Poisson, Gamma & Tweedie Regressors: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.linear_model import PoissonRegressor, GammaRegressor, TweedieRegressor
+
+poisson = PoissonRegressor(alpha=0.1).fit(X, y_counts)
+gamma = GammaRegressor(alpha=0.1).fit(X, y_positive)
+tweedie = TweedieRegressor(power=1.5, alpha=0.1, link="log").fit(X, y_claims)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Linear } from '@kanaries/ml';
+
+const poisson = new Linear.PoissonRegressor({ alpha: 0.1 });
+poisson.fit(X, yCounts);
+
+const gamma = new Linear.GammaRegressor({ alpha: 0.1 });
+gamma.fit(X, yPositive);
+
+const tweedie = new Linear.TweedieRegressor({ power: 1.5, alpha: 0.1, link: 'log' });
+tweedie.fit(X, yClaims);
+```
+
+## Detailed API reference
+
+### Constructor options
+
+| Parameter                | Type                            | Default  | Description                                                                                                                                                |
+| ------------------------ | ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alpha`                  | `number`                        | `1`      | L2 penalty strength shrinking non-intercept coefficients.                                                                                                  |
+| `fitIntercept`           | `boolean`                       | `true`   | Estimate an unpenalized intercept term.                                                                                                                    |
+| `maxIter`                | `number`                        | `100`    | Maximum Newton iterations.                                                                                                                                 |
+| `tol`                    | `number`                        | `1e-4`   | Convergence tolerance on step size / gradient norm.                                                                                                        |
+| `power` *(Tweedie only)* | `number`                        | `0`      | Variance power (`0` = Normal, `1` = Poisson, `1 < p < 2` = Compound Poisson-Gamma, `2` = Gamma, `3` = Inverse Gaussian; values in `(0, 1)` are undefined). |
+| `link` *(Tweedie only)*  | `'auto' \| 'identity' \| 'log'` | `'auto'` | `'auto'` picks `'identity'` for `power <= 0` and `'log'` for `power > 0`.                                                                                  |
+
+### Methods & properties
+
+- `fit(X, y)` / `predict(X)` — trains the GLM and predicts expected target means (strictly positive under log link).
+- Exposes fitted `coef`, `intercept`, and `nIter`.
+- **Related pages**: [Ridge Regression](/docs/apis/linear/ridgeRegression.md), [Robust Regressors](/docs/apis/linear/robustRegressors.md), [Compose (`TransformedTargetRegressor`)](/docs/apis/compose/index.html.md).

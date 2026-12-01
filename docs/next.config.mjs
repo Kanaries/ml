@@ -38,7 +38,7 @@ const config = {
           },
         ],
       },
-      ...['/llms.txt', '/llm.txt', '/llms-full.txt'].map((source) => ({
+      ...['/llms.txt', '/llm.txt', '/llms-full.txt', '/llms/:module.txt'].map((source) => ({
         source,
         headers: [
           {
@@ -51,6 +51,23 @@ const config = {
           },
         ],
       })),
+      {
+        source: '/api/agent/catalog.json',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/json; charset=utf-8',
+          },
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, follow',
+          },
+        ],
+      },
     ];
   },
   async redirects() {

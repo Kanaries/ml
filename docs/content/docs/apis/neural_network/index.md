@@ -1,40 +1,42 @@
 ---
-title: Lightweight Neural Models in JavaScript with @kanaries/ml
-description: Explore Bernoulli RBM in JavaScript and TypeScript with @kanaries/ml for feature learning and latent representation workflows.
+title: Neural Network Models in JavaScript
+description: Train MLPClassifier, MLPRegressor, and BernoulliRBM neural models in JavaScript and TypeScript with @kanaries/ml for browser, Node.js, and edge pipelines.
 ---
 
-# Lightweight Neural Models in JavaScript
+# Neural Network Models in JavaScript
 
 ## Module overview
 
-The Neural Network module currently focuses on lightweight representation learning rather than full deep learning stacks. It is useful when you want to learn latent features inside a JavaScript pipeline and then feed those features into downstream models or visual workflows.
+The Neural Network module in `@kanaries/ml` provides lightweight, zero-dependency feedforward networks and representation learners designed for classical tabular datasets. Rather than pulling in a heavy GPU tensor stack for small-to-medium numeric tables, you can train multi-layer perceptrons (`MLPClassifier`, `MLPRegressor`) or binary feature learners (`BernoulliRBM`) directly inside your JavaScript application.
 
 This module is a strong fit when:
 
-- your data can benefit from compact learned representations
-- you want a JS-native feature-learning step before a classifier or regressor
-- you are building experimentation or educational workflows around latent features
+- Your tabular features exhibit nonlinear interactions that linear models struggle to capture.
+- You need a portable neural classifier or regressor that serializes to JSON (`toJSON()` / `loadModel()`) and runs in browser tabs, Node.js APIs, or edge functions.
+- You want unsupervised binary latent feature extraction with `BernoulliRBM` ahead of a downstream linear model.
 
 ## JavaScript implementation
 
-`@kanaries/ml` provides lightweight neural feature-learning utilities in JavaScript and TypeScript so teams can keep representation learning close to the rest of the application stack. This is especially useful when transformed features need to flow directly into additional JS models, UI-driven exploration, or Node.js preprocessing stages.
+`@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer).
 
-If someone searches for "Bernoulli RBM in JavaScript" or "feature learning in TypeScript", this module is the right entry point.
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
 
 ## Quick navigation
 
-- [Bernoulli RBM](bernoulliRBM): learn latent binary features from binary or binarized inputs
+- [MLPClassifier](mlpClassifier): binary and multiclass feedforward neural classifier with `predictProba()` and Adam/SGD solvers.
+- [MLPRegressor](mlpRegressor): nonlinear feedforward neural regressor with squared loss and validation R² early stopping.
+- [Bernoulli RBM](bernoulliRBM): unsupervised latent binary feature extractor trained with contrastive divergence.
 
 ## Detailed module guide
 
-### How to choose an algorithm
+### How to choose an estimator
 
-1. Start with [Bernoulli RBM](bernoulliRBM) when your inputs are binary or can be meaningfully binarized.
-2. Use the learned features as an experimental preprocessing step before downstream classifiers or regressors.
-3. Compare downstream lift against raw features before adopting the representation in production.
+1. Start with [MLPClassifier](mlpClassifier) for nonlinear binary or multiclass classification on scaled tabular inputs.
+2. Choose [MLPRegressor](mlpRegressor) when continuous targets depend nonlinearly on multiple numeric features.
+3. Use [Bernoulli RBM](bernoulliRBM) when your inputs are binary or binarized and you want compact latent features before a downstream classifier.
 
 ### JavaScript deployment notes
 
-- Keep datasets moderate in size when running iterative representation learning in the browser.
-- Use this module mainly for preprocessing, feature learning, and experimentation rather than as a complete neural stack.
-- Pair learned features with simpler downstream estimators when you want the rest of the pipeline to remain easy to operate.
+- Always pair `MLPClassifier` and `MLPRegressor` with `utils.Preprocessing.StandardScaler` inside a [`Pipeline`](/docs/apis/pipeline) so gradients converge cleanly.
+- Set `randomState` for deterministic training and benchmark against simpler baselines like `Linear.LogisticRegression`, `Linear.RidgeRegression`, or `Ensemble.HistGradientBoostingClassifier`.
+- Offload larger browser training loops with [`utils.asyncMode`](/docs/apis/utils/asyncMode) to keep UI rendering smooth.
