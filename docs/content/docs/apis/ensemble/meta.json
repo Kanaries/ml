@@ -1,0 +1,20 @@
+{
+  "title": "Ensemble",
+  "pages": [
+    "index",
+    "iforest",
+    "randomForestClassifier",
+    "randomForestRegressor",
+    "baggingClassifier",
+    "baggingRegressor",
+    "extraTreesClassifier",
+    "extraTreesRegressor",
+    "adaboostClassifier",
+    "adaboostRegressor",
+    "gradientBoostingClassifier",
+    "gradientBoostingRegressor",
+    "histGradientBoosting",
+    "xgboostClassifier",
+    "xgboostRegressor"
+  ]
+}

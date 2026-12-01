@@ -1,0 +1,14 @@
+{
+  "title": "Clustering",
+  "pages": [
+    "index",
+    "kmeans",
+    "eMeans",
+    "dbscan",
+    "hdbscan",
+    "meanShift",
+    "optics",
+    "kmeansPlusPlus",
+    "advancedClustering"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Semi-Supervised",
+  "pages": [
+    "index",
+    "labelPropagation",
+    "labelSpreading",
+    "selfTrainingClassifier"
+  ]
+}

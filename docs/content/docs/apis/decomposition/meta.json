@@ -1,0 +1,15 @@
+{
+  "title": "Decomposition",
+  "pages": [
+    "index",
+    "pca",
+    "sparsePCA",
+    "truncatedSVD",
+    "kernelPCA",
+    "fastICA",
+    "nmf",
+    "incrementalPCA",
+    "factorAnalysis",
+    "latentDirichletAllocation"
+  ]
+}

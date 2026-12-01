@@ -1,0 +1,735 @@
+# @kanaries/ml — utils module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils -->
+
+---
+title: "Machine Learning Utilities in JavaScript with @kanaries/ml"
+description: "Use @kanaries/ml JavaScript ML utilities for preprocessing, train/test splitting, cross-validation, statistics, sampling, and Web Worker async execution."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/index.html.md"
+---
+# Machine Learning Utilities in JavaScript
+
+## Module overview
+
+The Utils module contains workflow helpers that make machine learning code easier to integrate into real JavaScript applications. These utilities are useful when the challenge is preparing data, validating models, or making model execution behave well inside browser or Node.js environments.
+
+This module is a strong fit when:
+
+- you need preprocessing, sampling, model selection, or simple statistics
+- you need non-blocking execution around training or inference
+- application responsiveness matters as much as model quality
+- you want ML helpers that work naturally with the rest of a JS stack
+
+## JavaScript implementation
+
+`@kanaries/ml` provides utility helpers in JavaScript and TypeScript so teams can shape data preparation, validation, execution behavior, integration patterns, and developer ergonomics without leaving the main application runtime. These helpers are especially useful in UI-heavy products and services where ML work should not block interaction or event-loop responsiveness.
+
+If someone searches for "machine learning utilities in JavaScript", "preprocessing in TypeScript", or "async ML execution in TypeScript", this module is the right entry point.
+
+## Quick navigation
+
+- [Preprocessing](/docs/apis/utils/preprocessing.md): scale, normalize, encode, impute, and select features
+- [Advanced preprocessing](/docs/apis/utils/advancedPreprocessing.md): spline bases, target encoding, and multi-label indicators
+- [Model inspection](/docs/apis/utils/inspection.md): permutation importance and partial dependence
+- [Sampling](/docs/apis/utils/sampling.md): sample arrays and create train/test splits
+- [ModelSelection](/docs/apis/utils/modelSelection.md): run K-fold splits, cross-validation, grid search, and randomized search
+- [Stat](/docs/apis/utils/stat.md): compute lightweight statistics used in ML workflows
+- [asyncMode](/docs/apis/utils/asyncMode.md): run synchronous functions in a worker-like async execution path
+
+## Detailed module guide
+
+### How to use this module
+
+1. Start with [Preprocessing](/docs/apis/utils/preprocessing.md) and [Sampling](/docs/apis/utils/sampling.md) to make training data model-ready.
+2. Use [ModelSelection](/docs/apis/utils/modelSelection.md) to compare estimators and tune parameters.
+3. Use [asyncMode](/docs/apis/utils/asyncMode.md) when training or inference should not block the main browser thread or Node.js event loop.
+4. Pair utilities with model modules so application behavior stays predictable under load.
+
+### JavaScript deployment notes
+
+- Utilities matter most when ML code runs inside interactive or latency-sensitive product surfaces.
+- Use them to keep heavy work off the main thread when responsiveness is part of the user experience.
+- Combine them with the rest of the API catalog to build production-friendly JS ML workflows.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/preprocessing -->
+
+---
+title: "Preprocessing Utilities in JavaScript with @kanaries/ml"
+description: "Scale numeric columns, encode categories, impute missing values, and filter features in JavaScript and TypeScript with utils.Preprocessing from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/preprocessing"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/preprocessing.md"
+---
+# Preprocessing Utilities in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+Raw tabular inputs rarely enter a machine learning estimator unchanged. Distance-based models ([K-Means](/docs/apis/clusters/kmeans.md), [k-NN](/docs/apis/neighbors/knn.md), [DBSCAN](/docs/apis/clusters/dbscan.md)) and regularized linear models ([Ridge](/docs/apis/linear/ridgeRegression.md), [Lasso](/docs/apis/linear/lassoRegression.md), [SVC](/docs/apis/svm/SVC.md)) degrade sharply when one column spans `[0, 100000]` while another sits in `[0, 1]`. Categorical strings must be encoded numerically, missing values must be imputed, and zero-variance columns should be removed before fitting.
+
+`utils.Preprocessing` provides scikit-learn-style fit/transform preprocessors that learn training statistics once and replay them identically on validation and production inputs—preventing train/test leakage when wrapped inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) or [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
+
+## JavaScript implementation
+
+All scalers, normalizers, encoders, `SimpleImputer`, `VarianceThreshold`, and `SelectKBest` live under `import { utils } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes, and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const scaler = new utils.Preprocessing.StandardScaler();
+const scaled = scaler.fitTransform([[1, 10], [2, 20], [3, 30]]);
+
+const encoder = new utils.Preprocessing.OneHotEncoder({ drop: 'ifBinary' });
+const encoded = encoder.fitTransform([
+  ['red', 'S'],
+  ['blue', 'M'],
+]);
+console.log({ scaled, encoded });
+```
+
+### StandardScaler & OneHotEncoder: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+
+X_scaled = StandardScaler().fit_transform(X_train)
+X_ohe = OneHotEncoder(drop="if_binary").fit_transform(X_cat)
+X_imp = SimpleImputer(strategy="median").fit_transform(X_missing)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const XScaled = new utils.Preprocessing.StandardScaler().fitTransform(XTrain);
+const XOhe = new utils.Preprocessing.OneHotEncoder({ drop: 'ifBinary' }).fitTransform(XCat);
+const XImp = new utils.Preprocessing.SimpleImputer({ strategy: 'median' }).fitTransform(XMissing);
+```
+
+## Detailed API reference
+
+### Scalers & normalizers
+
+| Class            | Options                                     | Methods                                                |
+| ---------------- | ------------------------------------------- | ------------------------------------------------------ |
+| `StandardScaler` | `{ withMean = true, withStd = true }`       | `fit`, `transform`, `fitTransform`, `inverseTransform` |
+| `MinMaxScaler`   | `{ featureRange = [0, 1] }`                 | `fit`, `transform`, `fitTransform`, `inverseTransform` |
+| `MaxAbsScaler`   | none                                        | `fit`, `transform`, `fitTransform`, `inverseTransform` |
+| `Normalizer`     | `{ norm = 'l2' }` (`'l1' \| 'l2' \| 'max'`) | `fit` (no-op), `transform`, `fitTransform`             |
+
+### Encoders, imputation & filtering
+
+- **Encoders**: `LabelEncoder()` (numeric class labels), `OrdinalEncoder()`, `OneHotEncoder({ drop?: 'none' | 'first' | 'ifBinary' })`, and `Binarizer({ threshold?: number })`.
+- **Simple imputation**: `SimpleImputer({ strategy?: 'mean' | 'median' | 'mostFrequent' | 'constant', fillValue?, missingValues? })`. For correlated numeric columns, see [`Impute.IterativeImputer`](/docs/apis/impute/iterativeImputer.md).
+- **Filtering**: `VarianceThreshold({ threshold?: number })`, `fRegression(X, y)`, and `SelectKBest({ k?: number, scoreFunc? })`.
+- **Related pages**: [Advanced Preprocessing (Splines & TargetEncoder)](/docs/apis/utils/advancedPreprocessing.md), [ML Pipelines](/docs/apis/pipeline/index.html.md), [ColumnTransformer](/docs/apis/pipeline/column-transformer.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/advancedPreprocessing -->
+
+---
+title: "Spline, Target & Multi-Label Encoders in JS"
+description: "Build B-spline bases, cross-fitted TargetEncoder features, and MultiLabelBinarizer matrices in JavaScript and TypeScript with @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/advancedPreprocessing"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/advancedPreprocessing.md"
+---
+# Spline, Target & Multi-Label Encoders in JS
+
+## Algorithm overview
+
+Standard scaling and one-hot encoding break down on three common tabular feature patterns:
+
+- **Smooth nonlinear numeric curves**: [`SplineTransformer`](#splinetransformer) expands each numeric column into piecewise-polynomial **B-spline basis functions**, letting linear models ([Ridge](/docs/apis/linear/ridgeRegression.md), [LogisticRegression](/docs/apis/linear/logisticRegression.md)) capture flexible smooth curves without the wild boundary oscillations of high-degree global polynomials.
+- **High-cardinality categoricals** (postal codes, product SKUs, user segments): one-hot encoding explodes feature width, whereas [`TargetEncoder`](#targetencoder) replaces each category with a smoothed empirical target mean—using **internal cross-fitting** during `fitTransform()` to prevent target leakage.
+- **Multi-label tag arrays** (`['search', 'ml']`): [`MultiLabelBinarizer`](#multilabelbinarizer) converts variable-length label sets into fixed binary indicator matrices (`number[][]` or sparse [`CSRMatrix`](/docs/apis/data/index.html.md)).
+
+## JavaScript implementation
+
+`@kanaries/ml` exports `utils.SplineTransformer`, `utils.TargetEncoder`, and `utils.MultiLabelBinarizer` in pure TypeScript for browser and Node.js pipelines. All three integrate seamlessly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const spline = new utils.SplineTransformer({ nKnots: 4, degree: 3 });
+const curved = spline.fitTransform([[0], [1], [2], [3]]);
+
+const encoder = new utils.TargetEncoder({ smooth: 2, cv: 3 });
+const encoded = encoder.fitTransform(
+  [['free'], ['pro'], ['free'], ['team'], ['pro'], ['team']],
+  [2, 12, 4, 20, 10, 22],
+);
+
+const labels = new utils.MultiLabelBinarizer();
+const indicators = labels.fitTransform([['search', 'ml'], ['charts'], []]);
+console.log({ curved, encoded, indicators });
+```
+
+### SplineTransformer, TargetEncoder & MultiLabelBinarizer: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.preprocessing import SplineTransformer, TargetEncoder, MultiLabelBinarizer
+
+X_spline = SplineTransformer(n_knots=4, degree=3).fit_transform(X_num)
+X_target = TargetEncoder(smooth="auto", cv=3).fit_transform(X_cat, y)
+Y_multi = MultiLabelBinarizer().fit_transform([["search", "ml"], ["charts"], []])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const XSpline = new utils.SplineTransformer({ nKnots: 4, degree: 3 }).fitTransform(XNum);
+const XTarget = new utils.TargetEncoder({ smooth: 2, cv: 3 }).fitTransform(XCat, y);
+const YMulti = new utils.MultiLabelBinarizer().fitTransform([['search', 'ml'], ['charts'], []]);
+```
+
+## Detailed API reference
+
+### `SplineTransformer`
+
+Accepts `nKnots`, `degree`, `knots` (`'uniform'`, `'quantile'`, or explicit per-feature knot arrays), `extrapolation`, and `includeBias`.
+
+### `TargetEncoder`
+
+Accepts `categories`, `targetType` (`'auto'`, `'continuous'`, or `'binary'`), `smooth`, `cv`, `shuffle`, and `randomState`. During `fitTransform(X, y)`, out-of-fold cross-fitting keeps each sample's own target out of its encoded value; during `transform(XTest)`, unseen categories safely fall back to the global training target mean.
+
+### `MultiLabelBinarizer`
+
+Accepts optional ordered `classes` and `sparseOutput: boolean`. Exposes `fit`, `transform`, `fitTransform`, `inverseTransform`, and fitted `classes`.
+
+- **Related pages**: [Preprocessing Utilities](/docs/apis/utils/preprocessing.md), [ClassifierChain](/docs/apis/multioutput/classifierChain.md), [Polynomial Regression](/docs/apis/linear/polynomialRegression.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/inspection -->
+
+---
+title: "Permutation Importance & PDP in JavaScript"
+description: "Explain any trained JS/TS model with model-agnostic permutationImportance and partialDependence (PDP) plots using @kanaries/ml in browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/inspection"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/inspection.md"
+---
+# Permutation Importance & PDP in JavaScript
+
+## Algorithm overview
+
+Accuracy metrics tell you *how well* a model performs, but product teams, auditors, and analysts need to know *why* it predicts what it does. **Model-agnostic inspection** works identically across linear models, trees, ensembles, SVMs, k-NN, and full [`Pipeline`](/docs/apis/pipeline/index.html.md) objects without relying on estimator internals:
+
+- **`permutationImportance`**: measures how much a fitted model's validation score drops when a single feature column is randomly shuffled across rows (repeated `nRepeats` times for mean and standard deviation). Unlike tree impurity importance—which biases toward high-cardinality numeric columns and evaluates training data—permutation importance runs cleanly on **held-out test sets**.
+- **`partialDependence` (PDP)**: evaluates how average predictions change as one feature (1D curve) or two features (2D surface) sweep across a quantile grid while keeping all other columns at their observed values.
+
+## JavaScript implementation
+
+`@kanaries/ml` exposes `utils.permutationImportance` and `utils.partialDependence` in pure TypeScript for browser dashboards and Node.js analytics jobs—making it straightforward to render live feature-importance bar charts and PDP response curves alongside client-side models.
+
+## Quick start
+
+```ts
+import { Linear, utils } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 0], [2, 1], [3, 1]];
+const y = [0, 2, 4, 6];
+const model = new Linear.LinearRegression();
+model.fit(X, y);
+
+const importance = utils.permutationImportance(model, X, y, {
+  nRepeats: 10,
+  randomState: 42,
+});
+const dependence = utils.partialDependence(model, X, [0], {
+  gridResolution: 20,
+});
+console.log({ importancesMean: importance.importancesMean, gridLen: dependence.gridValues[0].length });
+```
+
+### permutationImportance & partialDependence: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.inspection import permutation_importance, partial_dependence
+
+imp = permutation_importance(model, X_test, y_test, n_repeats=10, random_state=42)
+pdp = partial_dependence(model, X_test, features=[0], grid_resolution=50)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const imp = utils.permutationImportance(model, XTest, yTest, {
+nRepeats: 10,
+randomState: 42,
+});
+const pdp = utils.partialDependence(model, XTest, [0], {
+gridResolution: 50,
+});
+```
+
+## Detailed API reference
+
+- **`utils.permutationImportance(estimator, X, y, { nRepeats = 5, randomState?, scoring? })`** — returns `{ importances: number[][], importancesMean: number[], importancesStd: number[] }`. Always pass a held-out validation/test set to measure true generalization importance.
+- **`utils.partialDependence(estimator, X, features, { gridResolution = 100, percentiles = [0.05, 0.95] })`** — accepts 1 or 2 column indices (`[col]` or `[colA, colB]`) and returns `gridValues` and averaged predictions matching the grid shape.
+- **Related pages**: [Feature Selection](/docs/apis/feature_selection/index.html.md), [Evaluation Metrics](/docs/apis/metrics/index.html.md), [ML Pipelines](/docs/apis/pipeline/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/sampling -->
+
+---
+title: "Sampling Utilities in JavaScript with @kanaries/ml"
+description: "Create reproducible train/test splits and random subsets of JavaScript arrays with utils.Sampling.trainTestSplit and std from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/sampling"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/sampling.md"
+---
+# Sampling Utilities in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+Honest model evaluation always starts by holding out unseen test data before fitting scalers, selectors, or estimators. **Sampling utilities** let you partition paired feature matrices `X` and target vectors `y` into reproducible training and test splits (`trainTestSplit`) or draw random samples without replacement (`std`) directly from standard JavaScript arrays.
+
+Because `trainTestSplit` accepts a deterministic `randomState` seed, experiments across browser sessions, CI tests, and Node.js training jobs evaluate on the exact same holdout split every time.
+
+## JavaScript implementation
+
+`@kanaries/ml` exports generic sampling helpers under `utils.Sampling`. Because both helpers operate on generic TypeScript arrays (`X[]`, `Y[]`), you can split raw `string[]` text corpora, structured objects, or numeric `number[][]` matrices with full type preservation.
+
+## Quick start example
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4]];
+const y = [0, 0, 1, 1, 1];
+
+const split = utils.Sampling.trainTestSplit(X, y, {
+  testSize: 0.4,
+  randomState: 42,
+});
+
+const sample = utils.Sampling.std([1, 2, 3, 4, 5], 3);
+console.log({ split, sample });
+```
+
+### trainTestSplit: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+  X, y, test_size=0.2, shuffle=True, random_state=42
+)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const { XTrain, XTest, yTrain, yTest } = utils.Sampling.trainTestSplit(X, y, {
+testSize: 0.2,
+shuffle: true,
+randomState: 42,
+});
+```
+
+## Detailed API reference
+
+### `utils.Sampling.trainTestSplit(X, y?, options?)`
+
+| Option        | Type      | Default     | Description                                                                                        |
+| ------------- | --------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `testSize`    | `number`  | `0.25`      | Fraction in `(0, 1)` or exact integer count of held-out rows.                                      |
+| `shuffle`     | `boolean` | `true`      | Randomly permute indices before splitting (`false` keeps temporal order for time-series holdouts). |
+| `randomState` | `number`  | `undefined` | Seed for deterministic shuffling.                                                                  |
+
+Returns `{ XTrain, XTest, yTrain?, yTest? }`.
+
+### `utils.Sampling.std(arr, size)`
+
+Returns a uniform random sample of length `size` drawn **without replacement**. If `size >= arr.length`, returns a shallow copy.
+
+### When to use K-Fold or Group Splitters
+
+- For robust hyperparameter tuning or small datasets, prefer K-Fold / Stratified K-Fold in [`utils.ModelSelection`](/docs/apis/utils/modelSelection.md).
+- When multiple rows share a user, patient, or session ID, prevent entity leakage with [`GroupShuffleSplit` or `StratifiedGroupKFold`](/docs/apis/utils/groupSplitters.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/modelSelection -->
+
+---
+title: "Model Selection Utilities in JavaScript with @kanaries/ml"
+description: "Run cross-validation, K-fold splits, grid search, and randomized search with the @kanaries/ml ModelSelection JavaScript implementation."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/modelSelection"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/modelSelection.md"
+---
+# Model Selection Utilities in JavaScript
+
+## Algorithm overview
+
+Model selection utilities estimate model quality across data splits and search over hyperparameters. They are useful when a single train/test score is too fragile or when you need a repeatable way to choose parameters.
+
+## JavaScript implementation
+
+`@kanaries/ml` exports these helpers under `utils.ModelSelection`, enabling cross-validation workflows inside browser analysis tools and Node.js services.
+
+## Quick start example
+
+```ts
+import { Linear, Metrics, utils } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4], [5]];
+const y = [0, 0, 0, 1, 1, 1];
+
+const scores = utils.ModelSelection.crossValScore(
+  () => new Linear.RidgeClassifier({ alpha: 1 }),
+  X,
+  y,
+  { cv: 3, scoring: Metrics.accuracyScore },
+);
+console.log(scores);
+
+const predictions = utils.ModelSelection.crossValPredict(
+  () => new Linear.RidgeClassifier({ alpha: 1 }),
+  X,
+  y,
+  { cv: 3 },
+);
+```
+
+## Detailed API reference
+
+### Splitters
+
+```ts
+new utils.ModelSelection.KFold({
+  nSplits?: number;
+  shuffle?: boolean;
+  randomState?: number;
+})
+
+new utils.ModelSelection.StratifiedKFold({
+  nSplits?: number;
+  shuffle?: boolean;
+  randomState?: number;
+})
+```
+
+Both splitters expose:
+
+- `split(X: any[], y?: any[]): { trainIndices: number[]; testIndices: number[] }[]`
+
+`StratifiedKFold` requires labels and preserves class balance across folds.
+
+For repeated-entity datasets, use [GroupShuffleSplit or StratifiedGroupKFold](/docs/apis/utils/groupSplitters.md) so a user, patient, session, or device never appears in both train and test partitions.
+
+### Cross-validation
+
+```ts
+utils.ModelSelection.crossValScore(
+  estimatorFactory: () => EstimatorLike,
+  X: number[][],
+  y: number[],
+  options?: {
+    cv?: number | SplitterLike;
+    scoring?: (actual: number[], expected: number[]) => number;
+  },
+): number[]
+```
+
+The estimator returned by `estimatorFactory` must implement `fit` and `predict`. If no `scoring` is provided, the helper uses the estimator `score` method when available, otherwise accuracy.
+
+### Out-of-fold predictions
+
+```ts
+utils.ModelSelection.crossValPredict(
+  estimatorFactory: () => EstimatorLike,
+  X: number[][],
+  y: number[],
+  options?: { cv?: number | SplitterLike; groups?: unknown[] },
+): number[]
+```
+
+`crossValPredict` fits a fresh estimator for every fold and restores predictions to the original sample order. Numeric/default CV uses `StratifiedKFold` for classifiers and `KFold` for regressors. A custom splitter must place every sample in exactly one test fold; overlaps and incomplete partitions raise errors.
+
+### Search estimators
+
+```ts
+new utils.ModelSelection.GridSearchCV({
+  estimatorFactory,
+  paramGrid,
+  cv,
+  scoring,
+  refit,
+})
+
+new utils.ModelSelection.RandomizedSearchCV({
+  estimatorFactory,
+  paramDistributions,
+  nIter,
+  cv,
+  scoring,
+  randomState,
+  refit,
+})
+```
+
+Both search classes expose:
+
+- `fit(X: number[][], y: number[]): void`
+- `predict(X: number[][]): number[]`
+- `score(X: number[][], y: number[]): number`
+- public `bestParams`, `bestScore`, and `bestEstimator`
+
+`estimatorFactory` receives a parameter object and must return an estimator with `fit` and `predict`.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/groupSplitters -->
+
+---
+title: "Group Cross-Validation Splitters in JavaScript"
+description: "Prevent entity leakage in cross-validation with GroupShuffleSplit and StratifiedGroupKFold in JavaScript and TypeScript using @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/groupSplitters"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/groupSplitters.md"
+---
+# Group Cross-Validation Splitters in JavaScript
+
+## Algorithm overview
+
+Standard random K-Fold and train/test splits silently leak information whenever multiple observations belong to the same underlying **group**—such as repeated medical measurements from the same patient, multiple clicks from the same user session, or telemetry rows from the same IoT device. When rows from the same entity appear in both train and validation folds, a model can memorize entity idiosyncrasies and report artificially inflated accuracy that collapses on unseen users in production.
+
+**Group-aware cross-validation splitters** enforce a strict invariant: every row sharing a `group` identifier is placed together on only one side of each train/test split:
+
+- **`GroupShuffleSplit`**: generates `nSplits` random group-level train/test partitions where fractional `testSize`/`trainSize` refers to the fraction of **unique groups**, not rows.
+- **`StratifiedGroupKFold`**: partitions groups into `nSplits` non-overlapping folds while greedily balancing **class label proportions** across folds—essential for imbalanced classification with grouped entities.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds.
+
+## Quick start example
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3], [4], [5]];
+const y = [0, 0, 1, 1, 0, 1];
+const patientIds = ['a', 'a', 'b', 'b', 'c', 'c'];
+
+const folds = new utils.ModelSelection.StratifiedGroupKFold({
+  nSplits: 3,
+  shuffle: true,
+  randomState: 42,
+}).split(X, y, patientIds);
+console.log(folds);
+```
+
+### StratifiedGroupKFold & GroupShuffleSplit: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.model_selection import StratifiedGroupKFold, GroupShuffleSplit
+
+sgkf = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=42)
+folds = list(sgkf.split(X, y, groups=patient_ids))
+
+gss = GroupShuffleSplit(n_splits=5, test_size=0.2, random_state=42)
+splits = list(gss.split(X, y, groups=patient_ids))
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const sgkf = new utils.ModelSelection.StratifiedGroupKFold({
+nSplits: 3,
+shuffle: true,
+randomState: 42,
+});
+const folds = sgkf.split(X, y, patientIds);
+
+const gss = new utils.ModelSelection.GroupShuffleSplit({
+nSplits: 5,
+testSize: 0.2,
+randomState: 42,
+});
+const splits = gss.split(X, y, patientIds);
+```
+
+## Detailed API reference
+
+| Class                  | Options                                                | `split()` return value                            |
+| ---------------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| `GroupShuffleSplit`    | `{ nSplits = 5, testSize?, trainSize?, randomState? }` | `FoldIndices[]` (`{ trainIndices, testIndices }`) |
+| `StratifiedGroupKFold` | `{ nSplits = 5, shuffle = false, randomState? }`       | `FoldIndices[]` (`y` and `groups` required)       |
+
+- **Related pages**: [Model Selection & Grid Search](/docs/apis/utils/modelSelection.md), [Sampling Utilities](/docs/apis/utils/sampling.md), [ML Pipelines](/docs/apis/pipeline/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/stat -->
+
+---
+title: "Statistical Utilities in JavaScript with @kanaries/ml"
+description: "Compute mode, mean, probability normalization, Shannon entropy, and Gini impurity in JavaScript and TypeScript with utils.Stat from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/stat"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/stat.md"
+---
+# Statistical Utilities in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+Decision trees, split-quality diagnostics, and exploratory data checks all rely on a core set of fast summary and impurity functions:
+
+- **Central tendency (`mode`, `mean`)**: compute the most frequent discrete value or arithmetic mean of a numeric vector.
+- **Distribution conversion (`freqs2Probs`)**: normalize non-negative frequency counts into a probability distribution summing to `1`.
+- **Node impurity (`entropy`, `gini`)**: quantify class uncertainty inside a group of counts—Shannon entropy (`-Σ p log₂ p`) and Gini impurity (`1 - Σ p²`) are the exact split criteria used inside [`Tree.DecisionTreeClassifier`](/docs/apis/tree/decisionTreeClassifier.md).
+
+## JavaScript implementation
+
+`@kanaries/ml` exposes these zero-dependency helpers under `utils.Stat` for both browser and Node.js codebases, so custom tree diagnostics, interactive educational demos, and data-profiling panels can share the same tested math routines used internally by the library.
+
+## Quick start example
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const majority = utils.Stat.mode([1, 1, 2, 3]);
+const avg = utils.Stat.mean([1, 2, 3]);
+const probs = utils.Stat.freqs2Probs([2, 2, 4]);
+const entropy = utils.Stat.entropy([2, 2, 4]);
+const gini = utils.Stat.gini([2, 2, 4]);
+console.log({ majority, avg, probs, entropy, gini });
+```
+
+### Entropy & Gini Impurity: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+import numpy as np
+from scipy.stats import entropy
+
+counts = np.array([2, 2, 4], dtype=float)
+probs = counts / counts.sum()
+h = entropy(probs, base=2)
+gini = 1.0 - np.sum(probs ** 2)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const counts = [2, 2, 4];
+const probs = utils.Stat.freqs2Probs(counts);
+const h = utils.Stat.entropy(counts);
+const gini = utils.Stat.gini(counts);
+```
+
+## Detailed API reference
+
+| Function                 | Signature                       | Description                                                                       |
+| ------------------------ | ------------------------------- | --------------------------------------------------------------------------------- |
+| `utils.Stat.mode`        | `(data: number[]) => number`    | Returns the most frequent numeric value in `data`.                                |
+| `utils.Stat.mean`        | `(data: number[]) => number`    | Returns the arithmetic mean of `data`.                                            |
+| `utils.Stat.freqs2Probs` | `(freqs: number[]) => number[]` | Normalizes a count vector by its sum into probabilities in `[0, 1]`.              |
+| `utils.Stat.entropy`     | `(data: number[]) => number`    | Converts frequency counts to probabilities and returns Shannon entropy.           |
+| `utils.Stat.gini`        | `(data: number[]) => number`    | Converts frequency counts to probabilities and returns Gini impurity `1 - Σ pᵢ²`. |
+
+- **Need variance, standard deviation, covariance, or quantiles?** See [`KMath`](/docs/apis/KMath/index.html.md) and [`Metrics`](/docs/apis/metrics/index.html.md).
+- **Related pages**: [KMath Descriptive Statistics](/docs/apis/KMath/index.html.md), [DecisionTreeClassifier](/docs/apis/tree/decisionTreeClassifier.md), [Decision Tree Playground](/playground/decision-tree).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/utils/asyncMode -->
+
+---
+title: "asyncMode in JavaScript with @kanaries/ml"
+description: "Learn what asyncMode does, when to use it, and how to run synchronous machine learning work in JavaScript without blocking browser or Node.js execution."
+canonical_url: "https://ml.kanaries.net/docs/apis/utils/asyncMode"
+markdown_url: "https://ml.kanaries.net/docs/apis/utils/asyncMode.md"
+---
+# asyncMode in JavaScript
+
+## Helper overview
+
+`asyncMode` is a utility that wraps a synchronous function so it runs in a worker-like execution path. In the browser that means a Web Worker, and in Node.js it means a worker thread.
+
+This helper is especially useful when:
+
+- model training or inference is CPU-intensive
+- you need to keep browser interfaces responsive during ML work
+- event-loop-sensitive Node.js services should avoid blocking synchronous computation
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `asyncMode` as a JavaScript and TypeScript helper for moving heavy synchronous work off the main execution path. This is particularly useful when ML logic already lives in a JS application but should not freeze the UI, delay input handling, or block other latency-sensitive work.
+
+If someone searches for "run machine learning in a Web Worker" or "async ML execution in JavaScript", this page should make it clear that `asyncMode` is the relevant integration helper.
+
+## Quick start
+
+```ts
+import { utils } from '@kanaries/ml';
+
+const heavy = (x: number) => x * x;
+const runAsync = utils.asyncMode(heavy);
+
+const result = await runAsync(5);
+console.log(result);
+```
+
+## Detailed API reference
+
+```ts
+asyncMode<P extends any[], R>(fn: (...args: P) => R): (...args: P) => Promise<R>
+```
+
+`asyncMode` takes a synchronous function and returns an async wrapper that executes the work off the main thread when supported by the runtime.
+
+### Usage notes
+
+- Wrap CPU-heavy functions rather than tiny helper functions.
+- Use this helper for responsiveness, not as a substitute for model-level optimization.
+- Profile long-running workloads and consider batching when jobs are still too large for smooth UX.
+
+### JavaScript deployment notes
+
+- In browser products, this is one of the simplest ways to keep training or inference from freezing the UI.
+- In Node.js services, it helps isolate expensive CPU work from the main event loop.
+- Pair it with model pages in this documentation when you need a production-friendly execution path.

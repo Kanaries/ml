@@ -1,0 +1,160 @@
+# @kanaries/ml — kernel module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/kernel -->
+
+---
+title: "Kernel Ridge, Density & Approximation in JS"
+description: "Use @kanaries/ml for kernel regression, density estimation and approximate nonlinear feature maps in JavaScript or TypeScript in the browser or Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/kernel"
+markdown_url: "https://ml.kanaries.net/docs/apis/kernel/index.html.md"
+---
+# Kernel methods in JavaScript
+
+## Algorithm overview
+
+Kernel methods compare samples through a similarity function instead of explicitly expanding nonlinear features. `KernelRidge` solves regularized regression in the dual; `KernelDensity` estimates a probability density from nearby observations.
+
+## JavaScript implementation
+
+`@kanaries/ml` keeps both estimators in the JavaScript runtime: fit nonlinear regression in a Node.js service, or score small density models directly in an interactive browser workflow without a Python inference endpoint. Choose this implementation when model state and product code need to share the same typed API; benchmark larger training sets because kernel matrices and pairwise scoring grow with the number of samples.
+
+## Kernel feature maps
+
+To train a linear model on nonlinear features, choose a feature width and put one of these transformers before the model in a pipeline.
+
+- Sample random Fourier features for an RBF kernel on dense or sparse inputs. [RBFSampler in JavaScript](/docs/apis/kernel/rbfSampler.md)
+- Use training rows as landmarks for RBF, polynomial, cosine, or linear kernels. [Nyström approximation in JavaScript](/docs/apis/kernel/nystroem.md)
+
+## Interactive Kernel Ridge regression playground
+
+Tune the RBF bandwidth through `gamma`, switch datasets, and add your own observations. The nonlinear curve is fitted live with `Kernel.KernelRidge`.
+
+> The HTML version includes an interactive Kernel Ridge Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/kernel).
+
+## Quick start
+
+```ts
+import { Kernel } from '@kanaries/ml';
+
+const X = [[0], [1], [2]];
+const regressor = new Kernel.KernelRidge({ kernel: 'rbf', gamma: 0.5 });
+regressor.fit(X, [0, 1, 4]);
+const density = new Kernel.KernelDensity({ bandwidth: 0.8 });
+density.fit(X);
+console.log({ prediction: regressor.predict([[1.5]]), logDensity: density.scoreSamples([[1.5]]) });
+```
+
+## Detailed API reference
+
+KernelRidge supports linear, polynomial, RBF, sigmoid, and cosine kernels. KernelDensity supports Gaussian, tophat, Epanechnikov, exponential, linear, and cosine radial kernels and exposes `scoreSamples` and `score`.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/kernel/rbfSampler -->
+
+---
+title: "RBFSampler Random Fourier Features in JavaScript"
+description: "Approximate RBF kernels with random Fourier features in JavaScript and TypeScript using RBFSampler in @kanaries/ml for dense or sparse linear models."
+canonical_url: "https://ml.kanaries.net/docs/apis/kernel/rbfSampler"
+markdown_url: "https://ml.kanaries.net/docs/apis/kernel/rbfSampler.md"
+---
+# Random Fourier features in JavaScript
+
+A linear classifier can learn a curved boundary if its input features already encode nonlinear relationships. `RBFSampler` creates such features by projecting each sample onto random directions and applying a cosine. The dot product of two transformed samples approximates their Gaussian radial basis function (RBF) kernel value. Samples close together in the original feature space tend to get a larger value.
+
+## Using RBFSampler in JavaScript
+
+Use `Kernel.RBFSampler` in a browser or Node.js pipeline when you need a nonlinear decision boundary and want to choose the feature width before fitting. With a fixed width, adding more training rows leaves the size of the fitted random feature map unchanged. Fit the sampler once and reuse it for new observations so every row is represented in the same coordinates.
+
+## Quick start
+
+The two classes below occupy opposite corners of a square. The sampler gives logistic regression nonlinear features to work with.
+
+```ts
+import { Kernel, Linear, Pipeline } from '@kanaries/ml';
+
+const model = new Pipeline({
+    steps: [
+        ['features', new Kernel.RBFSampler({ gamma: 1, nComponents: 128, randomState: 42 })],
+        ['classifier', new Linear.LogisticRegression()],
+    ],
+});
+model.fit([[-1, -1], [-1, 1], [1, -1], [1, 1]], [0, 1, 1, 0]);
+const labels = model.predict([[0.9, 1], [-1, 0.9]]);
+console.log(labels);
+```
+
+## API reference
+
+| Constructor option | Default | Meaning                                                                                                                                                                                                                                                            |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `gamma`            | `1`     | Nonnegative RBF coefficient. Larger values make similarity decay faster with distance. Set `'scale'` to use `1 / (nFeatures × variance)`, using the variance of all training entries including zeros. Constant training data uses a coefficient of 1 in this mode. |
+| `nComponents`      | `100`   | Positive integer giving the output width. Increasing it typically improves the kernel approximation and increases computation and storage.                                                                                                                         |
+| `randomState`      | Unset   | Unsigned 32-bit integer seed for repeatable draws of the random weights and offsets.                                                                                                                                                                               |
+
+- `fit(X)` learns a feature map for the input width. Both a dense numeric matrix and a `CSRMatrix` are supported.
+- `transform(X)` returns a dense `number[][]` with one row per input sample and `nComponents` columns. The input must have the same number of columns used for fitting.
+- `fitTransform(X)` fits the map and returns the transformed training rows.
+- `randomWeights` contains one row per input feature and one column per output component. `randomOffset` contains the offsets used inside the cosines.
+
+For text classification, a `FeatureExtraction.TfidfVectorizer` can feed its sparse output directly into the sampler. The fitted weights still occupy `nFeatures × nComponents` numbers, and the transformed batch occupies `nRows × nComponents` numbers. These two sizes help you choose a feature width for a browser memory budget.
+
+[scikit-learn RBFSampler reference](https://scikit-learn.org/stable/modules/generated/sklearn.kernel_approximation.RBFSampler.html)
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/kernel/nystroem -->
+
+---
+title: "Nyström Kernel Approximation in JavaScript"
+description: "Use @kanaries/ml to build nonlinear features from sampled landmarks with the Nyström method in JavaScript or TypeScript for browser and Node.js models."
+canonical_url: "https://ml.kanaries.net/docs/apis/kernel/nystroem"
+markdown_url: "https://ml.kanaries.net/docs/apis/kernel/nystroem.md"
+---
+# Nyström kernel approximation in JavaScript
+
+A kernel matrix stores the similarity of every training sample to every other sample. The Nyström method chooses a smaller set of training rows as landmarks. Each new row becomes a vector of similarities to those landmarks, normalized so feature dot products approximate the original kernel.
+
+## Using Nystroem in JavaScript
+
+`Kernel.Nystroem` lets you train with landmarks in Node.js or in a browser and reuse the same feature map at prediction time. Choose the kernel to express how your samples should be compared. The landmark count controls both the output width and the size of the square matrix that must be decomposed during fitting.
+
+## Quick start
+
+Fit an RBF feature map and a ridge regressor together. Keeping both steps in a pipeline lets you apply the fitted map when predicting new values.
+
+```ts
+import { Kernel, Linear, Pipeline } from '@kanaries/ml';
+
+const model = new Pipeline({
+    steps: [
+        ['features', new Kernel.Nystroem({ kernel: 'rbf', gamma: 0.5, nComponents: 3, randomState: 17 })],
+        ['regressor', new Linear.Ridge({ alpha: 0.1 })],
+    ],
+});
+model.fit([[-2], [-1], [0], [1], [2]], [4, 1, 0, 1, 4]);
+const predictions = model.predict([[-1.5], [0.5]]);
+console.log(predictions);
+```
+
+## API reference
+
+| Constructor option | Default | Meaning                                                                                                                                                             |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kernel`           | `'rbf'` | Similarity function. Supported values are `'rbf'`, `'linear'`, `'poly'`, and `'cosine'`.                                                                            |
+| `nComponents`      | `100`   | Requested number of distinct training row indices to sample as landmarks. The fitted width is the smaller of this positive integer and the number of training rows. |
+| `gamma`            | `null`  | Nonnegative RBF or polynomial kernel coefficient. The default uses the reciprocal of the input feature count.                                                       |
+| `degree`           | `3`     | Positive integer polynomial kernel degree.                                                                                                                          |
+| `coef0`            | `1`     | Constant added before raising the polynomial kernel to its specified degree.                                                                                        |
+| `randomState`      | Unset   | Unsigned 32-bit integer seed for reproducible landmark selection.                                                                                                   |
+
+- `fit(X)` selects landmarks from a dense numeric matrix and computes the normalization from their kernel matrix.
+- `transform(X)` returns one dense row per sample and one column per fitted landmark. Input rows must have the same feature count as the training data.
+- `fitTransform(X)` fits and returns the transformed training data.
+- `components` holds the landmark rows, and `componentIndices` gives their indices in the training matrix. `normalization` holds the square normalization matrix for the selected landmarks.
+
+For an initial experiment, try a small landmark count, then increase it while measuring held-out prediction quality and fit time. Doubling the count quadruples the number of entries in the landmark kernel matrix.
+
+[scikit-learn Nystroem reference](https://scikit-learn.org/stable/modules/generated/sklearn.kernel_approximation.Nystroem.html)

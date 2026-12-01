@@ -1,16 +1,45 @@
 import { Inverse } from '../algebra';
+import { TransformerBase } from '../base/transformer';
+import { registerEstimator, Params } from '../base/estimator';
+import { createRandomGenerator } from '../utils/random';
 
-export class LocallyLinearEmbedding {
+export interface LocallyLinearEmbeddingProps {
+    nNeighbors?: number;
+    nComponents?: number;
+    reg?: number;
+    randomState?: number;
+}
+
+export class LocallyLinearEmbedding extends TransformerBase {
     private nNeighbors: number;
     private nComponents: number;
     private reg: number;
+    private randomState?: number;
     private trainX: number[][] = [];
     private trainY: number[][] = [];
 
-    constructor(nNeighbors: number = 5, nComponents: number = 2, reg: number = 0.001) {
+    constructor(props?: LocallyLinearEmbeddingProps);
+    /** @deprecated positional form; prefer the props-object constructor */
+    constructor(nNeighbors?: number, nComponents?: number, reg?: number, randomState?: number);
+    constructor(arg0: LocallyLinearEmbeddingProps | number = {}, nComponentsArg: number = 2, regArg: number = 0.001, randomStateArg?: number) {
+        super();
+        const props: LocallyLinearEmbeddingProps = typeof arg0 === 'number'
+            ? { nNeighbors: arg0, nComponents: nComponentsArg, reg: regArg, randomState: randomStateArg }
+            : arg0;
+        const { nNeighbors = 5, nComponents = 2, reg = 0.001, randomState } = props;
         this.nNeighbors = nNeighbors;
         this.nComponents = nComponents;
         this.reg = reg;
+        this.randomState = randomState;
+    }
+
+    public getParams(): Params {
+        return {
+            nNeighbors: this.nNeighbors,
+            nComponents: this.nComponents,
+            reg: this.reg,
+            randomState: this.randomState,
+        };
     }
 
     private static dot(a: number[], b: number[]): number {
@@ -41,8 +70,8 @@ export class LocallyLinearEmbedding {
         return A.map(r => r.slice());
     }
 
-    private static powerIteration(A: number[][], iter: number = 100): { value: number; vector: number[] } {
-        let v: number[] = Array(A.length).fill(0).map(() => Math.random());
+    private static powerIteration(A: number[][], rng: () => number, iter: number = 100): { value: number; vector: number[] } {
+        let v: number[] = Array(A.length).fill(0).map(() => rng());
         v = LocallyLinearEmbedding.normalize(v);
         for (let i = 0; i < iter; i++) {
             const Av = LocallyLinearEmbedding.matVecMul(A, v);
@@ -138,9 +167,10 @@ export class LocallyLinearEmbedding {
         let invM = Inverse.elementary(M);
         if (invM === false) throw new Error('failed to invert matrix');
         const A = LocallyLinearEmbedding.cloneMatrix(invM as number[][]);
+        const rng = createRandomGenerator(this.randomState);
         const eigenVecs: number[][] = [];
         for (let c = 0; c < this.nComponents + 1; c++) {
-            const { value, vector } = LocallyLinearEmbedding.powerIteration(A, 200);
+            const { value, vector } = LocallyLinearEmbedding.powerIteration(A, rng, 200);
             eigenVecs.push(vector.slice());
             const outer = LocallyLinearEmbedding.outer(vector, vector);
             for (let i = 0; i < n; i++) {
@@ -176,8 +206,13 @@ export class LocallyLinearEmbedding {
         return result;
     }
 
+    /**
+     * Fit and return the training embedding directly (not `transform(X)`,
+     * which would re-estimate reconstruction weights out-of-sample).
+     */
     public fitTransform(X: number[][]): number[][] {
         this.fit(X);
         return this.trainY;
     }
 }
+registerEstimator('LocallyLinearEmbedding', LocallyLinearEmbedding);

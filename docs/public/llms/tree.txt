@@ -1,0 +1,506 @@
+# @kanaries/ml — tree module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/tree -->
+
+---
+title: "Tree Models in JavaScript with @kanaries/ml"
+description: "Explore decision trees and extra trees in JavaScript and TypeScript with @kanaries/ml for interpretable tabular classification and regression."
+canonical_url: "https://ml.kanaries.net/docs/apis/tree"
+markdown_url: "https://ml.kanaries.net/docs/apis/tree/index.html.md"
+---
+# Tree Models in JavaScript
+
+## Module overview
+
+The Tree module provides interpretable tree-based models for tabular classification and regression. These algorithms are useful when you want rule-like behavior, easy debugging, and models whose decisions can be traced through human-readable splits.
+
+This module is a strong fit when:
+
+- explainability matters alongside predictive quality
+- tabular data contains non-linear feature interactions
+- you want to compare standard tree behavior with more randomized extra tree variants
+
+## JavaScript implementation
+
+`@kanaries/ml` provides tree models in JavaScript and TypeScript so teams can keep interpretable prediction logic close to product code, browser demos, and Node.js APIs. This is especially useful when engineers or stakeholders need to inspect why a model made a decision, not just what it predicted.
+
+If someone searches for "decision tree in JavaScript" or "extra tree classifier in TypeScript", this module is the right entry point.
+
+## Interactive tree model playground
+
+Change the dataset, depth, split constraint, and impurity criterion to see how a JavaScript decision tree partitions feature space. Click the chart to add an observation and refit `Tree.DecisionTreeClassifier` immediately.
+
+> The HTML version includes an interactive Decision Tree Classifier playground. You can tune the tree depth, split constraints, dataset noise, and criterion; add observations; and inspect the fitted predictions and tree structure. The guide, runnable example, and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/tree).
+
+## Quick navigation
+
+- [Decision Tree Classifier](/docs/apis/tree/decisionTreeClassifier.md)
+- [Decision Tree Regressor](/docs/apis/tree/decisionTreeRegressor.md)
+- [Extra Tree Classifier](/docs/apis/tree/extraTreeClassifier.md)
+- [Extra Tree Regressor](/docs/apis/tree/extraTreeRegressor.md)
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use decision tree variants when interpretability and clear decision paths matter most.
+2. Use extra tree variants when you want a more randomized tree baseline.
+3. Control depth and split settings carefully because tree models can overfit quickly on smaller datasets.
+
+### JavaScript deployment notes
+
+- Tree models are especially practical in product code because their behavior is straightforward to inspect.
+- Use them as strong tabular baselines before moving to boosted ensembles or kernel methods.
+- Keep model constraints simple and explicit so debugging remains easy.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/tree/decisionTreeClassifier -->
+
+---
+title: "Decision Tree Classifier in JavaScript with @kanaries/ml"
+description: "Train interpretable decision tree classifiers in JavaScript and TypeScript with @kanaries/ml. Includes interactive playground, sklearn comparison, and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/tree/decisionTreeClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/tree/decisionTreeClassifier.md"
+---
+# Decision Tree Classifier in JavaScript
+
+## Algorithm overview
+
+DecisionTreeClassifier learns human-readable if/else rules for classification tasks on tabular data.
+
+This algorithm is especially useful when:
+
+- Interpretability and decision-path transparency are important.
+- Feature interactions are non-linear and heterogeneous.
+- You need a baseline that is easy to inspect and debug.
+
+## JavaScript implementation
+
+@kanaries/ml gives JavaScript teams an interpretable decision tree classifier that fits naturally into product logic, browser demos, and Node.js APIs. This is useful when teams care about inspecting split paths, explaining predictions, or debugging model decisions in the same codebase that serves the application.
+
+Because tree behavior is easy to reason about, this implementation is especially practical in products where transparency matters more than squeezing out the last bit of benchmark accuracy.
+
+## Interactive decision tree playground
+
+Change the tree depth, split constraints, dataset, and impurity criterion below. The decision surface and tree diagram are fitted live with `Tree.DecisionTreeClassifier` in your browser. Click the chart to add a class A or class B observation and see which rule changes.
+
+> The HTML version includes an interactive Decision Tree Classifier playground. You can tune the tree depth, split constraints, dataset noise, and criterion; add observations; and inspect the fitted predictions and tree structure. The guide, runnable example, and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/tree/decisionTreeClassifier).
+
+## Quick start
+
+### DecisionTreeClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.tree import DecisionTreeClassifier
+
+X = [[0, 0], [1, 1], [1, 0], [0, 1]]
+y = [0, 1, 1, 0]
+
+clf = DecisionTreeClassifier(max_depth=3, criterion='gini', random_state=0)
+clf.fit(X, y)
+pred = clf.predict([[0.9, 0.8], [0.1, 0.2]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Tree.DecisionTreeClassifier({ max_depth: 3, criterion: 'gini' });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Tree.DecisionTreeClassifier({ max_depth: 3, criterion: 'gini' });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface DecisionTreeProps {
+    max_depth?: number;
+    min_samples_split?: number;
+    criterion?: 'entropy' | 'gini';
+}
+
+constructor(props: DecisionTreeProps = {})
+```
+
+Defaults are `max_depth: Infinity` (grow until pure or `min_samples_split` blocks a split), `min_samples_split: 2`, and `criterion: 'entropy'`.
+
+### Algorithm
+
+The classifier follows CART/sklearn split semantics:
+
+- **Criterion:** `gini` or `entropy` impurity, chosen via `criterion`.
+- **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values, and the convention is `x <= threshold` goes left (sklearn's convention).
+- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **Non-separable samples:** when no feature separates the samples in a node (for example duplicate rows with conflicting labels), the node becomes a leaf that predicts the majority class rather than creating empty children.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+
+### Implementation workflow
+
+1. Prepare cleaned tabular features and split train/validation data.
+2. Fit the classifier and inspect depth, splits, and leaf purity.
+3. Tune depth/min-sample settings to reduce overfitting.
+
+### JavaScript deployment notes
+
+- Use a decision tree classifier when interpretability and rule-like behavior matter.
+- Control depth and split thresholds to avoid overfitting on smaller tabular datasets.
+- Trees are a strong product baseline because their behavior is easy to inspect and explain.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/tree/decisionTreeRegressor -->
+
+---
+title: "Decision Tree Regressor in JavaScript with @kanaries/ml"
+description: "Fit decision tree regression models in JavaScript and TypeScript with @kanaries/ml. Includes interactive playground, split criteria, and full API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/tree/decisionTreeRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/tree/decisionTreeRegressor.md"
+---
+# Decision Tree Regressor in JavaScript
+
+## Algorithm overview
+
+DecisionTreeRegressor models non-linear numeric targets with interpretable split rules.
+
+This algorithm is especially useful when:
+
+- Linear regression misses stepwise or interaction-driven behavior.
+- You need explainable regression predictions for stakeholders.
+- Fast inference with simple control over model complexity is required.
+
+## JavaScript implementation
+
+@kanaries/ml provides a decision tree regressor for JavaScript applications that need non-linear tabular regression with understandable split rules. This is useful for product-side prediction tasks where engineers want to inspect how the model partitions the feature space rather than relying on a purely opaque regressor.
+
+In Node.js services, this keeps feature generation, prediction, and debugging in the same runtime and makes it easier to reason about errors.
+
+## Interactive decision tree playground
+
+Use the controls to change model complexity and data noise. The blue staircase is fitted live with `Tree.DecisionTreeRegressor`; each flat segment corresponds to a leaf prediction. Click anywhere in the chart to add a numeric observation and watch the tree refit.
+
+> The HTML version includes an interactive Decision Tree Regressor playground. You can tune the tree depth, split constraints, dataset noise, and criterion; add observations; and inspect the fitted predictions and tree structure. The guide, runnable example, and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/tree/decisionTreeRegressor).
+
+## Quick start
+
+### DecisionTreeRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.tree import DecisionTreeRegressor
+
+X = [[0], [1], [2], [3]]
+y = [1.0, 2.2, 2.8, 4.0]
+
+reg = DecisionTreeRegressor(max_depth=3, random_state=0)
+reg.fit(X, y)
+pred = reg.predict([[1.5], [2.5]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1.0, 2.2, 2.8, 4.0];
+
+const reg = new Tree.DecisionTreeRegressor({ max_depth: 3 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [2.5]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1.0, 2.2, 2.8, 4.0];
+
+const reg = new Tree.DecisionTreeRegressor({ max_depth: 3 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [2.5]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface RegressionTreeProps {
+    max_depth?: number;
+    min_samples_split?: number;
+}
+
+constructor(props: RegressionTreeProps = {})
+```
+
+Defaults are `max_depth: Infinity` (grow until pure or `min_samples_split` blocks a split) and `min_samples_split: 2`.
+
+### Algorithm
+
+The regressor follows CART/sklearn split semantics:
+
+- **Split criterion:** each candidate split minimizes the weighted sum of squared errors `n_l * var_l + n_r * var_r` (evaluated with a sorted prefix-sum scan), not the unweighted variance sum.
+- **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values (computed overflow-safe as `a/2 + b/2`), and the convention is `x <= threshold` goes left (sklearn's convention).
+- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `apply(testX: number[][]): number[]` — returns the depth-first leaf id each sample falls into
+- `setLeafValues(values: Map<number, number>): void` — overwrites leaf predictions by leaf id (used by boosting learners such as `GradientBoostingClassifier` for the per-leaf Newton step)
+
+### Implementation workflow
+
+1. Train with baseline depth constraints and evaluate residuals.
+2. Inspect important splits for domain plausibility.
+3. Tune split constraints to balance bias and variance.
+
+### JavaScript deployment notes
+
+- Use a decision tree regressor when linear regression misses non-linear thresholds or interactions.
+- Keep an eye on depth and minimum split settings because trees can overfit quickly.
+- This model is a good fit for interpretable tabular regression baselines in product code.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/tree/extraTreeClassifier -->
+
+---
+title: "Extra Tree Classifier in JavaScript with @kanaries/ml"
+description: "Train randomized ExtraTreeClassifier models in JavaScript and TypeScript with @kanaries/ml. Includes live tree playground, sklearn comparison, and API docs."
+canonical_url: "https://ml.kanaries.net/docs/apis/tree/extraTreeClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/tree/extraTreeClassifier.md"
+---
+# Extra Tree Classifier in JavaScript
+
+## Algorithm overview
+
+ExtraTreeClassifier injects additional split randomness to reduce variance and improve generalization in noisy settings.
+
+This algorithm is especially useful when:
+
+- Standard decision trees overfit your training set.
+- You need fast tree-based classification with stronger randomization.
+- You plan to combine trees in ensemble-style workflows.
+
+## JavaScript implementation
+
+@kanaries/ml exposes Extra Tree classification in JavaScript for workflows that want tree-based decisions with more randomized splitting behavior. This is useful for experimentation and for teams that want a fast tree baseline with slightly different bias-variance behavior than a standard decision tree.
+
+Because it runs in JS, you can compare deterministic and randomized tree variants directly inside the same product or service codebase.
+
+## Interactive Extra Tree playground
+
+Extra Trees choose randomized candidate thresholds. Keep the data and parameters fixed, then use **Reroll splits** to see how that randomness changes the learned regions. The model below runs with `Tree.ExtraTreeClassifier` directly in your browser.
+
+> The HTML version includes an interactive Extra Tree Classifier playground. You can tune the tree depth, split constraints, dataset noise, and criterion; add observations; and inspect the fitted predictions and tree structure. The guide, runnable example, and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/tree/extraTreeClassifier).
+
+## Quick start
+
+### ExtraTreeClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.tree import ExtraTreeClassifier
+
+X = [[0, 0], [1, 1], [1, 0], [0, 1]]
+y = [0, 1, 1, 0]
+
+clf = ExtraTreeClassifier(max_depth=3, criterion='gini', random_state=0)
+clf.fit(X, y)
+pred = clf.predict([[0.9, 0.8], [0.1, 0.2]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Tree.ExtraTreeClassifier({ max_depth: 3, criterion: 'gini' });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const y = [0, 1, 1, 0];
+
+const clf = new Tree.ExtraTreeClassifier({ max_depth: 3, criterion: 'gini' });
+clf.fit(X, y);
+const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface ExtraTreeProps {
+    max_depth?: number;
+    min_samples_split?: number;
+    criterion?: 'entropy' | 'gini';
+    max_features?: number;
+}
+
+constructor(props: ExtraTreeProps = {})
+```
+
+### Implementation workflow
+
+1. Train with randomized split behavior on cleaned tabular inputs.
+2. Compare validation stability against DecisionTreeClassifier.
+3. Tune depth and split constraints based on overfit indicators.
+
+### JavaScript deployment notes
+
+- Use Extra Tree classification when you want a randomized tree baseline for tabular data.
+- Compare it against the standard decision tree because the better choice depends on variance and data noise.
+- It is especially useful in experiments that later feed into larger tree ensembles.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/tree/extraTreeRegressor -->
+
+---
+title: "Extra Tree Regressor in JavaScript with @kanaries/ml"
+description: "Fit randomized ExtraTreeRegressor models in JavaScript and TypeScript with @kanaries/ml. Includes live playground, quick start code, and API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/tree/extraTreeRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/tree/extraTreeRegressor.md"
+---
+# Extra Tree Regressor in JavaScript
+
+## Algorithm overview
+
+ExtraTreeRegressor uses randomized splits for regression to reduce variance and capture non-linear structure efficiently.
+
+This algorithm is especially useful when:
+
+- DecisionTreeRegressor is too sensitive to small data perturbations.
+- You need robust tree-style regression with limited tuning overhead.
+- Non-linear relationships dominate your numeric prediction task.
+
+## JavaScript implementation
+
+@kanaries/ml provides Extra Tree regression in JavaScript for non-linear tabular prediction with randomized splitting behavior. This can be useful when you want a lightweight tree regressor that differs from a standard decision tree in how it explores split candidates.
+
+For TypeScript-based experimentation, it is a convenient way to compare deterministic and randomized tree regression strategies without switching runtimes.
+
+## Interactive Extra Tree playground
+
+Tune the depth and minimum split size, add your own observations, and reroll the randomized thresholds. The chart and tree diagram are trained live with `Tree.ExtraTreeRegressor`, so every step in the blue prediction line comes from an actual leaf.
+
+> The HTML version includes an interactive Extra Tree Regressor playground. You can tune the tree depth, split constraints, dataset noise, and criterion; add observations; and inspect the fitted predictions and tree structure. The guide, runnable example, and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/tree/extraTreeRegressor).
+
+## Quick start
+
+### ExtraTreeRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.tree import ExtraTreeRegressor
+
+X = [[0], [1], [2], [3]]
+y = [1.0, 2.0, 3.1, 4.1]
+
+reg = ExtraTreeRegressor(max_depth=3, random_state=0)
+reg.fit(X, y)
+pred = reg.predict([[1.5], [2.5]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1.0, 2.0, 3.1, 4.1];
+
+const reg = new Tree.ExtraTreeRegressor({ max_depth: 3 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [2.5]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Tree } from '@kanaries/ml';
+
+const X = [[0], [1], [2], [3]];
+const y = [1.0, 2.0, 3.1, 4.1];
+
+const reg = new Tree.ExtraTreeRegressor({ max_depth: 3 });
+reg.fit(X, y);
+const pred = reg.predict([[1.5], [2.5]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface ExtraTreeRegressorProps {
+    max_depth?: number;
+    min_samples_split?: number;
+    splitter?: 'random';
+    max_features?: number | 'sqrt' | 'log2';
+}
+
+constructor(props: ExtraTreeRegressorProps = {})
+```
+
+### Implementation workflow
+
+1. Fit with baseline constraints and inspect holdout error metrics.
+2. Benchmark against linear and decision tree baselines.
+3. Tune depth/min-sample controls for stable generalization.
+
+### JavaScript deployment notes
+
+- Use Extra Tree regression when you want a randomized tree baseline for structured regression tasks.
+- Compare it against the standard decision tree regressor to understand the stability-versus-variance tradeoff.
+- It is particularly useful as a stepping stone toward ensemble-style tree modeling.

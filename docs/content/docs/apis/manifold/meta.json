@@ -1,0 +1,11 @@
+{
+  "title": "Manifold",
+  "pages": [
+    "index",
+    "MDS",
+    "lle",
+    "tsne",
+    "spectralEmbedding",
+    "isomap"
+  ]
+}

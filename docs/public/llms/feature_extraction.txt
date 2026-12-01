@@ -1,0 +1,378 @@
+# @kanaries/ml — feature_extraction module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_extraction -->
+
+---
+title: "Text Feature Extraction in JavaScript with @kanaries/ml"
+description: "Convert raw text and dictionaries into sparse CSR count and TF-IDF matrices in JavaScript and TypeScript with @kanaries/ml for browser and Node.js NLP."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_extraction"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_extraction/index.html.md"
+---
+# Text Feature Extraction in JavaScript with @kanaries/ml
+
+## Module overview
+
+Machine learning models operate on numeric feature matrices, yet application data frequently arrives as raw strings (support tickets, search queries, product descriptions, user reviews) or semi-structured JSON objects. Materializing a dense `nDocuments × nVocabulary` array wastes memory rapidly once vocabularies reach thousands of terms.
+
+The **`FeatureExtraction`** module tokenizes text, weights informative terms, hashes high-cardinality categories, and outputs memory-efficient [`CSRMatrix`](/docs/apis/data/index.html.md) sparse matrices that flow directly through [`Pipeline`](/docs/apis/pipeline/index.html.md) into sparse-aware estimators like [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md), [`Bayes.ComplementNB`](/docs/apis/bayes/complementNB.md), and [`Decomposition.LatentDirichletAllocation`](/docs/apis/decomposition/latentDirichletAllocation.md).
+
+## JavaScript implementation
+
+`@kanaries/ml` provides the scikit-learn `feature_extraction` family in pure TypeScript for browser and Node.js runtimes—with zero Python backend or native tokenizer binaries:
+
+| Transformer                                                                                   | Input type                           | Stores vocabulary?         | Best for                                          |
+| --------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------- | ------------------------------------------------- |
+| [`CountVectorizer`](/docs/apis/feature_extraction/countVectorizer.md)                         | `string[]`                           | Yes (`Map`)                | Bag-of-words / n-gram counts, LDA topic modeling  |
+| [`TfidfTransformer`](/docs/apis/feature_extraction/tfidfTransformer.md)                       | Dense or `CSRMatrix` counts          | No (stores `idf`)          | Re-weighting precomputed count matrices           |
+| [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md)                         | `string[]`                           | Yes (`Map` + `idf`)        | End-to-end text classification & search baselines |
+| [`HashingVectorizer`](/docs/apis/feature_extraction/hashingAndDictionaries.md)                | `string[]`                           | No (stateless MurmurHash3) | Streaming or bounded-memory wide text workloads   |
+| [`DictVectorizer` / `FeatureHasher`](/docs/apis/feature_extraction/hashingAndDictionaries.md) | `Record<string, number \| string>[]` | Yes / No                   | Converting heterogeneous JS objects into matrices |
+
+## Quick start
+
+```ts
+import { Bayes, FeatureExtraction, Pipeline } from '@kanaries/ml';
+
+const model = new Pipeline({
+  steps: [
+    ['tfidf', new FeatureExtraction.TfidfVectorizer({ ngramRange: [1, 2] })],
+    ['classifier', new Bayes.MultinomialNB()],
+  ],
+});
+
+model.fit(['red apple sweet', 'blue ocean deep'], [0, 1]);
+console.log(model.predict(['sweet apple']));
+```
+
+## Choosing a feature extractor
+
+- Start with **[`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md)** for standard text classification or document similarity in browser and Node.js pipelines.
+- Use **[`CountVectorizer`](/docs/apis/feature_extraction/countVectorizer.md)** when feeding count-based generative models like [`LatentDirichletAllocation`](/docs/apis/decomposition/latentDirichletAllocation.md).
+- Switch to **[`HashingVectorizer` or `FeatureHasher`](/docs/apis/feature_extraction/hashingAndDictionaries.md)** when vocabulary size is unbounded or serialized JSON model size must stay fixed.
+- Use **[`DictVectorizer`](/docs/apis/feature_extraction/hashingAndDictionaries.md)** to one-hot encode mixed numeric and categorical JavaScript objects with invertible feature names.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_extraction/countVectorizer -->
+
+---
+title: "CountVectorizer in JavaScript and TypeScript"
+description: "Tokenize raw text into sparse CSR bag-of-words and n-gram count matrices in JavaScript and TypeScript with FeatureExtraction.CountVectorizer from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_extraction/countVectorizer"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_extraction/countVectorizer.md"
+---
+# CountVectorizer in JavaScript and TypeScript
+
+## Algorithm overview
+
+**CountVectorizer** converts a collection of raw text strings into a sparse document-term matrix of token and n-gram occurrence counts. It handles lowercasing, stop-word filtering, configurable n-gram windows (`ngramRange`), document-frequency pruning (`minDf`, `maxDf`), and vocabulary capping (`maxFeatures`).
+
+Bag-of-words count matrices are the required input for probabilistic count models such as [`Decomposition.LatentDirichletAllocation`](/docs/apis/decomposition/latentDirichletAllocation.md) and [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md), and serve as the foundation for [`TfidfTransformer`](/docs/apis/feature_extraction/tfidfTransformer.md).
+
+## JavaScript implementation
+
+`FeatureExtraction.CountVectorizer` runs in pure TypeScript across browsers and Node.js and returns a [`CSRMatrix`](/docs/apis/data/index.html.md) so large vocabularies never blow up heap memory. Fitted vocabularies serialize cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md) and compose inside [`Pipeline`](/docs/apis/pipeline/index.html.md).
+
+## Quick start example
+
+```ts
+import { FeatureExtraction } from '@kanaries/ml';
+
+const vectorizer = new FeatureExtraction.CountVectorizer({
+  ngramRange: [1, 2],
+  minDf: 1,
+  stopWords: ['the'],
+});
+const counts = vectorizer.fitTransform(['the red fox', 'the red bird']);
+console.log(vectorizer.getFeatureNamesOut(), counts.toDense());
+```
+
+### CountVectorizer: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+vec = CountVectorizer(ngram_range=(1, 2), stop_words=["the"], max_features=2000)
+X_counts = vec.fit_transform(documents)
+terms = vec.get_feature_names_out()
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { FeatureExtraction } from '@kanaries/ml';
+
+const vec = new FeatureExtraction.CountVectorizer({
+ngramRange: [1, 2],
+stopWords: ['the'],
+maxFeatures: 2000,
+});
+const XCounts = vec.fitTransform(documents);
+const terms = vec.getFeatureNamesOut();
+```
+
+## Detailed API reference
+
+### `new FeatureExtraction.CountVectorizer(props?)`
+
+| Parameter         | Type                                            | Default     | Description                                                                                                                                         |
+| ----------------- | ----------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lowercase`       | `boolean`                                       | `true`      | Lowercase input strings before tokenization.                                                                                                        |
+| `stopWords`       | `string[]`                                      | `[]`        | Exact tokens excluded from the learned vocabulary.                                                                                                  |
+| `ngramRange`      | `[number, number]`                              | `[1, 1]`    | Inclusive `[minN, maxN]` token n-gram range (for example `[1, 2]` for unigrams + bigrams).                                                          |
+| `minDf` / `maxDf` | `number`                                        | `1` / `1`   | Document-frequency bounds. Values `< 1` (`<= 1` for `maxDf`) act as proportions of total documents; integers `> 1` act as absolute document counts. |
+| `maxFeatures`     | `number`                                        | `undefined` | Retain only the top `maxFeatures` terms ordered by corpus frequency.                                                                                |
+| `binary`          | `boolean`                                       | `false`     | Store `1` for presence instead of raw counts (ideal for [`Bayes.BernoulliNB`](/docs/apis/bayes/bernoulliNB.md)).                                    |
+| `vocabulary`      | `Record<string, number> \| Map<string, number>` | `undefined` | Fixed pre-supplied term-to-index map bypassing vocabulary learning.                                                                                 |
+
+### Methods & properties
+
+- `fit(documents)` / `transform(documents)` / `fitTransform(documents)` — produce sparse `CSRMatrix` outputs.
+- `getFeatureNamesOut()` and `vocabulary` expose learned column names and a defensive `ReadonlyMap`.
+- **Related pages**: [TfidfVectorizer](/docs/apis/feature_extraction/tfidfVectorizer.md), [Latent Dirichlet Allocation](/docs/apis/decomposition/latentDirichletAllocation.md), [CSRMatrix](/docs/apis/data/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_extraction/tfidfTransformer -->
+
+---
+title: "TfidfTransformer in JavaScript and TypeScript"
+description: "Apply TF-IDF re-weighting and L1/L2 row normalization to dense or CSR count matrices in JavaScript and TypeScript with TfidfTransformer from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_extraction/tfidfTransformer"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_extraction/tfidfTransformer.md"
+---
+# TfidfTransformer in JavaScript and TypeScript
+
+## Algorithm overview
+
+**TfidfTransformer** converts an existing non-negative term-count matrix (dense `number[][]` or sparse [`CSRMatrix`](/docs/apis/data/index.html.md)) into a TF-IDF weighted sparse matrix. Scaling raw counts by inverse document frequency suppresses ubiquitous filler words while highlighting terms specific to individual documents, and L2 row normalization ensures long documents do not overwhelm short documents under dot-product or cosine similarity.
+
+Use `TfidfTransformer` separately from [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) when counts already come from a custom tokenizer, [`CountVectorizer`](/docs/apis/feature_extraction/countVectorizer.md), [`HashingVectorizer`](/docs/apis/feature_extraction/hashingAndDictionaries.md), or an upstream analytics SQL table.
+
+## JavaScript implementation
+
+`FeatureExtraction.TfidfTransformer` runs in pure TypeScript across browsers and Node.js. It accepts both dense and sparse `CSRMatrix` inputs, always returns a memory-efficient `CSRMatrix`, plugs into [`Pipeline`](/docs/apis/pipeline/index.html.md), and persists learned `idf` weights via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { FeatureExtraction } from '@kanaries/ml';
+
+const tfidf = new FeatureExtraction.TfidfTransformer({ norm: 'l2' });
+const weighted = tfidf.fitTransform([[2, 0, 1], [0, 1, 1]]);
+console.log({ idf: tfidf.idf, dense: weighted.toDense() });
+```
+
+### TfidfTransformer: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_extraction.text import TfidfTransformer
+
+tfidf = TfidfTransformer(norm="l2", use_idf=True, smooth_idf=True, sublinear_tf=False)
+X_tfidf = tfidf.fit_transform(X_counts)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { FeatureExtraction } from '@kanaries/ml';
+
+const tfidf = new FeatureExtraction.TfidfTransformer({
+norm: 'l2',
+useIdf: true,
+smoothIdf: true,
+sublinearTf: false,
+});
+const XTfidf = tfidf.fitTransform(XCounts);
+```
+
+## Detailed API reference
+
+### `new FeatureExtraction.TfidfTransformer(props?)`
+
+| Parameter     | Type                   | Default | Description                                                                                                    |
+| ------------- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `norm`        | `'l1' \| 'l2' \| null` | `'l2'`  | Row-wise normalization applied after weighting (`'l2'` makes dot products equal cosine similarity).            |
+| `useIdf`      | `boolean`              | `true`  | Multiply term frequencies by learned inverse document frequencies (`false` applies normalization only).        |
+| `smoothIdf`   | `boolean`              | `true`  | Adds `1` to document frequencies (`log((1 + n) / (1 + df)) + 1`), preventing division by zero on unseen terms. |
+| `sublinearTf` | `boolean`              | `false` | Replaces raw term frequency `tf` with `1 + log(tf)` for non-zero counts.                                       |
+
+### Methods & properties
+
+- `fit(X)` / `transform(X)` / `fitTransform(X)` — require non-negative numeric counts matching the fitted column count; return `CSRMatrix`.
+- `idf: number[]` — returns a defensive copy of learned IDF weights.
+- **Related pages**: [TfidfVectorizer](/docs/apis/feature_extraction/tfidfVectorizer.md), [CountVectorizer](/docs/apis/feature_extraction/countVectorizer.md), [CSRMatrix](/docs/apis/data/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_extraction/tfidfVectorizer -->
+
+---
+title: "TfidfVectorizer in JavaScript (Browser & Node)"
+description: "Convert raw text into normalized sparse TF-IDF CSRMatrix features in JavaScript and TypeScript with FeatureExtraction.TfidfVectorizer from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_extraction/tfidfVectorizer"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_extraction/tfidfVectorizer.md"
+---
+# TfidfVectorizer in JavaScript (Browser & Node)
+
+## Algorithm overview
+
+**TfidfVectorizer** combines tokenization, vocabulary learning, term-frequency counting, inverse-document-frequency (IDF) weighting, and row normalization into a single transformer. Words that appear in nearly every document ("the", "system", "update") are down-weighted automatically, while rare discriminative terms receive higher weight—making TF-IDF the standard workhorse for lightweight text classification, document clustering, keyword extraction, and client-side semantic search baselines.
+
+Because TF-IDF vectors are mostly zeros, returning a sparse [`CSRMatrix`](/docs/apis/data/index.html.md) avoids allocating huge dense arrays in browser tabs and Node.js services.
+
+## JavaScript implementation
+
+`FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes, FeatureExtraction, Pipeline } from '@kanaries/ml';
+
+const pipeline = new Pipeline({
+  steps: [
+    ['tfidf', new FeatureExtraction.TfidfVectorizer({ ngramRange: [1, 2] })],
+    ['nb', new Bayes.MultinomialNB()],
+  ],
+});
+pipeline.fit(['red apple sweet', 'blue sea deep'], [0, 1]);
+console.log(pipeline.predict(['deep blue ocean']));
+```
+
+### TfidfVectorizer: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
+
+pipe = Pipeline([
+  ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)),
+  ("nb", MultinomialNB()),
+])
+pipe.fit(docs_train, y_train)
+preds = pipe.predict(docs_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes, FeatureExtraction, Pipeline } from '@kanaries/ml';
+
+const pipe = new Pipeline({
+steps: [
+  ['tfidf', new FeatureExtraction.TfidfVectorizer({ ngramRange: [1, 2], sublinearTf: true })],
+  ['nb', new Bayes.MultinomialNB()],
+],
+});
+pipe.fit(docsTrain, yTrain);
+const preds = pipe.predict(docsTest);
+```
+
+## Detailed API reference
+
+### `new FeatureExtraction.TfidfVectorizer(props?)`
+
+Accepts every [`CountVectorizer`](/docs/apis/feature_extraction/countVectorizer.md) option (`lowercase`, `stopWords`, `ngramRange`, `minDf`, `maxDf`, `maxFeatures`, `binary`, `vocabulary`) plus every [`TfidfTransformer`](/docs/apis/feature_extraction/tfidfTransformer.md) option (`norm`, `useIdf`, `smoothIdf`, `sublinearTf`).
+
+### Methods & properties
+
+| Member                       | Signature                                  | Description                                                 |
+| ---------------------------- | ------------------------------------------ | ----------------------------------------------------------- |
+| `fit`                        | `(documents: string[]) => void`            | Learns vocabulary and inverse-document-frequency weights.   |
+| `transform` / `fitTransform` | `(documents: string[]) => CSRMatrix`       | Transforms raw text into a sparse TF-IDF `CSRMatrix`.       |
+| `getFeatureNamesOut`         | `() => string[]`                           | Returns vocabulary terms in column index order.             |
+| `vocabulary` / `idf`         | `ReadonlyMap<string, number>` / `number[]` | Defensive copies of the term-to-column map and IDF weights. |
+
+### Tuning tips
+
+- Set `maxFeatures` (for example `5000`) and `minDf: 2` on large browser corpora to cap vocabulary width and keep serialized `toJSON()` payloads compact.
+- Enable `sublinearTf: true` (`1 + log(tf)`) when long documents repeat keywords heavily compared to short documents.
+- **Related pages**: [CountVectorizer](/docs/apis/feature_extraction/countVectorizer.md), [TfidfTransformer](/docs/apis/feature_extraction/tfidfTransformer.md), [CSRMatrix](/docs/apis/data/index.html.md), [ComplementNB](/docs/apis/bayes/complementNB.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_extraction/hashingAndDictionaries -->
+
+---
+title: "Feature Hashing & Dict Vectorizer in JavaScript"
+description: "Extract bounded-memory hashed features or one-hot encoded JS objects in JavaScript and TypeScript with HashingVectorizer, FeatureHasher, and DictVectorizer."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_extraction/hashingAndDictionaries"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_extraction/hashingAndDictionaries.md"
+---
+# Feature Hashing & Dict Vectorizer in JavaScript
+
+## Algorithm overview
+
+Learning an explicit string-to-column vocabulary map is ideal when interpretability matters, but can consume substantial memory on streaming text, high-cardinality user IDs, or unbounded web logs. `@kanaries/ml` offers three complementary vectorizers depending on whether your inputs are raw text or structured key-value records—and whether you prefer stateless hashing or invertible names:
+
+- **`HashingVectorizer`**: stateless text tokenizer that hashes tokens via MurmurHash3 into a fixed `nFeatures`-column [`CSRMatrix`](/docs/apis/data/index.html.md)—zero `fit()` state, constant memory, instant streaming.
+- **`FeatureHasher`**: applies the same signed MurmurHash3 hashing trick to JavaScript objects (`{ city: 'NYC', age: 32 }`), `[key, value]` pairs, or string arrays.
+- **`DictVectorizer`**: learns an explicit feature vocabulary from JavaScript objects—passing numeric values through and one-hot encoding string categorical values—while supporting `getFeatureNamesOut()`, `inverseTransform()`, and `restrict()`.
+
+## JavaScript implementation
+
+All three transformers live under `import { FeatureExtraction } from '@kanaries/ml'` in pure TypeScript for browser and Node.js pipelines. Both hashers use scikit-learn-compatible MurmurHash3 column indices and alternating signs (`alternateSign: true`) to keep inner products approximately unbiased under hash collisions.
+
+## Quick start
+
+```ts
+import { FeatureExtraction } from '@kanaries/ml';
+
+const documents = ['red fox', 'blue fox'];
+const hashed = new FeatureExtraction.HashingVectorizer({ nFeatures: 4096 }).fitTransform(documents);
+
+const dictVec = new FeatureExtraction.DictVectorizer({ sparse: false });
+const rows = dictVec.fitTransform([
+  { city: 'NYC', temp: 22 },
+  { city: 'SF', temp: 16 },
+]);
+console.log({ hashedShape: hashed.shape, features: dictVec.getFeatureNamesOut(), rows });
+```
+
+### HashingVectorizer & DictVectorizer: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_extraction.text import HashingVectorizer
+from sklearn.feature_extraction import DictVectorizer, FeatureHasher
+
+X_hash = HashingVectorizer(n_features=4096).transform(documents)
+dv = DictVectorizer(sparse=False)
+X_dict = dv.fit_transform([{"city": "NYC", "temp": 22}, {"city": "SF", "temp": 16}])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { FeatureExtraction } from '@kanaries/ml';
+
+const XHash = new FeatureExtraction.HashingVectorizer({ nFeatures: 4096 }).transform(documents);
+const dv = new FeatureExtraction.DictVectorizer({ sparse: false });
+const XDict = dv.fitTransform([{ city: 'NYC', temp: 22 }, { city: 'SF', temp: 16 }]);
+```
+
+## Detailed API reference
+
+- **`HashingVectorizer({ nFeatures = 1048576, alternateSign = true, norm = 'l2', ngramRange = [1, 1], lowercase = true, stopWords = [] })`** — stateless `transform(documents)` returning `CSRMatrix`. Set `alternateSign: false` before non-negative estimators like [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md).
+- **`FeatureHasher({ nFeatures = 1048576, inputType = 'dict', alternateSign = true })`** — hashes dicts, `[name, value]` pairs, or raw token arrays into `CSRMatrix`.
+- **`DictVectorizer({ sparse = true, separator = '=', sort = true })`** — exposes `fit`, `transform`, `fitTransform`, `inverseTransform`, `restrict(support)`, `getFeatureNamesOut()`, and `vocabulary`.
+- **Related pages**: [TfidfVectorizer](/docs/apis/feature_extraction/tfidfVectorizer.md), [CountVectorizer](/docs/apis/feature_extraction/countVectorizer.md), [CSRMatrix](/docs/apis/data/index.html.md).

@@ -1,18 +1,34 @@
+import { BaseEstimator, registerEstimator, Params } from '../base/estimator';
+import { createRandomGenerator } from '../utils/random';
+
 export interface MDSOptions {
     nComponents?: number;
     dissimilarity?: 'euclidean' | 'precomputed';
+    randomState?: number;
 }
 
-export class MDS {
+// embedding-only estimator (no out-of-sample transform): extends BaseEstimator
+export class MDS extends BaseEstimator {
     private nComponents: number;
     private dissimilarity: 'euclidean' | 'precomputed';
+    private randomState?: number;
     private embedding: number[][];
 
     constructor(options: MDSOptions = {}) {
-        const { nComponents = 2, dissimilarity = 'euclidean' } = options;
+        super();
+        const { nComponents = 2, dissimilarity = 'euclidean', randomState } = options;
         this.nComponents = nComponents;
         this.dissimilarity = dissimilarity;
+        this.randomState = randomState;
         this.embedding = [];
+    }
+
+    public getParams(): Params {
+        return {
+            nComponents: this.nComponents,
+            dissimilarity: this.dissimilarity,
+            randomState: this.randomState,
+        };
     }
 
     private static pairwiseDist(X: number[][]): number[][] {
@@ -61,10 +77,10 @@ export class MDS {
         return v.map(x => x / norm);
     }
 
-    private static powerIteration(A: number[][], iter: number = 100): { value: number; vector: number[] } {
+    private static powerIteration(A: number[][], rng: () => number, iter: number = 100): { value: number; vector: number[] } {
         let v: number[] = Array(A.length)
             .fill(0)
-            .map(() => Math.random());
+            .map(() => rng());
         v = MDS.normalize(v);
         for (let i = 0; i < iter; i++) {
             const Av = MDS.matVecMul(A, v);
@@ -110,11 +126,12 @@ export class MDS {
         }
 
         let A = MDS.cloneMatrix(B);
+        const rng = createRandomGenerator(this.randomState);
         const vectors: number[][] = [];
         const values: number[] = [];
         const k = Math.min(this.nComponents, n);
         for (let c = 0; c < k; c++) {
-            const { value, vector } = MDS.powerIteration(A, 200);
+            const { value, vector } = MDS.powerIteration(A, rng, 200);
             vectors.push(vector.slice());
             values.push(value);
             const outer = MDS.outer(vector, vector);
@@ -140,3 +157,4 @@ export class MDS {
         return this.embedding;
     }
 }
+registerEstimator('MDS', MDS);

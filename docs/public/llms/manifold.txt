@@ -1,0 +1,568 @@
+# @kanaries/ml — manifold module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/manifold -->
+
+---
+title: "Manifold Learning in JavaScript with @kanaries/ml"
+description: "Explore t-SNE, MDS, Spectral Embedding, and Locally Linear Embedding in JavaScript and TypeScript with @kanaries/ml for visualization and neighborhood analysis."
+canonical_url: "https://ml.kanaries.net/docs/apis/manifold"
+markdown_url: "https://ml.kanaries.net/docs/apis/manifold/index.html.md"
+---
+# Manifold Learning in JavaScript
+
+## Module overview
+
+The Manifold module projects high-dimensional data into lower-dimensional embeddings while trying to preserve important geometric or neighborhood structure. These methods are primarily useful for visualization, exploratory analysis, and pre-processing workflows rather than for low-latency production inference.
+
+This module is a strong fit when:
+
+- you need 2D or 3D visualizations of high-dimensional data
+- local neighborhood structure matters more than raw feature axes
+- your embeddings will feed directly into browser charts or interactive analysis tools
+
+## JavaScript implementation
+
+`@kanaries/ml` provides manifold learning algorithms in JavaScript and TypeScript so teams can generate embeddings in the same runtime that renders charts, powers exploratory analysis, or prepares features in Node.js. This is especially practical for frontend-heavy tools where embedding output is consumed immediately by the UI.
+
+If someone searches for "t-SNE in JavaScript" or "Spectral Embedding in TypeScript", this module is the right entry point.
+
+## Quick navigation
+
+- [t-SNE](/docs/apis/manifold/tsne.md): local-neighborhood visualization for high-dimensional data
+- [MDS](/docs/apis/manifold/MDS.md): embeddings that preserve pairwise distance structure
+- [Locally Linear Embedding](/docs/apis/manifold/lle.md): non-linear manifold learning based on local reconstructions
+- [Spectral Embedding](/docs/apis/manifold/spectralEmbedding.md): graph-based low-dimensional embeddings
+- [Isomap](/docs/apis/manifold/isomap.md): geodesic-distance embeddings with out-of-sample transforms
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use [t-SNE](/docs/apis/manifold/tsne.md) for exploratory cluster visualization.
+2. Use [MDS](/docs/apis/manifold/MDS.md) when the main input or objective is a distance matrix.
+3. Use [Locally Linear Embedding](/docs/apis/manifold/lle.md) or [Spectral Embedding](/docs/apis/manifold/spectralEmbedding.md) when local geometry or graph structure is central to the task.
+4. Use [Isomap](/docs/apis/manifold/isomap.md) when global distances along a curved manifold matter and you need to transform new samples.
+
+### JavaScript deployment notes
+
+- Treat these methods as exploration and preprocessing tools first, not as default request-time transforms.
+- Run heavier embeddings outside the main browser thread when user interaction matters.
+- Choose based on the structure you want to preserve: local neighborhoods, graph connectivity, or pairwise distances.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/manifold/MDS -->
+
+---
+title: "Multidimensional Scaling (MDS) in JavaScript with @kanaries/ml"
+description: "Project pairwise distances into low-dimensional coordinates with Multidimensional Scaling (MDS) in JavaScript and TypeScript using @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/manifold/MDS"
+markdown_url: "https://ml.kanaries.net/docs/apis/manifold/MDS.md"
+---
+# Multidimensional Scaling (MDS) in JavaScript
+
+## Algorithm overview
+
+Multidimensional scaling using classical MDS algorithm.
+
+Classical MDS converts a distance matrix into a centered similarity matrix and
+computes its dominant eigenvectors to recover coordinates that preserve the
+original pairwise dissimilarities.
+
+MDS embeds points into lower dimensions while preserving pairwise distances as much as possible.
+
+This algorithm is especially useful when:
+
+- Distance geometry is more important than original feature axes.
+- You need interpretable 2D/3D maps for exploratory analysis.
+- You are comparing similarity relationships across entities.
+
+## JavaScript implementation
+
+@kanaries/ml makes classical multidimensional scaling available in JavaScript for cases where you care more about preserving pairwise distances than about modeling the original feature axes directly. That is useful in browser-based visualization tools, similarity explorers, and Node.js analytics pipelines that already work from distance matrices.
+
+Because MDS often feeds directly into charts and exploratory interfaces, keeping it inside the JS layer is especially practical for frontend-heavy products.
+
+## Quick start
+
+### MDS: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.manifold import MDS
+
+X = [[0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 0]]
+
+mds = MDS(n_components=2, random_state=0)
+embedding = mds.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 0]];
+
+const mds = new Manifold.MDS({ nComponents: 2 });
+const embedding = mds.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 0]];
+
+const mds = new Manifold.MDS({ nComponents: 2 });
+const embedding = mds.fitTransform(X);
+console.log(embedding);
+```
+
+## Detailed API reference
+
+```ts
+interface MDSOptions {
+    nComponents?: number;
+    dissimilarity?: 'euclidean' | 'precomputed';
+}
+constructor(options: MDSOptions = {})
+```
+
+### Options
+
+- `nComponents` (number, default `2`): dimension of the embedded space.
+- `dissimilarity` (`'euclidean'` | `'precomputed'`, default `'euclidean'`): if
+  `'precomputed'`, the input to `fitTransform` should be a distance matrix.
+
+`fitTransform(data: number[][]): number[][]` computes the embedding and returns it.
+
+`getEmbedding(): number[][]` returns the computed embedding.
+
+### Implementation workflow
+
+1. Choose or compute a distance matrix aligned with your domain.
+2. Fit MDS with target component count for visualization.
+3. Validate stress/error and inspect neighborhood preservation quality.
+
+### JavaScript deployment notes
+
+- Use MDS when your core input is a distance or dissimilarity structure rather than a traditional feature matrix.
+- It is especially valuable for interactive visualization and exploratory analysis rather than high-throughput production inference.
+- Watch dataset size because pairwise distance handling can become expensive quickly.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/manifold/lle -->
+
+---
+title: "Locally Linear Embedding in JavaScript with @kanaries/ml"
+description: "Preserve local neighborhood geometry with Locally Linear Embedding (LLE) in JavaScript and TypeScript using @kanaries/ml for browser and Node.js apps."
+canonical_url: "https://ml.kanaries.net/docs/apis/manifold/lle"
+markdown_url: "https://ml.kanaries.net/docs/apis/manifold/lle.md"
+---
+# Locally Linear Embedding in JavaScript
+
+## Algorithm overview
+
+Locally Linear Embedding (LLE) reconstructs each sample from its nearest
+neighbors and finds a low‑dimensional representation that preserves these
+local relationships.
+
+LocallyLinearEmbedding captures manifold structure by preserving local linear neighborhoods in a low-dimensional embedding.
+
+This algorithm is especially useful when:
+
+- Data lies on a non-linear manifold with meaningful local geometry.
+- You want neighborhood-preserving visualization or preprocessing.
+- Linear projection methods (like PCA) lose important local structure.
+
+## JavaScript implementation
+
+@kanaries/ml provides Locally Linear Embedding in JavaScript for teams working on non-linear visualization or manifold-aware preprocessing inside browser and Node.js applications. This is useful when you want local neighborhood structure to survive dimensionality reduction better than it would with a linear method like PCA.
+
+Running LLE in the JS stack is particularly helpful for interactive data tools where embeddings feed directly into frontend plots or exploratory workflows.
+
+## Quick start
+
+### LocallyLinearEmbedding: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.manifold import LocallyLinearEmbedding
+
+X = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]
+
+lle = LocallyLinearEmbedding(n_neighbors=3, n_components=2)
+embedding = lle.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]];
+
+const lle = new Manifold.LocallyLinearEmbedding({ nNeighbors: 3, nComponents: 2, randomState: 42 });
+const embedding = lle.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]];
+
+const lle = new Manifold.LocallyLinearEmbedding({
+  nNeighbors: 3,
+  nComponents: 2,
+  reg: 0.001,
+  randomState: 42,
+});
+const embedding = lle.fitTransform(X);
+console.log(embedding);
+```
+
+*(Also exported under the short alias `Manifold.LLE`.)*
+
+## Detailed API reference
+
+```ts
+new Manifold.LocallyLinearEmbedding(props?: {
+  nNeighbors?: number;  // default: 5
+  nComponents?: number; // default: 2
+  reg?: number;         // default: 0.001
+  randomState?: number; // optional deterministic seed
+})
+```
+
+*(Legacy positional calls remain supported for backward compatibility, but prefer the options object.)*
+
+### Parameters
+
+- `nNeighbors` (number, default `5`): how many neighbors to use for the local
+  reconstructions.
+- `nComponents` (number, default `2`): dimension of the returned embedding.
+- `reg` (number, default `0.001`): regularization value added to the covariance
+  matrix to ensure numerical stability.
+
+### Methods
+
+- `fit(X: number[][]): void`
+- `transform(X: number[][]): number[][]`
+- `fitTransform(X: number[][]): number[][]`
+
+### Implementation workflow
+
+1. Select neighborhood size based on expected local manifold smoothness.
+2. Fit and inspect embedding quality visually and with neighborhood metrics.
+3. Tune neighbors/components to balance stability and detail.
+
+### JavaScript deployment notes
+
+- Use LLE when preserving local neighborhood geometry matters more than preserving global distances.
+- Tune neighbor count carefully because it strongly affects the stability of the embedding.
+- In product code, treat it primarily as an exploratory or preprocessing tool rather than a low-latency online transform.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/manifold/tsne -->
+
+---
+title: "t-SNE in JavaScript with @kanaries/ml"
+description: "Learn what t-SNE does, when to use it, and how to run TSNE in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications."
+canonical_url: "https://ml.kanaries.net/docs/apis/manifold/tsne"
+markdown_url: "https://ml.kanaries.net/docs/apis/manifold/tsne.md"
+---
+# t-SNE in JavaScript
+
+## Algorithm overview
+
+T-distributed Stochastic Neighbor Embedding for visualizing high dimensional data.
+
+TSNE models pairwise similarities both in the original space and in the
+embedding. It iteratively updates the embedding using gradient descent to
+minimize the Kullback–Leibler divergence between these two distributions.
+
+TSNE creates low-dimensional visualizations that preserve local neighborhoods in high-dimensional data.
+
+This algorithm is especially useful when:
+
+- You need exploratory plots to inspect cluster tendencies or anomalies.
+- Local similarity is more important than global distance preservation.
+- You can afford iterative optimization for offline analysis workflows.
+
+## JavaScript implementation
+
+@kanaries/ml makes t-SNE available in JavaScript for high-dimensional visualization tasks that need to stay close to interactive frontend tools or Node.js analytics apps. This is valuable when embeddings are primarily used for charting, cluster inspection, or anomaly exploration inside a web product.
+
+Because t-SNE is usually an exploratory visualization method rather than a serving-time model, keeping it inside the JS experience can make experimentation much faster for product teams.
+
+## Quick start
+
+### TSNE: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.manifold import TSNE
+
+X = [[0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 0]]
+
+tsne = TSNE(n_components=2, perplexity=2, learning_rate=50, random_state=0)
+embedding = tsne.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 0]];
+
+const tsne = new Manifold.TSNE({ nComponents: 2, perplexity: 2, learningRate: 50, nIter: 300 });
+const embedding = tsne.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 0]];
+
+const tsne = new Manifold.TSNE({ nComponents: 2, perplexity: 2, learningRate: 50, nIter: 300 });
+const embedding = tsne.fitTransform(X);
+console.log(embedding);
+```
+
+## Detailed API reference
+
+```ts
+constructor(options: TSNEOptions = {})
+```
+
+### Options
+
+- `nComponents` (number, default `2`): embedding dimensions
+- `perplexity` (number, default `30`)
+- `learningRate` (number, default `200`)
+- `nIter` (number, default `250`)
+
+### Methods
+
+- `fit(X: number[][]): void`
+- `fitTransform(X: number[][]): number[][]`
+- `getEmbedding(): number[][]`
+
+### Implementation workflow
+
+1. Normalize inputs and optionally reduce dimensions with PCA first.
+2. Fit TSNE with tuned perplexity and iteration settings.
+3. Interpret clusters carefully and validate findings with quantitative checks.
+
+### JavaScript deployment notes
+
+- Use t-SNE for visualization and exploration, not as a primary production feature transform by default.
+- Reduce dimensions first when helpful, especially on larger feature spaces.
+- In browser apps, run t-SNE outside the main thread because iterative optimization is compute-heavy.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/manifold/spectralEmbedding -->
+
+---
+title: "Spectral Embedding in JavaScript with @kanaries/ml"
+description: "Build graph-based nonlinear embeddings with SpectralEmbedding in JavaScript and TypeScript using @kanaries/ml. Includes quick start and full API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/manifold/spectralEmbedding"
+markdown_url: "https://ml.kanaries.net/docs/apis/manifold/spectralEmbedding.md"
+---
+# Spectral Embedding in JavaScript
+
+## Algorithm overview
+
+Spectral embedding for non-linear dimensionality reduction using the Laplacian Eigenmaps algorithm.
+
+The algorithm builds a nearest‑neighbor graph from the data, computes the
+normalized graph Laplacian and uses its leading eigenvectors (except for the
+trivial one) as the embedding coordinates.
+
+SpectralEmbedding uses graph Laplacian eigenvectors to reveal manifold and community structure in data.
+
+This algorithm is especially useful when:
+
+- Graph or affinity relationships are central to your dataset.
+- You need embeddings suitable for downstream clustering.
+- Non-linear structure is not captured by purely linear projections.
+
+## JavaScript implementation
+
+@kanaries/ml brings Spectral Embedding to JavaScript for graph-like or neighborhood-based dimensionality reduction tasks. This is useful when your data relationships are better captured by local connectivity than by global linear variance, and when embeddings need to feed directly into web visualizations or JS-native downstream logic.
+
+Because many spectral workflows are exploratory, having the implementation in the same browser or Node.js runtime simplifies iteration and integration with charts.
+
+## Quick start
+
+### SpectralEmbedding: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.manifold import SpectralEmbedding
+
+X = [[0, 0], [0.2, 0.1], [1, 1], [1.1, 1.0], [3, 3]]
+
+embedding = SpectralEmbedding(n_components=2, n_neighbors=2, random_state=0)
+embedding = embedding.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0], [0.2, 0.1], [1, 1], [1.1, 1.0], [3, 3]];
+
+const model = new Manifold.SpectralEmbedding({ nComponents: 2, nNeighbors: 2 });
+const embedding = model.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0], [0.2, 0.1], [1, 1], [1.1, 1.0], [3, 3]];
+
+const model = new Manifold.SpectralEmbedding({ nComponents: 2, nNeighbors: 2 });
+const embedding = model.fitTransform(X);
+console.log(embedding);
+```
+
+## Detailed API reference
+
+```ts
+interface SpectralEmbeddingProps {
+    nComponents?: number;
+    nNeighbors?: number;
+}
+constructor(props: SpectralEmbeddingProps = {})
+```
+
+### Parameters
+
+- `nComponents` (number, default `2`): number of embedding dimensions.
+- `nNeighbors` (number, default `10`): how many neighbors are connected in the
+  affinity graph.
+
+### Methods
+
+- `fit(X: number[][]): void`
+- `fitTransform(X: number[][]): number[][]`
+- `getEmbedding(): number[][]`
+
+### Implementation workflow
+
+1. Construct an affinity graph with an appropriate similarity metric.
+2. Fit SpectralEmbedding and evaluate resulting cluster separability.
+3. Tune neighborhood/affinity parameters for stable embeddings.
+
+### JavaScript deployment notes
+
+- Spectral Embedding is a good fit when local graph structure matters more than linear explainability.
+- Normalize and validate neighborhood settings because they strongly influence the resulting embedding.
+- Use it mainly for visualization or preprocessing, then benchmark downstream utility with a supervised model.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/manifold/isomap -->
+
+---
+title: "Isomap in JavaScript and TypeScript with @kanaries/ml"
+description: "Preserve nonlinear geodesic manifold distances in JavaScript and TypeScript with Manifold.Isomap from @kanaries/ml, including out-of-sample transform()."
+canonical_url: "https://ml.kanaries.net/docs/apis/manifold/isomap"
+markdown_url: "https://ml.kanaries.net/docs/apis/manifold/isomap.md"
+---
+# Isomap in JavaScript and TypeScript with @kanaries/ml
+
+## Algorithm overview
+
+**Isomap (Isometric Feature Mapping)** is a nonlinear dimensionality-reduction algorithm that preserves global **geodesic distances** measured *along* a curved manifold rather than straight-line Euclidean chords cutting through empty space. It runs in three stages:
+
+1. Construct a `k`-nearest-neighbor graph connecting locally adjacent samples.
+2. Compute all-pairs shortest-path (geodesic) distances across the neighborhood graph.
+3. Apply classical Multidimensional Scaling (MDS) to embed the geodesic distance matrix into `nComponents` dimensions.
+
+Compared to [t-SNE](/docs/apis/manifold/tsne.md), Isomap preserves global manifold geometry and supports **out-of-sample `transform(XNew)`** on unseen points via Nyström kernel projection—making it usable both for 2D visualization and as a nonlinear feature extractor inside a [`Pipeline`](/docs/apis/pipeline/index.html.md).
+
+## JavaScript implementation
+
+`Manifold.Isomap` in `@kanaries/ml` runs in pure TypeScript across browsers and Node.js. If the `k`-NN graph breaks into disconnected components, Isomap automatically warns and bridges each component pair at its closest Euclidean samples (matching scikit-learn's recovery path).
+
+**Browser scaling guidance**: Because Isomap builds an `O(n²)` geodesic distance matrix and runs an `O(n³)` shortest-path + eigendecomposition phase, keep interactive browser datasets to a few hundred samples (or offload fitting to a Web Worker). Fitted embeddings serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const X = [[0, 0], [1, 0], [2, 1], [3, 1], [4, 2]];
+const model = new Manifold.Isomap({ nNeighbors: 2, nComponents: 2 });
+const embedding = model.fitTransform(X);
+const newPoints = model.transform([[2.5, 1]]);
+console.log({ embedding, newPoints });
+```
+
+### Isomap: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.manifold import Isomap
+
+iso = Isomap(n_neighbors=5, n_components=2)
+embedding = iso.fit_transform(X_train)
+projected = iso.transform(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Manifold } from '@kanaries/ml';
+
+const iso = new Manifold.Isomap({ nNeighbors: 5, nComponents: 2 });
+const embedding = iso.fitTransform(XTrain);
+const projected = iso.transform(XTest);
+```
+
+## Detailed API reference
+
+### `new Manifold.Isomap(props?)`
+
+| Parameter     | Type     | Default | Description                                                                                                                                          |
+| ------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nNeighbors`  | `number` | `5`     | Number of nearest neighbors per node in the neighborhood graph. Too small fractures the graph; too large creates "short-circuit" edges across folds. |
+| `nComponents` | `number` | `2`     | Target embedding dimensionality.                                                                                                                     |
+
+### Methods & properties
+
+- `fit(X)` / `fitTransform(X)` / `transform(X)` — fit geodesic manifold embedding and project training or unseen samples.
+- Read-only `embedding` (`[nSamples][nComponents]`) and `distMatrix` (`[nSamples][nSamples]` geodesic distances).
+- **Related pages**: [Locally Linear Embedding (LLE)](/docs/apis/manifold/lle.md), [t-SNE](/docs/apis/manifold/tsne.md), [MDS](/docs/apis/manifold/MDS.md), [Kernel PCA](/docs/apis/decomposition/kernelPCA.md).
