@@ -8,6 +8,8 @@ module.exports = {
             tsconfig: './config/tsconfig.cjs.json',
         }]
     },
+    // The documentation's .mjs tests use the Node.js test runner.
+    testMatch: ['**/__tests__/**/*.[jt]s?(x)', '**/?(*.)+(spec|test).[jt]s?(x)'],
     testPathIgnorePatterns: ['/node_modules/', 'test/', 'build/', 'workers/'],
     testEnvironment: 'node',
     setupFiles: ['<rootDir>/jest.setup.js']
