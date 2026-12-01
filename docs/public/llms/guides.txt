@@ -149,7 +149,7 @@ description: "Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for br
 canonical_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison"
 markdown_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md"
 ---
-# JS ML Libraries vs TensorFlow\.js & Pyodide
+# JS ML Libraries vs TensorFlow.js & Pyodide
 
 ## Why choosing the right JavaScript ML runtime matters
 
@@ -161,20 +161,20 @@ Picking the wrong runtime usually leads to one of three costly mistakes:
 - Trying to hand-build **decision trees, Isolation Forest, DBSCAN, or TF-IDF pipelines** on top of a neural-network tensor framework that was never designed for tree splits or sparse CSR text matrices.
 - Relying on native C++ Node.js bindings (`node-gyp`) that fail to install on ARM laptops, break in Cloudflare Workers / Vercel Edge, and cannot run in the browser at all.
 
-This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow\.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
+This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
 
 ## Side-by-side comparison matrix
 
-| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow\.js (`@tensorflow/tfjs`)                                   | `scikitjs`                                                      | Pyodide (CPython + scikit-learn in WASM)                                       |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow\.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
-| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow\.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
-| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                                | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
-| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                            | Impractical for standard edge memory & cold-start budgets                      |
-| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn            | Complete scikit-learn coverage                                                 |
-| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                         | Complete scikit-learn pipelines                                                |
-| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                            | `pickle` / `joblib` inside WASM virtual filesystem                             |
-| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow\.js backend                                          | Single-threaded WASM CPU                                                       |
+| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow.js (`@tensorflow/tfjs`)                                    | `scikitjs`                                                     | Pyodide (CPython + scikit-learn in WASM)                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
+| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
+| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                               | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
+| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                           | Impractical for standard edge memory & cold-start budgets                      |
+| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn           | Complete scikit-learn coverage                                                 |
+| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                        | Complete scikit-learn pipelines                                                |
+| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                           | `pickle` / `joblib` inside WASM virtual filesystem                             |
+| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow.js backend                                          | Single-threaded WASM CPU                                                       |
 
 ## When to choose each library
 
@@ -188,15 +188,15 @@ Choose `@kanaries/ml` when you need:
 - **Tiny cold starts in Node.js & Edge functions**: load a trained [`Pipeline`](/docs/apis/pipeline/index.html.md) JSON artifact with [`loadModel()`](/docs/apis/serialization/index.html.md) in sub-millisecond time inside Cloudflare Workers, Vercel Edge, or AWS Lambda without Python sidecars.
 - **Full tabular ML ergonomics in TypeScript**: combine [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), [`IterativeImputer`](/docs/apis/impute/iterativeImputer.md), [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md), [`CSRMatrix`](/docs/apis/data/index.html.md), [`CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and [`Metrics`](/docs/apis/metrics/index.html.md) with strong static typing.
 
-### 2. Choose TensorFlow\.js (or ONNX Runtime Web) for neural networks & GPU inference
+### 2. Choose TensorFlow.js (or ONNX Runtime Web) for neural networks & GPU inference
 
-If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow\.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
+If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
 
-A very common hybrid architecture uses **TensorFlow\.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
+A very common hybrid architecture uses **TensorFlow.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
 
-### 3. Choose `scikitjs` only if you are already standardized on TensorFlow\.js tensors
+### 3. Choose `scikitjs` only if you are already standardized on TensorFlow.js tensors
 
-`scikitjs` wraps TensorFlow\.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow\.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
+`scikitjs` wraps TensorFlow.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
 
 ### 4. Choose Pyodide when you need verbatim Python notebooks in the browser
 
@@ -231,7 +231,7 @@ console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
 
 ## Summary decision checklist
 
-1. **Deep learning / vision / GPU tensors?** → TensorFlow\.js or ONNX Runtime Web.
+1. **Deep learning / vision / GPU tensors?** → TensorFlow.js or ONNX Runtime Web.
 2. **In-browser Python IDE / exact CPython scientific stack?** → Pyodide.
 3. **Classical tabular ML, clustering, anomaly detection, TF-IDF, or lightweight Edge/Web Worker inference in TypeScript?** → `@kanaries/ml`.
 
@@ -435,7 +435,7 @@ See the complete lookup table in [scikit-learn Equivalents in JS & TypeScript](/
 
 Notice the two primary syntactic shifts when porting from Python to TypeScript:
 
-1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake\_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
+1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
 2. **Numeric column indices**: `ColumnTransformer` selects slices by zero-based column indices (`number[]`) over numeric `number[][]` matrices rather than pandas DataFrame column name strings. Keep a small `COLUMNS` constant map in TypeScript so feature ordering stays self-documenting and type-safe.
 
 ### End-to-End Tabular Pipeline: Python vs TypeScript: Python and JavaScript / TypeScript

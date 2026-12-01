@@ -144,7 +144,7 @@ constructor(props: SVCProps = {})
 
 - `C` (number, default `1`): regularization strength, inversely proportional to the margin softness
 - `kernel` ('linear' | 'rbf' | 'poly' | 'sigmoid', default `'rbf'`): kernel type
-- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n\_features x Var(X)), `'auto'` = 1 / n\_features
+- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n_features x Var(X)), `'auto'` = 1 / n_features
 - `degree` (number, default `3`): degree of the polynomial kernel
 - `coef0` (number, default `0`): independent term of the `poly` and `sigmoid` kernels
 - `tol` (number, default `1e-3`): KKT-violation tolerance for SMO convergence

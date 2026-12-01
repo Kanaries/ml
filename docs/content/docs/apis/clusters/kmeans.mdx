@@ -20,7 +20,7 @@ K-Means is a strong first choice when:
 
 `@kanaries/ml` provides `Clusters.KMeans` in pure TypeScript for browsers and Node.js. It supports the canonical options-object constructor (`KMeansProps`) with k-means++ initialization, `n_init` restarts (keeping the lowest-inertia run), deterministic `random_state` seeding, optional per-sample weights, and full JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
 
-Unlike server-only Python pipelines, running `Clusters.KMeans` directly in the browser lets users adjust `k`, inspect centroids, and segment CSV uploads instantaneously without uploading private data. For very large embedding tables (10,000+ vectors), see [`Clusters.EMeans`](/docs/apis/clusters/eMeans) or run fitting inside a Web Worker.
+Unlike server-only Python pipelines, running `Clusters.KMeans` directly in the browser lets users adjust `k`, inspect centroids, and segment CSV uploads instantaneously without uploading private data. To cluster your own multi-feature CSV file with automatic elbow and silhouette sweeps, open the [K-Means CSV Clustering & Elbow Calculator](/tools/kmeans-clustering-calculator). For very large embedding tables (10,000+ vectors), see [`Clusters.EMeans`](/docs/apis/clusters/eMeans) or run fitting inside a Web Worker.
 
 ## Interactive K-Means playground
 

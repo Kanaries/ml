@@ -7,7 +7,7 @@ const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   title: { absolute: 'Interactive ML Playgrounds in JavaScript — @kanaries/ml' },
-  description: 'Explore PCA, KNN, gradient descent, K-Means, decision trees, and Random Forests with interactive browser visualizations powered by @kanaries/ml.',
+  description: 'Explore PCA, KNN, gradient descent, K-Means, decision trees, Random Forests, and cross-validation splits interactively in your browser with @kanaries/ml.',
   alternates: { canonical: `${siteUrl}/playground` },
   openGraph: {
     type: 'website',
@@ -32,6 +32,7 @@ const playgrounds = [
   { href: '/playground/kmeans', title: 'K-Means visualization', description: 'Step through assignment and centroid updates on blobs, moons, and uneven clusters.' },
   { href: '/playground/decision-tree', title: 'Decision tree visualization', description: 'Tune a classifier and connect its decision regions to the fitted rule hierarchy.' },
   { href: '/playground/random-forest', title: 'Random Forest visualization', description: 'Compare a single tree with a bootstrap-aggregated forest on noisy data.' },
+  { href: '/playground/cross-validation', title: 'Cross-validation split visualizer', description: 'Compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit to spot class drift and leakage.' },
 ];
 
 export default function PlaygroundIndexPage() {

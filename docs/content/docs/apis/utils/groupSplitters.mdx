@@ -16,7 +16,7 @@ Standard random K-Fold and train/test splits silently leak information whenever 
 
 ## JavaScript implementation
 
-`@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds.
+`@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds. To see entity leakage side-by-side against `KFold` and `StratifiedKFold` on repeated-entity timelines, explore the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
 
 ## Quick start example
 

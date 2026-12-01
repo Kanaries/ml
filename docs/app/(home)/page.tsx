@@ -154,6 +154,8 @@ const INTERACTIVE_RESOURCES = [
     links: [
       { label: 'ROC-AUC & PR Curve', href: '/tools/roc-auc-calculator' },
       { label: 'Linear & Ridge Regression', href: '/tools/linear-regression-calculator' },
+      { label: 'K-Means CSV & Elbow', href: '/tools/kmeans-clustering-calculator' },
+      { label: 'TF-IDF & Cosine Similarity', href: '/tools/tfidf-calculator' },
       { label: 'Confusion Matrix & F1', href: '/tools/confusion-matrix-calculator' },
       { label: 'Logistic Regression', href: '/tools/logistic-regression-calculator' },
       { label: 'Outlier Calculator', href: '/tools/outlier-calculator' },
@@ -168,6 +170,7 @@ const INTERACTIVE_RESOURCES = [
     description: 'Drag points, tune hyperparameters, and watch live decision surfaces and optimization paths update.',
     href: '/playground',
     links: [
+      { label: 'Cross-Validation Splits', href: '/playground/cross-validation' },
       { label: 'PCA Biplot', href: '/playground/pca' },
       { label: 'KNN Boundaries', href: '/playground/knn' },
       { label: 'K-Means Steps', href: '/playground/kmeans' },

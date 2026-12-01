@@ -26,6 +26,14 @@ const landingPages = [
     title: 'Linear & Ridge Regression Calculator — CSV, R² & Residuals',
   },
   {
+    path: '/tools/kmeans-clustering-calculator',
+    title: 'K-Means CSV Clustering & Elbow Calculator — Silhouette, Free',
+  },
+  {
+    path: '/tools/tfidf-calculator',
+    title: 'TF-IDF & Cosine Similarity Calculator — Text Matrix, Free',
+  },
+  {
     path: '/tools/logistic-regression-calculator',
     title: 'Logistic Regression Calculator — Odds Ratios & Decision Boundary, Free',
   },
@@ -35,6 +43,10 @@ const landingPages = [
   { path: '/playground/kmeans' },
   { path: '/playground/decision-tree' },
   { path: '/playground/random-forest' },
+  {
+    path: '/playground/cross-validation',
+    title: 'Cross-Validation Split Visualizer — K-Fold, Stratified & Group',
+  },
 ];
 
 const contentPages = [

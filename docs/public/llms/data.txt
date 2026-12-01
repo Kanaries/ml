@@ -30,7 +30,7 @@ A **Compressed Sparse Row matrix (`CSRMatrix`)** stores only non-zero entries ac
 
 ## Quick start example
 
-### CSRMatrix vs scipy.sparse.csr\_matrix: Python and JavaScript / TypeScript
+### CSRMatrix vs scipy.sparse.csr_matrix: Python and JavaScript / TypeScript
 
 The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
 

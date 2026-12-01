@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { Clusters, Decomposition, Neighbors } from '@kanaries/ml';
+import ts from 'typescript';
+import { Clusters, Decomposition, Neighbors, utils } from '@kanaries/ml';
 
 function close(actual, expected, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} should be within ${tolerance} of ${expected}`);
@@ -49,8 +50,40 @@ test('K-Means playground engine matches sklearn 1.7.2 with identical centers', (
   close(model.getInertia(), 0.3666666666666669);
 });
 
+test('Cross-Validation playground engine audits entity leakage and temporal lookahead accurately', async () => {
+  const source = await readFile(new URL('../../components/playground/crossValidationEngine.ts', import.meta.url), 'utf8');
+  const output = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const { generateGroupedDataset, auditFolds } = await import(
+    `data:text/javascript;base64,${Buffer.from(output).toString('base64')}`
+  );
+
+  const samples = generateGroupedDataset({ nSamples: 36, nGroups: 9, positiveRate: 0.3, groupedOrder: false, seed: 42 });
+  assert.equal(samples.length, 36);
+  const X = samples.map((s) => [s.index]);
+  const y = samples.map((s) => s.y);
+  const groups = samples.map((s) => s.group);
+
+  const kfoldAudit = auditFolds(samples, new utils.ModelSelection.KFold({ nSplits: 4, shuffle: false }).split(X));
+  assert.ok(kfoldAudit.totalLeakedFoldGroups > 0, 'KFold on interleaved grouped data should expose entity leakage');
+  assert.ok(kfoldAudit.totalLookaheadViolations > 0, 'KFold on ordered time steps should expose lookahead leakage');
+
+  const groupAudit = auditFolds(samples, new utils.ModelSelection.GroupKFold({ nSplits: 4 }).split(X, y, groups));
+  assert.equal(groupAudit.totalLeakedFoldGroups, 0, 'GroupKFold must have zero entity leakage');
+
+  const sgkfAudit = auditFolds(
+    samples,
+    new utils.ModelSelection.StratifiedGroupKFold({ nSplits: 4, shuffle: true, randomState: 42 }).split(X, y, groups),
+  );
+  assert.equal(sgkfAudit.totalLeakedFoldGroups, 0, 'StratifiedGroupKFold must have zero entity leakage');
+
+  const tsAudit = auditFolds(samples, new utils.ModelSelection.TimeSeriesSplit({ nSplits: 4 }).split(X));
+  assert.equal(tsAudit.totalLookaheadViolations, 0, 'TimeSeriesSplit must have zero temporal lookahead violations');
+});
+
 test('all P1 and P2 playground pages keep the shared SEO contract', async () => {
-  for (const slug of ['pca', 'knn', 'gradient-descent', 'kmeans', 'decision-tree', 'random-forest']) {
+  for (const slug of ['pca', 'knn', 'gradient-descent', 'kmeans', 'decision-tree', 'random-forest', 'cross-validation']) {
     const source = await readFile(new URL(`../../app/playground/${slug}/page.tsx`, import.meta.url), 'utf8');
     const article = source.match(/<ToolPageLayout[\s\S]*?>([\s\S]*?)<\/ToolPageLayout>/)?.[1] ?? '';
     const words = article.replace(/<[^>]+>/g, ' ').replace(/\{[^}]+\}/g, ' ').replace(/&\w+;/g, ' ').trim().split(/\s+/).length;

@@ -233,7 +233,7 @@ Because TF-IDF vectors are mostly zeros, returning a sparse [`CSRMatrix`](/docs/
 
 ## JavaScript implementation
 
-`FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
+`FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md). Want to inspect term weights, cosine similarity heatmaps, and live search queries on your own text without writing code? Try the interactive [TF-IDF & Cosine Similarity Calculator](/tools/tfidf-calculator).
 
 ## Quick start example
 

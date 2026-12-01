@@ -23,6 +23,8 @@ const pages = [
   { file: 'app/tools/logistic-regression-calculator/page.tsx', slug: '/tools/logistic-regression-calculator', words: 1000 },
   { file: 'app/tools/roc-auc-calculator/page.tsx', slug: '/tools/roc-auc-calculator', words: 1000 },
   { file: 'app/tools/linear-regression-calculator/page.tsx', slug: '/tools/linear-regression-calculator', words: 1000 },
+  { file: 'app/tools/kmeans-clustering-calculator/page.tsx', slug: '/tools/kmeans-clustering-calculator', words: 1000 },
+  { file: 'app/tools/tfidf-calculator/page.tsx', slug: '/tools/tfidf-calculator', words: 1000 },
   { file: 'app/tools/outlier-calculator/page.tsx', slug: '/tools/outlier-calculator', words: 1000 },
   { file: 'app/tools/quadratic-regression-calculator/page.tsx', slug: '/tools/quadratic-regression-calculator', words: 1000 },
   { file: 'app/playground/pca/page.tsx', slug: '/playground/pca', words: 800 },
@@ -31,6 +33,7 @@ const pages = [
   { file: 'app/playground/kmeans/page.tsx', slug: '/playground/kmeans', words: 800 },
   { file: 'app/playground/decision-tree/page.tsx', slug: '/playground/decision-tree', words: 800 },
   { file: 'app/playground/random-forest/page.tsx', slug: '/playground/random-forest', words: 800 },
+  { file: 'app/playground/cross-validation/page.tsx', slug: '/playground/cross-validation', words: 800 },
 ];
 
 test('all calculator and playground landing pages satisfy the shared SEO template', async () => {
@@ -82,6 +85,9 @@ test('structured data, discovery, backlinks, and static OG coverage stay wired',
     fs.access(path.join(DOCS_ROOT, 'app/tools/logistic-regression-calculator/opengraph-image.tsx')),
     fs.access(path.join(DOCS_ROOT, 'app/tools/roc-auc-calculator/opengraph-image.tsx')),
     fs.access(path.join(DOCS_ROOT, 'app/tools/linear-regression-calculator/opengraph-image.tsx')),
+    fs.access(path.join(DOCS_ROOT, 'app/tools/kmeans-clustering-calculator/opengraph-image.tsx')),
+    fs.access(path.join(DOCS_ROOT, 'app/tools/tfidf-calculator/opengraph-image.tsx')),
+    fs.access(path.join(DOCS_ROOT, 'app/playground/cross-validation/opengraph-image.tsx')),
     fs.access(path.join(DOCS_ROOT, 'app/tools/quadratic-regression-calculator/opengraph-image.tsx')),
     fs.access(path.join(DOCS_ROOT, 'components/tools/ToolShareBar.tsx')),
   ]);

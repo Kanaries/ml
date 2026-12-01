@@ -72,6 +72,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     },
     {
+      url: `${siteUrl}/tools/kmeans-clustering-calculator`,
+      lastModified: appPageLastModified('tools/kmeans-clustering-calculator/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    {
+      url: `${siteUrl}/tools/tfidf-calculator`,
+      lastModified: appPageLastModified('tools/tfidf-calculator/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    {
       url: `${siteUrl}/tools/logistic-regression-calculator`,
       lastModified: appPageLastModified('tools/logistic-regression-calculator/page.tsx'),
       changeFrequency: 'monthly',
@@ -116,6 +128,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${siteUrl}/playground/random-forest`,
       lastModified: appPageLastModified('playground/random-forest/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/playground/cross-validation`,
+      lastModified: appPageLastModified('playground/cross-validation/page.tsx'),
       changeFrequency: 'monthly',
       priority: 0.8,
     },

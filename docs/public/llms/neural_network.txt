@@ -26,7 +26,7 @@ This module is a strong fit when:
 
 `@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
 
-If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow\.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
 
 ## Quick navigation
 

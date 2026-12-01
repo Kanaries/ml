@@ -163,12 +163,12 @@ new Ensemble.IsolationForest(props?: {
 
 ### Parameters
 
-| name              | type             | default   | description                                   |
-| ----------------- | ---------------- | --------- | --------------------------------------------- |
-| subsampling\_size | number           | 256       | Number of samples used to build each tree     |
-| tree\_num         | number           | 100       | Number of isolation trees in the forest       |
-| contamination     | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
-| random\_state     | number           | undefined | Seed for deterministic subsampling and splits |
+| name             | type             | default   | description                                   |
+| ---------------- | ---------------- | --------- | --------------------------------------------- |
+| subsampling_size | number           | 256       | Number of samples used to build each tree     |
+| tree_num         | number           | 100       | Number of isolation trees in the forest       |
+| contamination    | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
+| random_state     | number           | undefined | Seed for deterministic subsampling and splits |
 
 ### Algorithm
 
@@ -1004,12 +1004,12 @@ Both `n_estimators`/`nEstimators`, `learning_rate`/`learningRate`, and `randomSt
 
 ### Parameters
 
-| name           | type                  | default      | description                                                     |
-| -------------- | --------------------- | ------------ | --------------------------------------------------------------- |
-| estimator      | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
-| n\_estimators  | number                | 50           | Number of boosting rounds                                       |
-| learning\_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
-| randomState    | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
+| name          | type                  | default      | description                                                     |
+| ------------- | --------------------- | ------------ | --------------------------------------------------------------- |
+| estimator     | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
+| n_estimators  | number                | 50           | Number of boosting rounds                                       |
+| learning_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
+| randomState   | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
 
 ### Algorithm
 
@@ -1128,7 +1128,7 @@ interface GradientBoostingClassifierProps {
 constructor(props: GradientBoostingClassifierProps = {})
 ```
 
-Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -1262,7 +1262,7 @@ interface GradientBoostingRegressorProps {
 constructor(props: GradientBoostingRegressorProps = {})
 ```
 
-Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -1486,7 +1486,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -1632,7 +1632,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 

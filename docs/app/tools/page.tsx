@@ -48,6 +48,16 @@ const tools = [
     description: 'Fit OLS or L2 Ridge regression on single or multi-feature CSV data, inspect R², RMSE, standardized coefficients, and residual plots.',
   },
   {
+    href: '/tools/kmeans-clustering-calculator',
+    title: 'K-Means CSV Clustering & Elbow Calculator',
+    description: 'Cluster multi-feature CSV data in your browser, sweep k with inertia & silhouette elbow curves, inspect PCA projections, and export labeled CSV.',
+  },
+  {
+    href: '/tools/tfidf-calculator',
+    title: 'TF-IDF & Cosine Similarity Calculator',
+    description: 'Compute a TF-IDF text matrix in your browser, visualize pairwise cosine similarity heatmaps, rank live search queries, and export term weights.',
+  },
+  {
     href: '/tools/logistic-regression-calculator',
     title: 'Logistic Regression Calculator',
     description: 'Fit pasted CSV data, inspect coefficients and odds ratios, visualize a sigmoid or decision boundary, and predict new samples.',

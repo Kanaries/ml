@@ -2,15 +2,19 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
-import { Linear, Metrics } from '@kanaries/ml';
+import { Clusters, FeatureExtraction, Linear, Metrics } from '@kanaries/ml';
 
-async function loadCalculatorMetrics() {
-  const sourceUrl = new URL('../../components/tools/calculatorMetrics.ts', import.meta.url);
+async function loadTsHelper(relativePath) {
+  const sourceUrl = new URL(relativePath, import.meta.url);
   const source = await readFile(sourceUrl, 'utf8');
   const output = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   return import(`data:text/javascript;base64,${Buffer.from(output).toString('base64')}`);
+}
+
+async function loadCalculatorMetrics() {
+  return loadTsHelper('../../components/tools/calculatorMetrics.ts');
 }
 
 test('confusion-matrix calculator metrics match sklearn reference values within 1e-6', async () => {
@@ -124,4 +128,118 @@ test('shareable URL state round-trips and embed snippet preserves ?embed=1 and h
   const iframe = buildEmbedSnippet('/tools/roc-auc-calculator', 'ROC-AUC Calculator', `#s=${encoded}`);
   assert.match(iframe, /src="https:\/\/ml\.kanaries\.net\/tools\/roc-auc-calculator\?embed=1#s=/);
   assert.match(iframe, /<iframe\b/);
+});
+
+test('K-Means CSV clustering helpers and metrics match sklearn reference values within 1e-6', async () => {
+  const { standardizeFeatures, unscaleCentroids, recommendElbowK, summarizeClusters, projectTo2D } =
+    await loadTsHelper('../../components/tools/kmeansCsvMath.ts');
+
+  const X = [
+    [0, 0],
+    [0.2, 0.1],
+    [0.1, 0.3],
+    [5, 5],
+    [5.2, 4.9],
+    [4.8, 5.1],
+  ];
+  const labels = [0, 0, 0, 1, 1, 1];
+
+  // sklearn.metrics.silhouette_score / davies_bouldin_score reference values:
+  assert.ok(Math.abs(Metrics.silhouetteScore(X, labels) - 0.9600072143953833) < 1e-6);
+  assert.ok(Math.abs(Metrics.daviesBouldinScore(X, labels) - 0.04276190969596438) < 1e-6);
+
+  const { scaled, means, stds } = standardizeFeatures(X);
+  const km = new Clusters.KMeans({ n_clusters: 2, n_init: 10, random_state: 42 });
+  const pred = km.fitPredict(scaled);
+  assert.equal(new Set(pred).size, 2);
+
+  const restored = unscaleCentroids(km.getCentroids(), means, stds);
+  const sortedCenters = [...restored].sort((a, b) => a[0] - b[0]);
+  assert.ok(Math.abs(sortedCenters[0][0] - 0.1) < 1e-6);
+  assert.ok(Math.abs(sortedCenters[1][0] - 5.0) < 1e-6);
+
+  const summary = summarizeClusters(X, labels, 2);
+  assert.equal(summary.length, 2);
+  assert.equal(summary[0].count, 3);
+  assert.ok(Math.abs(summary[0].share - 0.5) < 1e-6);
+  assert.ok(Math.abs(summary[1].means[0] - 5.0) < 1e-6);
+
+  assert.equal(
+    recommendElbowK([
+      { k: 1, inertia: 100, silhouette: null },
+      { k: 2, inertia: 30, silhouette: 0.72 },
+      { k: 3, inertia: 12, silhouette: 0.85 },
+      { k: 4, inertia: 10, silhouette: 0.51 },
+    ]),
+    3,
+  );
+
+  const proj = projectTo2D(X, [[0.1, 0.1333], [5, 5]]);
+  assert.equal(proj.points.length, 6);
+  assert.equal(proj.centers.length, 2);
+});
+
+test('TF-IDF & cosine similarity calculator helpers match sklearn TfidfVectorizer within 1e-6', async () => {
+  const {
+    parseDocumentsInput,
+    computeCosineSimilarityMatrix,
+    rankTopTermsPerDocument,
+    rankCorpusTerms,
+    rankQueryAgainstCorpus,
+  } = await loadTsHelper('../../components/tools/tfidfCalcMath.ts');
+
+  const raw = [
+    'browser machine learning javascript',
+    '',
+    'machine learning clustering javascript',
+    'invoice billing refund account',
+    'account refund billing support',
+  ].join('\n');
+  const docs = parseDocumentsInput(raw);
+  assert.equal(docs.length, 4);
+
+  const vec = new FeatureExtraction.TfidfVectorizer({
+    ngramRange: [1, 1],
+    norm: 'l2',
+    smoothIdf: true,
+    sublinearTf: false,
+  });
+  const csr = vec.fitTransform(docs);
+  const dense = csr.toDense();
+  const terms = vec.getFeatureNamesOut();
+
+  // sklearn TfidfVectorizer reference vocabulary and smooth IDF:
+  assert.deepEqual(terms, [
+    'account',
+    'billing',
+    'browser',
+    'clustering',
+    'invoice',
+    'javascript',
+    'learning',
+    'machine',
+    'refund',
+    'support',
+  ]);
+  const expectedIdf = [
+    1.51082562, 1.51082562, 1.91629073, 1.91629073, 1.91629073,
+    1.51082562, 1.51082562, 1.51082562, 1.51082562, 1.91629073,
+  ];
+  vec.idf.forEach((v, i) => assert.ok(Math.abs(v - expectedIdf[i]) < 1e-6));
+
+  const sim = computeCosineSimilarityMatrix(dense);
+  assert.ok(Math.abs(sim[0][0] - 1.0) < 1e-6);
+  assert.ok(Math.abs(sim[0][1] - 0.65093281) < 1e-6);
+  assert.ok(Math.abs(sim[0][2] - 0.0) < 1e-6);
+  assert.ok(Math.abs(sim[2][3] - 0.65093281) < 1e-6);
+
+  const topPerDoc = rankTopTermsPerDocument(dense, terms, 2);
+  assert.equal(topPerDoc[0][0].term, 'browser');
+  const corpusTerms = rankCorpusTerms(dense, terms, vec.idf, 5);
+  assert.equal(corpusTerms.length, 5);
+
+  const qVec = vec.transform(['billing refund']).toDense()[0];
+  const ranked = rankQueryAgainstCorpus(qVec, dense);
+  assert.ok([2, 3].includes(ranked[0].docIndex));
+  assert.equal(ranked[3].similarity, 0);
 });

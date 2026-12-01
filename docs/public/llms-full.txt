@@ -1223,7 +1223,7 @@ K-Means is a strong first choice when:
 
 `@kanaries/ml` provides `Clusters.KMeans` in pure TypeScript for browsers and Node.js. It supports the canonical options-object constructor (`KMeansProps`) with k-means++ initialization, `n_init` restarts (keeping the lowest-inertia run), deterministic `random_state` seeding, optional per-sample weights, and full JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
-Unlike server-only Python pipelines, running `Clusters.KMeans` directly in the browser lets users adjust `k`, inspect centroids, and segment CSV uploads instantaneously without uploading private data. For very large embedding tables (10,000+ vectors), see [`Clusters.EMeans`](/docs/apis/clusters/eMeans.md) or run fitting inside a Web Worker.
+Unlike server-only Python pipelines, running `Clusters.KMeans` directly in the browser lets users adjust `k`, inspect centroids, and segment CSV uploads instantaneously without uploading private data. To cluster your own multi-feature CSV file with automatic elbow and silhouette sweeps, open the [K-Means CSV Clustering & Elbow Calculator](/tools/kmeans-clustering-calculator). For very large embedding tables (10,000+ vectors), see [`Clusters.EMeans`](/docs/apis/clusters/eMeans.md) or run fitting inside a Web Worker.
 
 ## Interactive K-Means playground
 
@@ -2154,7 +2154,7 @@ A **Compressed Sparse Row matrix (`CSRMatrix`)** stores only non-zero entries ac
 
 ## Quick start example
 
-### CSRMatrix vs scipy.sparse.csr\_matrix: Python and JavaScript / TypeScript
+### CSRMatrix vs scipy.sparse.csr_matrix: Python and JavaScript / TypeScript
 
 The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
 
@@ -3827,12 +3827,12 @@ Both `n_estimators`/`nEstimators`, `learning_rate`/`learningRate`, and `randomSt
 
 ### Parameters
 
-| name           | type                  | default      | description                                                     |
-| -------------- | --------------------- | ------------ | --------------------------------------------------------------- |
-| estimator      | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
-| n\_estimators  | number                | 50           | Number of boosting rounds                                       |
-| learning\_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
-| randomState    | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
+| name          | type                  | default      | description                                                     |
+| ------------- | --------------------- | ------------ | --------------------------------------------------------------- |
+| estimator     | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
+| n_estimators  | number                | 50           | Number of boosting rounds                                       |
+| learning_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
+| randomState   | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
 
 ### Algorithm
 
@@ -4335,7 +4335,7 @@ interface GradientBoostingClassifierProps {
 constructor(props: GradientBoostingClassifierProps = {})
 ```
 
-Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -4469,7 +4469,7 @@ interface GradientBoostingRegressorProps {
 constructor(props: GradientBoostingRegressorProps = {})
 ```
 
-Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -4692,12 +4692,12 @@ new Ensemble.IsolationForest(props?: {
 
 ### Parameters
 
-| name              | type             | default   | description                                   |
-| ----------------- | ---------------- | --------- | --------------------------------------------- |
-| subsampling\_size | number           | 256       | Number of samples used to build each tree     |
-| tree\_num         | number           | 100       | Number of isolation trees in the forest       |
-| contamination     | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
-| random\_state     | number           | undefined | Seed for deterministic subsampling and splits |
+| name             | type             | default   | description                                   |
+| ---------------- | ---------------- | --------- | --------------------------------------------- |
+| subsampling_size | number           | 256       | Number of samples used to build each tree     |
+| tree_num         | number           | 100       | Number of isolation trees in the forest       |
+| contamination    | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
+| random_state     | number           | undefined | Seed for deterministic subsampling and splits |
 
 ### Algorithm
 
@@ -5102,7 +5102,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -5248,7 +5248,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -5591,7 +5591,7 @@ Because TF-IDF vectors are mostly zeros, returning a sparse [`CSRMatrix`](/docs/
 
 ## JavaScript implementation
 
-`FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
+`FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md). Want to inspect term weights, cosine similarity heatmaps, and live search queries on your own text without writing code? Try the interactive [TF-IDF & Cosine Similarity Calculator](/tools/tfidf-calculator).
 
 ## Quick start example
 
@@ -10026,7 +10026,7 @@ This module is a strong fit when:
 
 `@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
 
-If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow\.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
 
 ## Quick navigation
 
@@ -11783,7 +11783,7 @@ constructor(props: SVCProps = {})
 
 - `C` (number, default `1`): regularization strength, inversely proportional to the margin softness
 - `kernel` ('linear' | 'rbf' | 'poly' | 'sigmoid', default `'rbf'`): kernel type
-- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n\_features x Var(X)), `'auto'` = 1 / n\_features
+- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n_features x Var(X)), `'auto'` = 1 / n_features
 - `degree` (number, default `3`): degree of the polynomial kernel
 - `coef0` (number, default `0`): independent term of the `poly` and `sigmoid` kernels
 - `tol` (number, default `1e-3`): KKT-violation tolerance for SMO convergence
@@ -11909,7 +11909,7 @@ The classifier follows CART/sklearn split semantics:
 
 - **Criterion:** `gini` or `entropy` impurity, chosen via `criterion`.
 - **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values, and the convention is `x <= threshold` goes left (sklearn's convention).
-- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **max_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
 - **Non-separable samples:** when no feature separates the samples in a node (for example duplicate rows with conflicting labels), the node becomes a leaf that predicts the majority class rather than creating empty children.
 
 ### Methods
@@ -12028,7 +12028,7 @@ The regressor follows CART/sklearn split semantics:
 
 - **Split criterion:** each candidate split minimizes the weighted sum of squared errors `n_l * var_l + n_r * var_r` (evaluated with a sorted prefix-sum scan), not the unweighted variance sum.
 - **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values (computed overflow-safe as `a/2 + b/2`), and the convention is `x <= threshold` goes left (sklearn's convention).
-- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **max_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
 
 ### Methods
 
@@ -12480,7 +12480,7 @@ Standard random K-Fold and train/test splits silently leak information whenever 
 
 ## JavaScript implementation
 
-`@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds.
+`@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds. To see entity leakage side-by-side against `KFold` and `StratifiedKFold` on repeated-entity timelines, explore the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
 
 ## Quick start example
 
@@ -12692,7 +12692,7 @@ Model selection utilities estimate model quality across data splits and search o
 
 ## JavaScript implementation
 
-`@kanaries/ml` exports these helpers under `utils.ModelSelection`, enabling cross-validation workflows inside browser analysis tools and Node.js services.
+`@kanaries/ml` exports these helpers under `utils.ModelSelection`, enabling cross-validation workflows inside browser analysis tools and Node.js services. To visually compare `KFold`, `StratifiedKFold`, `GroupKFold`, `StratifiedGroupKFold`, `GroupShuffleSplit`, and `TimeSeriesSplit` fold-by-fold—and audit class drift, entity leakage, and temporal lookahead—open the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
 
 ## Quick start example
 
@@ -13449,7 +13449,7 @@ description: "Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for br
 canonical_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison"
 markdown_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md"
 ---
-# JS ML Libraries vs TensorFlow\.js & Pyodide
+# JS ML Libraries vs TensorFlow.js & Pyodide
 
 ## Why choosing the right JavaScript ML runtime matters
 
@@ -13461,20 +13461,20 @@ Picking the wrong runtime usually leads to one of three costly mistakes:
 - Trying to hand-build **decision trees, Isolation Forest, DBSCAN, or TF-IDF pipelines** on top of a neural-network tensor framework that was never designed for tree splits or sparse CSR text matrices.
 - Relying on native C++ Node.js bindings (`node-gyp`) that fail to install on ARM laptops, break in Cloudflare Workers / Vercel Edge, and cannot run in the browser at all.
 
-This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow\.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
+This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
 
 ## Side-by-side comparison matrix
 
-| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow\.js (`@tensorflow/tfjs`)                                   | `scikitjs`                                                      | Pyodide (CPython + scikit-learn in WASM)                                       |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow\.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
-| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow\.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
-| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                                | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
-| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                            | Impractical for standard edge memory & cold-start budgets                      |
-| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn            | Complete scikit-learn coverage                                                 |
-| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                         | Complete scikit-learn pipelines                                                |
-| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                            | `pickle` / `joblib` inside WASM virtual filesystem                             |
-| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow\.js backend                                          | Single-threaded WASM CPU                                                       |
+| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow.js (`@tensorflow/tfjs`)                                    | `scikitjs`                                                     | Pyodide (CPython + scikit-learn in WASM)                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
+| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
+| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                               | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
+| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                           | Impractical for standard edge memory & cold-start budgets                      |
+| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn           | Complete scikit-learn coverage                                                 |
+| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                        | Complete scikit-learn pipelines                                                |
+| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                           | `pickle` / `joblib` inside WASM virtual filesystem                             |
+| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow.js backend                                          | Single-threaded WASM CPU                                                       |
 
 ## When to choose each library
 
@@ -13488,15 +13488,15 @@ Choose `@kanaries/ml` when you need:
 - **Tiny cold starts in Node.js & Edge functions**: load a trained [`Pipeline`](/docs/apis/pipeline/index.html.md) JSON artifact with [`loadModel()`](/docs/apis/serialization/index.html.md) in sub-millisecond time inside Cloudflare Workers, Vercel Edge, or AWS Lambda without Python sidecars.
 - **Full tabular ML ergonomics in TypeScript**: combine [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), [`IterativeImputer`](/docs/apis/impute/iterativeImputer.md), [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md), [`CSRMatrix`](/docs/apis/data/index.html.md), [`CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and [`Metrics`](/docs/apis/metrics/index.html.md) with strong static typing.
 
-### 2. Choose TensorFlow\.js (or ONNX Runtime Web) for neural networks & GPU inference
+### 2. Choose TensorFlow.js (or ONNX Runtime Web) for neural networks & GPU inference
 
-If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow\.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
+If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
 
-A very common hybrid architecture uses **TensorFlow\.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
+A very common hybrid architecture uses **TensorFlow.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
 
-### 3. Choose `scikitjs` only if you are already standardized on TensorFlow\.js tensors
+### 3. Choose `scikitjs` only if you are already standardized on TensorFlow.js tensors
 
-`scikitjs` wraps TensorFlow\.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow\.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
+`scikitjs` wraps TensorFlow.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
 
 ### 4. Choose Pyodide when you need verbatim Python notebooks in the browser
 
@@ -13531,7 +13531,7 @@ console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
 
 ## Summary decision checklist
 
-1. **Deep learning / vision / GPU tensors?** → TensorFlow\.js or ONNX Runtime Web.
+1. **Deep learning / vision / GPU tensors?** → TensorFlow.js or ONNX Runtime Web.
 2. **In-browser Python IDE / exact CPython scientific stack?** → Pyodide.
 3. **Classical tabular ML, clustering, anomaly detection, TF-IDF, or lightweight Edge/Web Worker inference in TypeScript?** → `@kanaries/ml`.
 
@@ -13584,7 +13584,7 @@ See the complete lookup table in [scikit-learn Equivalents in JS & TypeScript](/
 
 Notice the two primary syntactic shifts when porting from Python to TypeScript:
 
-1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake\_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
+1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
 2. **Numeric column indices**: `ColumnTransformer` selects slices by zero-based column indices (`number[]`) over numeric `number[][]` matrices rather than pandas DataFrame column name strings. Keep a small `COLUMNS` constant map in TypeScript so feature ordering stays self-documenting and type-safe.
 
 ### End-to-End Tabular Pipeline: Python vs TypeScript: Python and JavaScript / TypeScript
@@ -13890,7 +13890,7 @@ markdown_url: "https://ml.kanaries.net/docs/index.html.md"
 
 3. **Integrate with your stack** – Pair @kanaries/ml with modern frameworks, dashboards, and serverless runtimes to deliver on-device intelligence without round-trips to Python services.
 
-Prefer to begin with a live example? Open the [interactive machine learning tools](/tools), explore the [algorithm playgrounds](/playground), plot [ROC-AUC & Precision-Recall curves](/tools/roc-auc-calculator), fit [linear or Ridge regression on CSV data](/tools/linear-regression-calculator), calculate [confusion-matrix metrics](/tools/confusion-matrix-calculator), or fit a [logistic regression model](/tools/logistic-regression-calculator) directly in your browser. The playground collection includes interactive [PCA](/playground/pca), [KNN](/playground/knn), [gradient descent](/playground/gradient-descent), and [K-Means](/playground/kmeans) visualizations.
+Prefer to begin with a live example? Open the [interactive machine learning tools](/tools), explore the [algorithm playgrounds](/playground), plot [ROC-AUC & Precision-Recall curves](/tools/roc-auc-calculator), fit [linear or Ridge regression on CSV data](/tools/linear-regression-calculator), cluster tabular data with the [K-Means CSV & Elbow Calculator](/tools/kmeans-clustering-calculator), build text matrices with the [TF-IDF & Cosine Similarity Calculator](/tools/tfidf-calculator), calculate [confusion-matrix metrics](/tools/confusion-matrix-calculator), or fit a [logistic regression model](/tools/logistic-regression-calculator) directly in your browser. The playground collection includes interactive [cross-validation split](/playground/cross-validation), [PCA](/playground/pca), [KNN](/playground/knn), [gradient descent](/playground/gradient-descent), and [K-Means](/playground/kmeans) visualizations.
 
 Analyze your own CSV: [find outliers (IQR, Z-score, Grubbs, Isolation Forest)](/tools/outlier-calculator), [fit a quadratic parabola](/tools/quadratic-regression-calculator), [fit a polynomial curve](/tools/polynomial-regression-calculator), or [group customers from features and RFM](/tools/customer-segmentation). Each tool runs in your browser and exports results and reproducible code.
 
