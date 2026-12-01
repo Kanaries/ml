@@ -1,0 +1,533 @@
+# @kanaries/ml — bayes module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/bayes -->
+
+---
+title: "Naive Bayes in JavaScript with @kanaries/ml"
+description: "Explore Gaussian, Multinomial, Complement, Bernoulli, and Categorical Naive Bayes in JavaScript and TypeScript with @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/bayes"
+markdown_url: "https://ml.kanaries.net/docs/apis/bayes/index.html.md"
+---
+# Naive Bayes in JavaScript
+
+## Module overview
+
+The Bayes module in `@kanaries/ml` focuses on lightweight probabilistic classifiers for numeric, count, binary, and categorical inputs. These models are often useful as fast baselines because they train quickly, infer quickly, and are easy to reason about when you want probability-oriented outputs.
+
+This module is a strong fit when:
+
+- features are continuous values, counts, binary indicators, or categorical IDs
+- you want a simple model before moving to linear, tree, or ensemble methods
+- low-latency inference matters in browser or Node.js applications
+
+## JavaScript implementation
+
+`@kanaries/ml` brings naive Bayes estimators into JavaScript and TypeScript so teams can keep feature encoding, prediction logic, and application code in the same runtime. This is especially useful for frontend-heavy workflows, text or flag-based classification, and product logic that benefits from lightweight probability estimates.
+
+If someone searches for "naive Bayes in JavaScript" or "CategoricalNB in TypeScript", this module page should make it clear that `@kanaries/ml` provides JS-native implementations with a familiar estimator workflow.
+
+## Quick navigation
+
+- [GaussianNB](/docs/apis/bayes/gaussianNB.md): best for continuous numeric features
+- [MultinomialNB](/docs/apis/bayes/multinomialNB.md): best for non-negative count features
+- [ComplementNB](/docs/apis/bayes/complementNB.md): count-feature classifier that can help with imbalanced classes
+- [BernoulliNB](/docs/apis/bayes/bernoulliNB.md): best for boolean or presence/absence features
+- [CategoricalNB](/docs/apis/bayes/categoricalNB.md): best for integer-encoded categorical inputs
+
+## Detailed module guide
+
+### How to choose an algorithm
+
+1. Use [GaussianNB](/docs/apis/bayes/gaussianNB.md) when features are continuous numeric measurements.
+2. Use [MultinomialNB](/docs/apis/bayes/multinomialNB.md) or [ComplementNB](/docs/apis/bayes/complementNB.md) when features are non-negative counts.
+3. Use [BernoulliNB](/docs/apis/bayes/bernoulliNB.md) when features represent yes/no states, token presence, clicks, or flags.
+4. Use [CategoricalNB](/docs/apis/bayes/categoricalNB.md) when each feature is a discrete category.
+
+### JavaScript deployment notes
+
+- Keep feature encoding rules stable between training and inference.
+- These models are especially attractive in JS applications because they are easy to run close to product logic.
+- Start here when you need a fast probabilistic baseline and low operational complexity.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/bayes/gaussianNB -->
+
+---
+title: "GaussianNB in JavaScript with @kanaries/ml"
+description: "Train Gaussian Naive Bayes classifiers for continuous numeric features in JavaScript and TypeScript with Bayes.GaussianNB from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/bayes/gaussianNB"
+markdown_url: "https://ml.kanaries.net/docs/apis/bayes/gaussianNB.md"
+---
+# GaussianNB in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**Gaussian Naive Bayes (`GaussianNB`)** is a fast generative probabilistic classifier for continuous numeric features. Under the conditional independence ("naive") assumption, each feature within each class is modeled by a one-dimensional Gaussian distribution estimated purely from its class mean and variance. At inference time, Bayes' rule combines the class prior with the sum of per-feature log-likelihoods to pick the most probable class.
+
+GaussianNB is an excellent choice when:
+
+- You want an ultra-fast baseline that fits in a single `O(n * d)` pass with almost zero hyperparameter tuning.
+- Training data is small or streaming, where iterative models like SVMs or deep ensembles risk overfitting.
+- You need real-time browser classification with tiny serialized JSON artifacts (only per-class means, variances, and priors are stored).
+
+## JavaScript implementation
+
+`@kanaries/ml` exposes `Bayes.GaussianNB` in pure TypeScript for browser and Node.js runtimes. It supports custom class `priors` and scikit-learn's `varSmoothing` stabilizer (which adds a tiny fraction of the largest feature variance to every variance estimate so zero-variance features never cause division by zero). It composes cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const clf = new Bayes.GaussianNB({ varSmoothing: 1e-9 });
+clf.fit([[1.0, 2.0], [1.2, 1.9], [4.0, 4.2], [4.2, 4.0]], [0, 0, 1, 1]);
+const pred = clf.predict([[1.1, 2.1], [4.1, 4.1]]);
+console.log(pred);
+```
+
+### GaussianNB: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.naive_bayes import GaussianNB
+
+clf = GaussianNB(var_smoothing=1e-9)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const clf = new Bayes.GaussianNB({ varSmoothing: 1e-9 });
+clf.fit(XTrain, yTrain);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Bayes.GaussianNB(props?)`
+
+| Parameter      | Type               | Default | Description                                                                                                                                           |
+| -------------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priors`       | `number[] \| null` | `null`  | Optional prior probabilities matching the number of fitted classes (in sorted label order). When `null`, priors are estimated from class frequencies. |
+| `varSmoothing` | `number`           | `1e-9`  | Portion of the largest feature variance added to all variances for numerical stability.                                                               |
+
+### Methods
+
+- `fit(X: number[][], y: number[]): void` — computes per-class means, variances, and priors in a single pass.
+- `predict(X: number[][]): number[]` — predicts the class maximizing log-posterior probability.
+
+### Practical guidance
+
+- **Correlated features**: Because `GaussianNB` assumes diagonal class covariances, strongly correlated features can make its probabilities overconfident. Consider [`DiscriminantAnalysis.LDA`](/docs/apis/discriminant-analysis/lda.md), [`DiscriminantAnalysis.QDA`](/docs/apis/discriminant-analysis/qda.md), or [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md).
+- **Count or binary features**: Use [`Bayes.MultinomialNB`](/docs/apis/bayes/multinomialNB.md), [`Bayes.ComplementNB`](/docs/apis/bayes/complementNB.md), or [`Bayes.BernoulliNB`](/docs/apis/bayes/bernoulliNB.md) for discrete count or indicator inputs.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/bayes/multinomialNB -->
+
+---
+title: "MultinomialNB in JavaScript with @kanaries/ml"
+description: "Classify text counts and TF-IDF features in JavaScript and TypeScript with Bayes.MultinomialNB from @kanaries/ml for fast browser and Node.js NLP."
+canonical_url: "https://ml.kanaries.net/docs/apis/bayes/multinomialNB"
+markdown_url: "https://ml.kanaries.net/docs/apis/bayes/multinomialNB.md"
+---
+# MultinomialNB in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**Multinomial Naive Bayes (`MultinomialNB`)** is the classic probabilistic classifier for **non-negative count and frequency features**, especially bag-of-words counts and TF-IDF matrices produced from text documents. It models feature occurrences within each class using a multinomial distribution regularized by Laplace/Lidstone additive smoothing (`alpha`), preventing unseen test tokens from collapsing posterior probabilities to zero.
+
+Use `MultinomialNB` when:
+
+- Building fast client-side or Node.js text categorization (spam detection, support ticket routing, topic tagging, sentiment baselines).
+- Feature matrices are wide, sparse, and strictly non-negative (such as outputs from [`CountVectorizer`](/docs/apis/feature_extraction/countVectorizer.md) or [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md)).
+- You need millisecond training and instant prediction without tuning gradient descent schedules.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Bayes.MultinomialNB` in pure TypeScript for browser and Node.js applications. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) inputs, plugs directly after `FeatureExtraction.TfidfVectorizer` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const X = [[2, 0, 1], [1, 0, 2], [0, 2, 1], [0, 3, 1]];
+const y = [0, 0, 1, 1];
+
+const clf = new Bayes.MultinomialNB({ alpha: 1.0 });
+clf.fit(X, y);
+const pred = clf.predict([[1, 0, 1], [0, 2, 2]]);
+console.log(pred);
+```
+
+### MultinomialNB: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.naive_bayes import MultinomialNB
+
+clf = MultinomialNB(alpha=1.0, fit_prior=True)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const clf = new Bayes.MultinomialNB({ alpha: 1.0, fitPrior: true });
+clf.fit(XTrain, yTrain);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Bayes.MultinomialNB(props?)`
+
+| Parameter    | Type               | Default | Description                                                                                                                           |
+| ------------ | ------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `alpha`      | `number`           | `1.0`   | Additive (Laplace/Lidstone) smoothing parameter (`0` disables smoothing). Smaller values (`0.1`–`0.5`) often improve TF-IDF accuracy. |
+| `forceAlpha` | `boolean`          | `true`  | If `false`, clamps very small `alpha` values to `1e-10` to avoid numerical issues.                                                    |
+| `fitPrior`   | `boolean`          | `true`  | Learn class priors from training counts (`false` assumes uniform priors across classes).                                              |
+| `classPrior` | `number[] \| null` | `null`  | Explicit class prior probabilities overriding `fitPrior`.                                                                             |
+
+### Methods & usage notes
+
+- `fit(X: number[][] | CSRMatrix, y: number[]): void` — estimates smoothed log feature probabilities and class priors. Throws if any feature value is negative.
+- `predict(X: number[][] | CSRMatrix): number[]` — returns the maximum-posterior class label per sample.
+- **Imbalanced text classes**: When one category dominates your training corpus, compare `MultinomialNB` against [`Bayes.ComplementNB`](/docs/apis/bayes/complementNB.md), which corrects skewed class-length weights.
+- **Related pages**: [ComplementNB](/docs/apis/bayes/complementNB.md), [TfidfVectorizer](/docs/apis/feature_extraction/tfidfVectorizer.md), [ML Pipelines](/docs/apis/pipeline/index.html.md), [CSRMatrix](/docs/apis/data/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/bayes/complementNB -->
+
+---
+title: "ComplementNB in JavaScript with @kanaries/ml"
+description: "Classify imbalanced text and count datasets in JavaScript and TypeScript with Bayes.ComplementNB from @kanaries/ml for browser and Node.js NLP."
+canonical_url: "https://ml.kanaries.net/docs/apis/bayes/complementNB"
+markdown_url: "https://ml.kanaries.net/docs/apis/bayes/complementNB.md"
+---
+# ComplementNB in JavaScript with @kanaries/ml
+
+## Algorithm overview
+
+**Complement Naive Bayes (`ComplementNB`)** is an adaptation of [`MultinomialNB`](/docs/apis/bayes/multinomialNB.md) introduced by Rennie et al. specifically to fix the bias that standard Multinomial Naive Bayes suffers on **imbalanced text datasets**. Instead of estimating feature weights from documents *inside* class `c`, `ComplementNB` computes statistics from the **complement of class `c`** (all documents belonging to *other* classes) and optionally L1-normalizes weights (`norm: true`) so longer classes cannot dominate predictions.
+
+Use `ComplementNB` when:
+
+- Class frequencies in your text or count dataset are heavily skewed (for example 90% normal tickets vs 10% urgent escalations).
+- You want a drop-in upgrade over `MultinomialNB` on bag-of-words or TF-IDF features with the exact same `O(nnz)` speed.
+
+## JavaScript implementation
+
+`@kanaries/ml` provides `Bayes.ComplementNB` in pure TypeScript for browsers and Node.js. Like `MultinomialNB`, it supports both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) matrices, integrates directly with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const X = [[3, 0, 1], [2, 0, 1], [0, 2, 2], [0, 3, 1]];
+const y = [0, 0, 1, 1];
+
+const clf = new Bayes.ComplementNB({ alpha: 1.0, norm: false });
+clf.fit(X, y);
+const pred = clf.predict([[2, 0, 1], [0, 2, 1]]);
+console.log(pred);
+```
+
+### ComplementNB: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.naive_bayes import ComplementNB
+
+clf = ComplementNB(alpha=1.0, norm=True)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const clf = new Bayes.ComplementNB({ alpha: 1.0, norm: true });
+clf.fit(XTrain, yTrain);
+const preds = clf.predict(XTest);
+```
+
+## Detailed API reference
+
+### `new Bayes.ComplementNB(props?)`
+
+| Parameter    | Type               | Default | Description                                                                                                                      |
+| ------------ | ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `alpha`      | `number`           | `1.0`   | Additive smoothing parameter for complement token counts.                                                                        |
+| `forceAlpha` | `boolean`          | `true`  | Keeps tiny `alpha` values unmodified when `true`; clamps near-zero values to `1e-10` when `false`.                               |
+| `fitPrior`   | `boolean`          | `true`  | Learn class priors from training frequencies (only applied in binary classification, matching scikit-learn).                     |
+| `classPrior` | `number[] \| null` | `null`  | Explicit class priors overriding empirical frequencies.                                                                          |
+| `norm`       | `boolean`          | `false` | When `true`, performs a second L1 normalization of complement feature weights as recommended in the original ComplementNB paper. |
+
+### Methods & tuning tips
+
+- `fit(X: number[][] | CSRMatrix, y: number[]): void` — requires non-negative feature values.
+- `predict(X: number[][] | CSRMatrix): number[]` — assigns each sample to the class with minimum complement score.
+- Try sweeping `alpha` in `[0.1, 0.5, 1.0]` with `norm: true` vs `false` using [`utils.ModelSelection`](/docs/apis/utils/modelSelection.md) and compare macro-F1 via [`Metrics.f1Score`](/docs/apis/metrics/index.html.md).
+- **Related pages**: [MultinomialNB](/docs/apis/bayes/multinomialNB.md), [GaussianNB](/docs/apis/bayes/gaussianNB.md), [TfidfVectorizer](/docs/apis/feature_extraction/tfidfVectorizer.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/bayes/bernoulliNB -->
+
+---
+title: "Bernoulli Naive Bayes in JavaScript with @kanaries/ml"
+description: "Learn what Bernoulli Naive Bayes does, when to use it, and how to run BernoulliNB in JavaScript or TypeScript with @kanaries/ml for browser and Node.js apps."
+canonical_url: "https://ml.kanaries.net/docs/apis/bayes/bernoulliNB"
+markdown_url: "https://ml.kanaries.net/docs/apis/bayes/bernoulliNB.md"
+---
+# Bernoulli Naive Bayes in JavaScript
+
+## Algorithm overview
+
+Bernoulli Naive Bayes is a probabilistic classifier designed for binary-valued features. Instead of modeling continuous numeric values directly, it focuses on whether a feature is present or absent, active or inactive, true or false.
+
+That makes it a strong option when:
+
+- your input features are boolean indicators, flags, or token-presence signals
+- you need a lightweight baseline for text, events, or sparse binary data
+- you want class probabilities from a simple model that is easy to run in production
+
+It is often used for fast classification tasks such as keyword detection, binary event modeling, and simple document labeling.
+
+## JavaScript implementation
+
+@kanaries/ml exposes Bernoulli Naive Bayes as a pure JavaScript and TypeScript estimator, which is useful when your feature extraction already happens in the browser or in a Node.js request pipeline. You can keep boolean features, keyword flags, or binary event signals inside the same JS application without handing them off to a separate Python service.
+
+That makes this implementation a good fit for lightweight text classification, rule-assisted scoring, and product features where simple probabilistic models need to run close to the UI or application logic.
+
+## Quick start
+
+### BernoulliNB: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.naive_bayes import BernoulliNB
+
+X = [[1, 0, 1], [1, 1, 0], [0, 1, 1], [0, 0, 1]]
+y = [1, 1, 0, 0]
+
+clf = BernoulliNB(alpha=1.0)
+clf.fit(X, y)
+pred = clf.predict([[1, 0, 0], [0, 1, 1]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const X = [[1, 0, 1], [1, 1, 0], [0, 1, 1], [0, 0, 1]];
+const y = [1, 1, 0, 0];
+
+const clf = new Bayes.BernoulliNB({ alpha: 1.0 });
+clf.fit(X, y);
+const pred = clf.predict([[1, 0, 0], [0, 1, 1]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const trainX = [[1, 0, 1], [1, 1, 0], [0, 1, 1], [0, 0, 1]];
+const trainY = [1, 1, 0, 0];
+
+const model = new Bayes.BernoulliNB({
+    alpha: 1.0,
+    binarize: null,
+});
+
+model.fit(trainX, trainY);
+
+const predictions = model.predict([[1, 0, 0], [0, 1, 1]]);
+console.log(predictions);
+```
+
+## Detailed API reference
+
+Bernoulli Naive Bayes is designed for binary or boolean features. Continuous features can be converted into binary values using the `binarize` threshold, and class probabilities are estimated with additive smoothing.
+
+```ts
+interface BernoulliNBProps {
+    alpha?: number;
+    binarize?: number | null;
+    fitPrior?: boolean;
+    classPrior?: number[] | null;
+}
+constructor(props: BernoulliNBProps = {})
+```
+
+### Parameters
+
+- `alpha` — Additive smoothing parameter applied when estimating
+  probabilities. Defaults to `1.0`.
+- `binarize` — Threshold for binarizing input features. If `null`, the
+  input is assumed to already be binary.
+- `fitPrior` — Whether to learn class prior probabilities from the
+  training data. When `false`, a uniform prior is used.
+- `classPrior` — Optional array of prior probabilities for each class.
+  If provided, these values override the learned priors.
+
+### Methods
+
+- `fit(trainX: number[][], trainY: number[]): void`
+- `predict(testX: number[][]): number[]`
+- `predictProba(testX: number[][]): number[][]`
+
+### Usage notes
+
+- Your features represent yes/no states such as token presence, clicks, or product flags.
+- You need probabilistic outputs for ranking, threshold tuning, or alert prioritization.
+- You want a lightweight baseline before trying heavier linear or tree models.
+- If your inputs are not already binary, decide whether to binarize upstream or use the built-in `binarize` threshold.
+- Keep category meaning stable between training and prediction so the model sees the same feature semantics.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/bayes/categoricalNB -->
+
+---
+title: "Categorical Naive Bayes in JavaScript with @kanaries/ml"
+description: "Classify categorical features with CategoricalNB in JavaScript and TypeScript using @kanaries/ml. Includes smoothing options, examples, and API reference."
+canonical_url: "https://ml.kanaries.net/docs/apis/bayes/categoricalNB"
+markdown_url: "https://ml.kanaries.net/docs/apis/bayes/categoricalNB.md"
+---
+# Categorical Naive Bayes in JavaScript
+
+## Algorithm overview
+
+Naive Bayes classifier for features with a finite number of discrete
+categories. It counts how often each feature value appears in each class and
+uses additive smoothing to estimate the conditional probabilities.
+
+CategoricalNB is designed for discrete categorical features encoded as integer category IDs.
+
+This algorithm is especially useful when:
+
+- Inputs are naturally categorical and not meaningful on a numeric distance scale.
+- You need fast classification with probabilistic interpretation.
+- You want a robust baseline for tabular categoricals in pure JavaScript.
+
+## JavaScript implementation
+
+@kanaries/ml provides Categorical Naive Bayes for JavaScript applications that work with encoded categories, product states, or structured form inputs. This is useful when the entire preprocessing pipeline, including category mapping and inference, already lives in TypeScript.
+
+Instead of routing categorical classification through a Python microservice, teams can keep integer-encoded features and prediction logic in the same browser or Node.js runtime that serves the product.
+
+## Quick start
+
+### CategoricalNB: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.naive_bayes import CategoricalNB
+
+X = [[0, 1], [1, 0], [1, 1], [0, 0]]
+y = [0, 1, 1, 0]
+
+clf = CategoricalNB(alpha=1.0)
+clf.fit(X, y)
+pred = clf.predict([[1, 1], [0, 0]])
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const X = [[0, 1], [1, 0], [1, 1], [0, 0]];
+const y = [0, 1, 1, 0];
+
+const clf = new Bayes.CategoricalNB({ alpha: 1.0 });
+clf.fit(X, y);
+const pred = clf.predict([[1, 1], [0, 0]]);
+```
+
+### Quick JavaScript example
+
+```ts
+import { Bayes } from '@kanaries/ml';
+
+const X = [[0, 1], [1, 0], [1, 1], [0, 0]];
+const y = [0, 1, 1, 0];
+
+const clf = new Bayes.CategoricalNB({ alpha: 1.0 });
+clf.fit(X, y);
+const pred = clf.predict([[1, 1], [0, 0]]);
+console.log(pred);
+```
+
+## Detailed API reference
+
+```ts
+interface CategoricalNBProps {
+    alpha?: number;
+    forceAlpha?: boolean;
+    fitPrior?: boolean;
+    classPrior?: number[] | null;
+    minCategories?: number | number[] | null;
+}
+constructor(props: CategoricalNBProps = {})
+```
+
+### Parameters
+
+- `alpha` — Smoothing parameter used when computing category
+  probabilities. Larger values make the model less sensitive to missing
+  observations.
+- `forceAlpha` — If `true`, ensures that `alpha` is strictly positive even
+  when a small value is provided.
+- `fitPrior` — Whether to learn class prior probabilities from data. When
+  `false`, class priors are assumed to be uniform.
+- `classPrior` — Optional array of prior probabilities for each class.
+  Overrides the data-derived priors when provided.
+- `minCategories` — Minimum number of categories assumed for each feature.
+  Can be a single number or an array specifying the value per feature.
+
+### Implementation workflow
+
+1. Encode every categorical column to stable integer category indices.
+2. Fit on labeled rows and validate per-class calibration quality.
+3. Monitor unseen-category behavior and keep category mapping versioned.
+
+### JavaScript deployment notes
+
+- Version your category encoders so training and inference use the same integer mappings.
+- Prefer this model for truly categorical columns rather than continuous numeric measurements.
+- It is a strong baseline for tabular product logic because training and inference are both lightweight.

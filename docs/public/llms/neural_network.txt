@@ -1,0 +1,416 @@
+# @kanaries/ml — neural_network module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/neural_network -->
+
+---
+title: "Neural Network Models in JavaScript"
+description: "Train MLPClassifier, MLPRegressor, and BernoulliRBM neural models in JavaScript and TypeScript with @kanaries/ml for browser, Node.js, and edge pipelines."
+canonical_url: "https://ml.kanaries.net/docs/apis/neural_network"
+markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/index.html.md"
+---
+# Neural Network Models in JavaScript
+
+## Module overview
+
+The Neural Network module in `@kanaries/ml` provides lightweight, zero-dependency feedforward networks and representation learners designed for classical tabular datasets. Rather than pulling in a heavy GPU tensor stack for small-to-medium numeric tables, you can train multi-layer perceptrons (`MLPClassifier`, `MLPRegressor`) or binary feature learners (`BernoulliRBM`) directly inside your JavaScript application.
+
+This module is a strong fit when:
+
+- Your tabular features exhibit nonlinear interactions that linear models struggle to capture.
+- You need a portable neural classifier or regressor that serializes to JSON (`toJSON()` / `loadModel()`) and runs in browser tabs, Node.js APIs, or edge functions.
+- You want unsupervised binary latent feature extraction with `BernoulliRBM` ahead of a downstream linear model.
+
+## JavaScript implementation
+
+`@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
+
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow\.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
+
+## Quick navigation
+
+- [MLPClassifier](/docs/apis/neural_network/mlpClassifier.md): binary and multiclass feedforward neural classifier with `predictProba()` and Adam/SGD solvers.
+- [MLPRegressor](/docs/apis/neural_network/mlpRegressor.md): nonlinear feedforward neural regressor with squared loss and validation R² early stopping.
+- [Bernoulli RBM](/docs/apis/neural_network/bernoulliRBM.md): unsupervised latent binary feature extractor trained with contrastive divergence.
+
+## Detailed module guide
+
+### How to choose an estimator
+
+1. Start with [MLPClassifier](/docs/apis/neural_network/mlpClassifier.md) for nonlinear binary or multiclass classification on scaled tabular inputs.
+2. Choose [MLPRegressor](/docs/apis/neural_network/mlpRegressor.md) when continuous targets depend nonlinearly on multiple numeric features.
+3. Use [Bernoulli RBM](/docs/apis/neural_network/bernoulliRBM.md) when your inputs are binary or binarized and you want compact latent features before a downstream classifier.
+
+### JavaScript deployment notes
+
+- Always pair `MLPClassifier` and `MLPRegressor` with `utils.Preprocessing.StandardScaler` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) so gradients converge cleanly.
+- Set `randomState` for deterministic training and benchmark against simpler baselines like `Linear.LogisticRegression`, `Linear.RidgeRegression`, or `Ensemble.HistGradientBoostingClassifier`.
+- Offload larger browser training loops with [`utils.asyncMode`](/docs/apis/utils/asyncMode.md) to keep UI rendering smooth.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier -->
+
+---
+title: "MLPClassifier in JavaScript"
+description: "Train multi-layer perceptron classifiers in JavaScript and TypeScript with MLPClassifier from @kanaries/ml using Adam or SGD in browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier"
+markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier.md"
+---
+# MLPClassifier in JavaScript
+
+## Algorithm overview
+
+`MLPClassifier` (Multi-Layer Perceptron Classifier) is a feedforward neural network trained with minibatch backpropagation and cross-entropy loss. Unlike linear classifiers that separate classes with a single hyperplane, one or more hidden layers with nonlinear activations (`relu`, `tanh`, or `logistic`) allow an MLP to learn curved, interacting decision boundaries directly from tabular features.
+
+An MLP classifier is a strong fit when:
+
+- Your numeric features have nonlinear interactions that linear or logistic regression cannot separate cleanly.
+- You want calibrated probability estimates via `predictProba()` for binary or multiclass targets.
+- Your dataset is tabular and moderate in size, where a lightweight neural network trains in milliseconds without requiring a GPU tensor framework.
+
+## JavaScript implementation
+
+`@kanaries/ml` ships a pure TypeScript implementation of `MLPClassifier` under the `NeuralNetwork` namespace that runs in browsers, Node.js, and serverless edge runtimes with zero native dependencies. It mirrors scikit-learn's stochastic training path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight regularization `alpha`, learning-rate schedules, and early stopping) while integrating cleanly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md).
+
+Always standardize continuous input features with `utils.Preprocessing.StandardScaler` before fitting `MLPClassifier` so gradients stay well-conditioned across columns of different magnitudes.
+
+## Quick start
+
+### MLPClassifier: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.neural_network import MLPClassifier
+
+X = [
+  [-1.2, -1.0], [-0.9, -1.3], [1.1, 1.2], [1.3, 0.9],
+  [-1.1, 1.2], [-1.3, 0.8], [1.0, -1.1], [1.2, -0.9],
+]
+y = [0, 0, 0, 0, 1, 1, 1, 1]
+
+clf = MLPClassifier(hidden_layer_sizes=(8,), activation='relu', max_iter=300, random_state=42)
+clf.fit(X, y)
+print(clf.predict([[1.0, 1.0], [-1.0, 1.0]]))
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [
+[-1.2, -1.0], [-0.9, -1.3], [1.1, 1.2], [1.3, 0.9],
+[-1.1, 1.2], [-1.3, 0.8], [1.0, -1.1], [1.2, -0.9],
+];
+const y = [0, 0, 0, 0, 1, 1, 1, 1];
+
+const clf = new NeuralNetwork.MLPClassifier({
+hiddenLayerSizes: [8],
+activation: 'relu',
+maxIter: 300,
+randomState: 42,
+});
+clf.fit(X, y);
+console.log(clf.predict([[1.0, 1.0], [-1.0, 1.0]]));
+```
+
+### Quick JavaScript example
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [
+  [-1.2, -1.0], [-0.9, -1.3], [1.1, 1.2], [1.3, 0.9],
+  [-1.1, 1.2], [-1.3, 0.8], [1.0, -1.1], [1.2, -0.9],
+];
+const y = [0, 0, 0, 0, 1, 1, 1, 1];
+
+const clf = new NeuralNetwork.MLPClassifier({
+  hiddenLayerSizes: [8],
+  activation: 'relu',
+  solver: 'adam',
+  learningRateInit: 0.02,
+  maxIter: 300,
+  randomState: 42,
+});
+
+clf.fit(X, y);
+const predictions = clf.predict([[1.0, 1.0], [-1.0, 1.0]]);
+const probabilities = clf.predictProba([[1.0, 1.0], [-1.0, 1.0]]);
+console.log({ predictions, probabilities, nIter: clf.nIter });
+```
+
+## Detailed API reference
+
+```ts
+new NeuralNetwork.MLPClassifier(props?: MLPClassifierProps)
+```
+
+### Constructor options
+
+| Option                           | Type                                           | Default                  | Description                                                                          |
+| -------------------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `hiddenLayerSizes`               | `number[]`                                     | `[100]`                  | Number of neurons in each hidden layer, e.g. `[32, 16]`.                             |
+| `activation`                     | `'identity' \| 'logistic' \| 'tanh' \| 'relu'` | `'relu'`                 | Hidden layer activation function.                                                    |
+| `solver`                         | `'adam' \| 'sgd'`                              | `'adam'`                 | Weight optimizer. Note: `lbfgs` is not implemented.                                  |
+| `alpha`                          | `number`                                       | `1e-4`                   | L2 regularization strength applied to weights (not biases).                          |
+| `batchSize`                      | `number \| 'auto'`                             | `'auto'`                 | Minibatch size; `'auto'` uses `Math.min(200, nSamples)`.                             |
+| `learningRate`                   | `'constant' \| 'invscaling' \| 'adaptive'`     | `'constant'`             | Learning-rate schedule used when `solver: 'sgd'`.                                    |
+| `learningRateInit`               | `number`                                       | `1e-3`                   | Initial step size for `adam` or `sgd`.                                               |
+| `maxIter`                        | `number`                                       | `200`                    | Maximum number of training epochs.                                                   |
+| `shuffle`                        | `boolean`                                      | `true`                   | Shuffle training samples at the start of each epoch.                                 |
+| `randomState`                    | `number`                                       | `undefined`              | Optional seed for reproducible weight init and shuffling.                            |
+| `tol`                            | `number`                                       | `1e-4`                   | Convergence tolerance over `nIterNoChange` epochs.                                   |
+| `earlyStopping`                  | `boolean`                                      | `false`                  | Hold out the tail `validationFraction` of rows and restore best validation accuracy. |
+| `validationFraction`             | `number`                                       | `0.1`                    | Fraction of training rows reserved when `earlyStopping: true`.                       |
+| `momentum` / `nesterovsMomentum` | `number` / `boolean`                           | `0.9` / `true`           | Momentum parameters for `solver: 'sgd'`.                                             |
+| `beta1` / `beta2` / `epsilon`    | `number`                                       | `0.9` / `0.999` / `1e-8` | Exponential decay and stability parameters for `solver: 'adam'`.                     |
+| `nIterNoChange`                  | `number`                                       | `10`                     | Patience epochs without improvement before stopping early.                           |
+
+### Methods and properties
+
+- `fit(trainX: number[][], trainY: number[]): void` — trains binary (single sigmoid output) or multiclass (softmax output) weights.
+- `predict(testX: number[][]): number[]` — returns predicted class labels.
+- `predictProba(testX: number[][]): number[][]` — returns per-class probabilities ordered by `clf.classes`.
+- `classes: number[]`, `lossCurve: number[]`, `nIter: number` — inspect learned class labels, per-epoch loss, and completed epochs.
+- `getParams()`, `setParams()`, `clone()`, `toJSON()` — full [`@kanaries/ml` estimator contract](/docs/apis/serialization/index.html.md) for `Pipeline` and portable JSON deployment.
+
+### scikit-learn compatibility notes
+
+- Only stochastic solvers (`'adam'` and `'sgd'`) are supported; `'lbfgs'` is omitted to keep the bundle small.
+- When `earlyStopping: true`, `@kanaries/ml` holds out the deterministic tail `validationFraction` of rows rather than a shuffled stratified split. Shuffle your dataset before fitting if rows are ordered by class.
+- Pair `MLPClassifier` with `utils.Preprocessing.StandardScaler` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md) and wrap heavy browser fits with [`utils.asyncMode`](/docs/apis/utils/asyncMode.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor -->
+
+---
+title: "MLPRegressor in JavaScript"
+description: "Train multi-layer perceptron regressors in JavaScript and TypeScript with MLPRegressor from @kanaries/ml using Adam or SGD in browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor"
+markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor.md"
+---
+# MLPRegressor in JavaScript
+
+## Algorithm overview
+
+`MLPRegressor` (Multi-Layer Perceptron Regressor) fits a feedforward neural network to predict continuous numeric targets by minimizing squared error loss with minibatch backpropagation. Hidden layers with nonlinear activations (`relu`, `tanh`, or `logistic`) enable smooth curve approximation and multi-feature interaction modeling without manually engineering polynomial cross-terms.
+
+An MLP regressor is well suited when:
+
+- The target responds nonlinearly to combinations of continuous features.
+- Linear, Ridge, or low-degree polynomial regression leaves systematic residual structure.
+- You want a compact, serializable neural regressor that trains and predicts directly in JavaScript without deploying a Python inference service or GPU runtime.
+
+## JavaScript implementation
+
+`@kanaries/ml` implements `MLPRegressor` in pure TypeScript under the `NeuralNetwork` namespace for browsers, Node.js, and edge runtimes. It follows scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight decay `alpha`, and optional early stopping tracked on validation R²) and supports portable JSON persistence via [`toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md).
+
+Because gradient-based networks are sensitive to feature scale, wrap `MLPRegressor` behind `utils.Preprocessing.StandardScaler` in a [`Pipeline`](/docs/apis/pipeline/index.html.md) whenever input columns have different units or ranges.
+
+## Quick start
+
+### MLPRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.neural_network import MLPRegressor
+
+X = [[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]]
+y = [4.0, 1.0, 0.0, 1.0, 4.0, 9.0]
+
+reg = MLPRegressor(hidden_layer_sizes=(16,), activation='relu', max_iter=500, random_state=42)
+reg.fit(X, y)
+print(reg.predict([[1.5], [2.5]]))
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]];
+const y = [4.0, 1.0, 0.0, 1.0, 4.0, 9.0];
+
+const reg = new NeuralNetwork.MLPRegressor({
+hiddenLayerSizes: [16],
+activation: 'relu',
+learningRateInit: 0.02,
+maxIter: 500,
+randomState: 42,
+});
+reg.fit(X, y);
+console.log(reg.predict([[1.5], [2.5]]));
+```
+
+### Quick JavaScript example
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]];
+const y = [4.0, 1.0, 0.0, 1.0, 4.0, 9.0];
+
+const reg = new NeuralNetwork.MLPRegressor({
+  hiddenLayerSizes: [16],
+  activation: 'relu',
+  solver: 'adam',
+  learningRateInit: 0.02,
+  maxIter: 500,
+  randomState: 42,
+});
+
+reg.fit(X, y);
+const predictions = reg.predict([[1.5], [2.5]]);
+console.log({ predictions, finalLoss: reg.lossCurve.at(-1), nIter: reg.nIter });
+```
+
+## Detailed API reference
+
+```ts
+new NeuralNetwork.MLPRegressor(props?: MLPRegressorProps)
+```
+
+### Constructor options
+
+| Option                           | Type                                           | Default                  | Description                                                                                |
+| -------------------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `hiddenLayerSizes`               | `number[]`                                     | `[100]`                  | Neuron counts for each hidden layer, e.g. `[32, 16]`.                                      |
+| `activation`                     | `'identity' \| 'logistic' \| 'tanh' \| 'relu'` | `'relu'`                 | Activation applied after each hidden layer.                                                |
+| `solver`                         | `'adam' \| 'sgd'`                              | `'adam'`                 | Stochastic optimizer (`lbfgs` is not implemented).                                         |
+| `alpha`                          | `number`                                       | `1e-4`                   | L2 penalty strength applied to layer weights.                                              |
+| `batchSize`                      | `number \| 'auto'`                             | `'auto'`                 | Minibatch size; `'auto'` uses `Math.min(200, nSamples)`.                                   |
+| `learningRate`                   | `'constant' \| 'invscaling' \| 'adaptive'`     | `'constant'`             | Step-size schedule for `solver: 'sgd'`.                                                    |
+| `learningRateInit`               | `number`                                       | `1e-3`                   | Initial learning rate.                                                                     |
+| `maxIter`                        | `number`                                       | `200`                    | Maximum number of training epochs.                                                         |
+| `shuffle`                        | `boolean`                                      | `true`                   | Shuffle samples each epoch during training.                                                |
+| `randomState`                    | `number`                                       | `undefined`              | Optional seed for reproducible training.                                                   |
+| `tol`                            | `number`                                       | `1e-4`                   | Improvement tolerance over `nIterNoChange` epochs.                                         |
+| `earlyStopping`                  | `boolean`                                      | `false`                  | Reserve the tail `validationFraction` of rows and keep weights with highest validation R². |
+| `validationFraction`             | `number`                                       | `0.1`                    | Validation fraction when `earlyStopping: true`.                                            |
+| `momentum` / `nesterovsMomentum` | `number` / `boolean`                           | `0.9` / `true`           | SGD momentum settings.                                                                     |
+| `beta1` / `beta2` / `epsilon`    | `number`                                       | `0.9` / `0.999` / `1e-8` | Adam optimizer hyperparameters.                                                            |
+| `nIterNoChange`                  | `number`                                       | `10`                     | Patience epochs without improvement before early stop.                                     |
+
+### Methods and properties
+
+- `fit(trainX: number[][], trainY: number[]): void` — fits a single continuous target with identity output activation and squared loss `mean((y - p)^2) / 2`.
+- `predict(testX: number[][]): number[]` — returns continuous predictions for each input row.
+- `lossCurve: number[]`, `nIter: number` — inspect training convergence and epochs completed.
+- `getParams()`, `setParams()`, `clone()`, `toJSON()` — compatible with [`Pipeline`](/docs/apis/pipeline/index.html.md), [`ModelSelection`](/docs/apis/utils/modelSelection.md), and [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+### scikit-learn compatibility notes
+
+- Supports single-target regression (`y: number[]`); for correlated multi-target regression, wrap with [`MultiOutput.RegressorChain`](/docs/apis/multioutput/regressorChain.md) or `MultiOutputRegressor`.
+- Only `'adam'` and `'sgd'` solvers are implemented (`'lbfgs'` is omitted).
+- Early stopping uses a deterministic tail holdout split rather than a shuffled split; shuffle rows before `fit()` if your dataset is sorted.
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/neural_network/bernoulliRBM -->
+
+---
+title: "Bernoulli RBM in JavaScript with @kanaries/ml"
+description: "Learn what Bernoulli RBM does, when to use it, and how to run BernoulliRBM in JavaScript or TypeScript with @kanaries/ml for browser and Node.js applications."
+canonical_url: "https://ml.kanaries.net/docs/apis/neural_network/bernoulliRBM"
+markdown_url: "https://ml.kanaries.net/docs/apis/neural_network/bernoulliRBM.md"
+---
+# Bernoulli RBM in JavaScript
+
+## Algorithm overview
+
+BernoulliRBM learns latent binary representations that can improve downstream supervised model quality.
+
+This algorithm is especially useful when:
+
+- You work with binary-valued or binarized feature inputs.
+- Feature learning can improve separability for a later classifier.
+- You need compact latent features in a JavaScript pipeline.
+
+## JavaScript implementation
+
+@kanaries/ml provides Bernoulli RBM in JavaScript for feature learning workflows where latent binary representations are useful before a downstream classifier or recommender. This is relevant for experimentation-heavy products and Node.js pipelines that want learned hidden features without leaving TypeScript.
+
+Because RBMs are usually part of a broader preprocessing or exploration pipeline, keeping them in JS makes it easier to chain transformation, visualization, and downstream modeling in one place.
+
+## Quick start
+
+### BernoulliRBM: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.neural_network import BernoulliRBM
+
+X = [[1, 0, 1], [1, 1, 0], [0, 1, 1], [0, 0, 1]]
+
+rbm = BernoulliRBM(n_components=2, learning_rate=0.1, batch_size=2, n_iter=20, random_state=0)
+hidden = rbm.fit_transform(X)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [[1, 0, 1], [1, 1, 0], [0, 1, 1], [0, 0, 1]];
+
+const rbm = new NeuralNetwork.BernoulliRBM({ nComponents: 2, learningRate: 0.1, batchSize: 2, nIter: 20 });
+const hidden = rbm.fitTransform(X);
+```
+
+### Quick JavaScript example
+
+```ts
+import { NeuralNetwork } from '@kanaries/ml';
+
+const X = [[1, 0, 1], [1, 1, 0], [0, 1, 1], [0, 0, 1]];
+
+const rbm = new NeuralNetwork.BernoulliRBM({ nComponents: 2, learningRate: 0.1, batchSize: 2, nIter: 20 });
+const hidden = rbm.fitTransform(X);
+console.log(hidden);
+```
+
+## Detailed API reference
+
+```ts
+constructor(
+    nComponents: number = 256,
+    learningRate: number = 0.1,
+    batchSize: number = 10,
+    nIter: number = 10
+)
+```
+
+A Restricted Boltzmann Machine with binary visible units and hidden units. The model is trained with contrastive divergence.
+
+### Methods
+
+- `fit(X: number[][]): void`
+- `partialFit(X: number[][]): void`
+- `transform(X: number[][]): number[][]`
+- `fitTransform(X: number[][]): number[][]`
+- `gibbs(V: number[][]): number[][]`
+
+### Implementation workflow
+
+1. Prepare binary feature matrix and configure hidden-unit size.
+2. Fit RBM and generate transformed latent representations.
+3. Train downstream models on latent features and compare lift.
+
+### JavaScript deployment notes
+
+- Use Bernoulli RBM when your inputs are binary or can be meaningfully binarized.
+- Treat it as a representation-learning step and compare downstream lift against raw features.
+- For frontend demos or educational tools, keep datasets modest because iterative training can still be expensive.

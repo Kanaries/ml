@@ -1,0 +1,88 @@
+# @kanaries/ml — compose module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/compose -->
+
+---
+title: "Transformed Target Regression in JavaScript"
+description: "Wrap any regressor with invertible log or custom target transforms in JavaScript and TypeScript using Compose.TransformedTargetRegressor from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/compose"
+markdown_url: "https://ml.kanaries.net/docs/apis/compose/index.html.md"
+---
+# Transformed Target Regression in JavaScript
+
+## Algorithm overview
+
+Regression targets in real applications—prices, session durations, order totals, exponential growth metrics—are often strictly positive and strongly right-skewed. Fitting ordinary least squares directly on raw skewed values lets a few extreme high targets dominate squared error and can even produce negative predictions.
+
+**TransformedTargetRegressor** wraps any base regressor with an **invertible target transformation**: it transforms `y` (for example with `log1p`) before fitting the inner regressor, and automatically applies the exact inverse (`expm1`) inside `predict()` so outputs return cleanly in original business units—eliminating manual back-transformation bugs across training, cross-validation, and production serving.
+
+## JavaScript implementation
+
+`Compose.TransformedTargetRegressor` runs in pure TypeScript across browsers and Node.js. It clones both the base `regressor` and `transformer` before fitting, supports nested `regressor__param` and `transformer__param` addressing in `setParams()` (making it tunable inside `GridSearchCV`), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md) when using named `FunctionTransformer` transforms (`'log1p'` / `'expm1'`, `'sqrt'` / `'square'`, scalers, etc.).
+
+## Interactive transformed-target regression playground
+
+Compare raw vs log-transformed targets on positive skewed data, or click to add observations directly to the chart. `Compose.TransformedTargetRegressor` handles forward transformation, fitting, and inverse prediction live in your browser.
+
+> The HTML version includes an interactive Transformed-Target Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/compose).
+
+## Quick start
+
+```ts
+import { Compose, Linear, utils } from '@kanaries/ml';
+
+const model = new Compose.TransformedTargetRegressor({
+  regressor: new Linear.LinearRegression(),
+  transformer: new utils.Preprocessing.FunctionTransformer({
+    func: 'log1p',
+    inverseFunc: 'expm1',
+  }),
+});
+
+model.fit([[0], [1], [2]], [1, 3, 7]);
+console.log(model.predict([[3]])); // approximately [15]
+```
+
+### TransformedTargetRegressor: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+import numpy as np
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.linear_model import Ridge
+
+model = TransformedTargetRegressor(
+  regressor=Ridge(alpha=1.0),
+  func=np.log1p,
+  inverse_func=np.expm1,
+)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { Compose, Linear, utils } from '@kanaries/ml';
+
+const model = new Compose.TransformedTargetRegressor({
+regressor: new Linear.RidgeRegression({ alpha: 1.0 }),
+transformer: new utils.Preprocessing.FunctionTransformer({
+  func: 'log1p',
+  inverseFunc: 'expm1',
+}),
+});
+model.fit(XTrain, yTrain);
+const preds = model.predict(XTest);
+```
+
+## Detailed API reference
+
+- **`new Compose.TransformedTargetRegressor({ regressor?, transformer?, func?, inverseFunc? })`** — defaults to `LinearRegression` and identity transform. Supply either `transformer` (recommended for JSON serialization) or a `func` / `inverseFunc` pair (mutually exclusive).
+- **`fit(X, y)` / `predict(X)` / `score(X, y)`** — `score` computes R² in the **original untransformed** target space.
+- **Related pages**: [ML Pipelines](/docs/apis/pipeline/index.html.md), [Generalized Linear Models (Poisson/Gamma)](/docs/apis/linear/generalizedLinearModels.md), [Model Serialization](/docs/apis/serialization/index.html.md).

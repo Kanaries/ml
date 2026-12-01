@@ -1,2 +1,15 @@
 export { LinearRegression } from './linearRegression';
 export { LogisticRegression } from './logisticRegression';
+export { PolynomialRegression } from './polynomialRegression';
+export { RidgeRegression } from './ridgeRegression';
+export { LassoRegression } from './lassoRegression';
+export { Ridge } from './ridge';
+export { Lasso } from './lasso';
+export { ElasticNet } from './elasticNet';
+export { RidgeClassifier } from './ridgeClassifier';
+export { SGDClassifier } from './sgdClassifier';
+export { SGDRegressor } from './sgdRegressor';
+export { Perceptron } from './perceptron';
+export { BayesianRidge, ARDRegression } from './bayesianRidge';
+export { PoissonRegressor, GammaRegressor, TweedieRegressor } from './glm';
+export { HuberRegressor, RANSACRegressor, TheilSenRegressor, QuantileRegressor } from './robustRegressors';

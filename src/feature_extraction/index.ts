@@ -1,0 +1,12 @@
+export { CountVectorizer } from './countVectorizer';
+export type { CountVectorizerProps } from './countVectorizer';
+export { TfidfTransformer } from './tfidfTransformer';
+export type { TfidfTransformerProps } from './tfidfTransformer';
+export { TfidfVectorizer } from './tfidfVectorizer';
+export type { TfidfVectorizerProps } from './tfidfVectorizer';
+export { HashingVectorizer } from './hashingVectorizer';
+export type { HashingVectorizerProps } from './hashingVectorizer';
+export { DictVectorizer } from './dictVectorizer';
+export type { DictVectorizerProps, FeatureDictionary } from './dictVectorizer';
+export { FeatureHasher } from './featureHasher';
+export type { FeatureHasherProps } from './featureHasher';

@@ -1,22 +1,40 @@
+import { BaseEstimator, registerEstimator, Params } from '../base/estimator';
+import { createRandomGenerator } from '../utils/random';
+
 export interface TSNEOptions {
     nComponents?: number;
     perplexity?: number;
     learningRate?: number;
     nIter?: number;
+    randomState?: number;
 }
 
-export class TSNE {
+// embedding-only estimator (no out-of-sample transform): extends BaseEstimator
+export class TSNE extends BaseEstimator {
     private nComponents: number;
     private perplexity: number;
     private learningRate: number;
     private nIter: number;
+    private randomState?: number;
     private embedding: number[][] = [];
 
     constructor(options: TSNEOptions = {}) {
+        super();
         this.nComponents = options.nComponents ?? 2;
         this.perplexity = options.perplexity ?? 30;
         this.learningRate = options.learningRate ?? 200;
         this.nIter = options.nIter ?? 250;
+        this.randomState = options.randomState;
+    }
+
+    public getParams(): Params {
+        return {
+            nComponents: this.nComponents,
+            perplexity: this.perplexity,
+            learningRate: this.learningRate,
+            nIter: this.nIter,
+            randomState: this.randomState,
+        };
     }
 
     private static squaredDistance(a: number[], b: number[]): number {
@@ -28,12 +46,12 @@ export class TSNE {
         return s;
     }
 
-    private static randomMatrix(rows: number, cols: number): number[][] {
+    private static randomMatrix(rows: number, cols: number, rng: () => number): number[][] {
         const mat: number[][] = [];
         for (let i = 0; i < rows; i++) {
             mat.push([]);
             for (let j = 0; j < cols; j++) {
-                mat[i][j] = (Math.random() - 0.5) * 1e-4;
+                mat[i][j] = (rng() - 0.5) * 1e-4;
             }
         }
         return mat;
@@ -108,27 +126,39 @@ export class TSNE {
             }
         }
         const P = this.computeP(dist);
-        let Y = TSNE.randomMatrix(n, this.nComponents);
+        const rng = createRandomGenerator(this.randomState);
+        let Y = TSNE.randomMatrix(n, this.nComponents, rng);
         let dY = new Array(n).fill(0).map(() => new Array(this.nComponents).fill(0));
         let iY = new Array(n).fill(0).map(() => new Array(this.nComponents).fill(0));
         let momentum = 0.5;
+        const exaggerationIters = Math.min(100, Math.floor(this.nIter / 2));
+        const exaggeration = 4;
         for (let iter = 0; iter < this.nIter; iter++) {
+            const exag = iter < exaggerationIters ? exaggeration : 1;
             const { Q, num } = this.computeQ(Y);
             dY = dY.map(row => row.fill(0));
             for (let i = 0; i < n; i++) {
                 for (let j = 0; j < n; j++) {
                     if (i === j) continue;
-                    const mult = (P[i][j] - Q[i][j]) * num[i][j];
+                    const mult = (exag * P[i][j] - Q[i][j]) * num[i][j];
                     for (let d = 0; d < this.nComponents; d++) {
                         dY[i][d] += mult * (Y[i][d] - Y[j][d]);
                     }
                 }
             }
+            // dY is the KL divergence gradient (up to the factor 4): descend it
             for (let i = 0; i < n; i++) {
                 for (let d = 0; d < this.nComponents; d++) {
-                    iY[i][d] = momentum * iY[i][d] + this.learningRate * dY[i][d] * 4;
+                    iY[i][d] = momentum * iY[i][d] - this.learningRate * dY[i][d] * 4;
                     Y[i][d] += iY[i][d];
                 }
+            }
+            // re-center the embedding to keep it from drifting
+            for (let d = 0; d < this.nComponents; d++) {
+                let mean = 0;
+                for (let i = 0; i < n; i++) mean += Y[i][d];
+                mean /= n;
+                for (let i = 0; i < n; i++) Y[i][d] -= mean;
             }
             if (iter === 100) momentum = 0.8;
         }
@@ -167,3 +197,4 @@ export class TSNE {
         return this.embedding;
     }
 }
+registerEstimator('TSNE', TSNE);

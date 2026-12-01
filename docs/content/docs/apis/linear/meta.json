@@ -1,0 +1,16 @@
+{
+  "title": "Linear Models",
+  "pages": [
+    "index",
+    "linearRegression",
+    "logisticRegression",
+    "polynomialRegression",
+    "ridgeRegression",
+    "lassoRegression",
+    "elasticNet",
+    "ridgeClassifier",
+    "robustRegressors",
+    "bayesianRegressors",
+    "generalizedLinearModels"
+  ]
+}

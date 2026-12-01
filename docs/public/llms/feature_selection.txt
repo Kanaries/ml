@@ -1,0 +1,213 @@
+# @kanaries/ml — feature_selection module
+
+> Compact agent-readable module snapshot. Full index: https://ml.kanaries.net/llms.txt
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_selection -->
+
+---
+title: "Feature Selection in JavaScript with @kanaries/ml"
+description: "Prune noisy and redundant tabular columns in JavaScript and TypeScript using SelectFromModel, RFE, RFECV, chi2, ANOVA F, and mutual information in @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_selection"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_selection/index.html.md"
+---
+# Feature Selection in JavaScript with @kanaries/ml
+
+## Module overview
+
+High-dimensional tabular datasets frequently contain noisy, constant, or redundant columns that inflate training latency, enlarge serialized browser model payloads, and cause overfitting. **Feature selection** identifies and keeps only the most informative columns before or during model training—yielding smaller, faster, and easier-to-interpret models.
+
+`@kanaries/ml` organizes feature selection into two complementary approaches:
+
+1. **Filter methods ([Univariate Scores](/docs/apis/feature_selection/univariate.md))**: score every feature independently against target `y` in a single fast pass—ideal for rapid exploratory screening or wide feature tables.
+   - `chi2(X, y)` — chi-square dependence for non-negative count/frequency features.
+   - `fClassif(X, y)` — one-way ANOVA F-statistic for continuous numeric features in classification.
+   - `mutualInfoClassif(X, y)` / `mutualInfoRegression(X, y)` — detects arbitrary non-linear dependence via k-NN entropy estimation.
+2. **Wrapper & embedded selectors ([Model-Based & Recursive Selectors](/docs/apis/feature_selection/selectors.md))**: leverage a supervised estimator's learned `coef` or `featureImportances` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md):
+   - `SelectFromModel` — keeps features exceeding an importance threshold in one fit.
+   - `RFE` — iteratively removes the weakest features until `nFeaturesToSelect` remain.
+   - `RFECV` — runs cross-validated RFE to pick the optimal feature count automatically.
+
+## JavaScript implementation
+
+Import every selector and scoring function from `import { FeatureSelection } from '@kanaries/ml'`. Selectors extend `BaseEstimator`, clone the supplied prototype estimator safely without mutating it, compose cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { FeatureSelection, Tree } from '@kanaries/ml';
+
+const X = [[0, 1, 9], [1, 0, 9], [8, 1, 9], [9, 0, 9]];
+const y = [0, 0, 1, 1];
+
+const [fScores] = FeatureSelection.fClassif(X, y);
+const rfe = new FeatureSelection.RFE({
+  estimator: new Tree.DecisionTreeClassifier({ randomState: 42 }),
+  nFeaturesToSelect: 1,
+});
+rfe.fit(X, y);
+console.log({ fScores, selectedIndices: rfe.getSupport(true) });
+```
+
+## Choosing a feature selection strategy
+
+- **Need speed on wide matrices?** Score columns first with [`fClassif`, `chi2`, or `mutualInfoClassif`](/docs/apis/feature_selection/univariate.md).
+- **Want single-fit embedded selection inside a Pipeline?** Use [`SelectFromModel`](/docs/apis/feature_selection/selectors.md) paired with [`Linear.LassoRegression`](/docs/apis/linear/lassoRegression.md) or [`Ensemble.ExtraTreesClassifier`](/docs/apis/ensemble/extraTreesClassifier.md).
+- **Want optimal subset size validated by CV?** Use [`RFECV`](/docs/apis/feature_selection/selectors.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_selection/selectors -->
+
+---
+title: "SelectFromModel, RFE, and RFECV in JavaScript"
+description: "Run model-based and recursive feature selection in JavaScript and TypeScript with SelectFromModel, RFE, and RFECV from @kanaries/ml for browser and Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_selection/selectors"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_selection/selectors.md"
+---
+# SelectFromModel, RFE, and RFECV in JavaScript
+
+## Algorithm overview
+
+Unlike univariate filters that inspect one feature in isolation, **model-based and recursive feature selectors** evaluate features jointly using a supervised estimator's learned `featureImportances` or linear `coef` weights:
+
+- **`SelectFromModel`**: fits the estimator once and retains all features whose importance meets or exceeds `threshold` (a fixed cutoff, `'mean'`, `'median'`, or scaled expression like `'1.25*median'`). Fast and ideal inside a [`Pipeline`](/docs/apis/pipeline/index.html.md).
+- **`RFE` (Recursive Feature Elimination)**: fits the estimator, drops the weakest `step` features, and repeats until exactly `nFeaturesToSelect` remain—capturing interactions that change once redundant features are pruned.
+- **`RFECV`**: runs cross-validated RFE across candidate subset sizes (`minFeaturesToSelect..nFeatures`) and automatically keeps the subset count maximizing CV score.
+
+## JavaScript implementation
+
+`FeatureSelection.SelectFromModel`, `FeatureSelection.RFE`, and `FeatureSelection.RFECV` run in pure TypeScript across browsers and Node.js. Each selector clones its prototype `estimator` safely without mutating it, supports `transform()` for seamless [`Pipeline`](/docs/apis/pipeline/index.html.md) integration, and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Quick start example
+
+```ts
+import { FeatureSelection, Tree } from '@kanaries/ml';
+
+const X = [[0, 1, 9], [1, 0, 9], [8, 1, 9], [9, 0, 9]];
+const y = [0, 0, 1, 1];
+const selector = new FeatureSelection.RFE({
+  estimator: new Tree.DecisionTreeClassifier({ randomState: 42 }),
+  nFeaturesToSelect: 1,
+});
+selector.fit(X, y);
+console.log(selector.getSupport(true), selector.transform(X));
+```
+
+### SelectFromModel, RFE & RFECV: Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_selection import SelectFromModel, RFE, RFECV
+from sklearn.tree import DecisionTreeClassifier
+
+sfm = SelectFromModel(DecisionTreeClassifier(random_state=42), threshold="median").fit(X, y)
+rfe = RFE(DecisionTreeClassifier(random_state=42), n_features_to_select=2).fit(X, y)
+rfecv = RFECV(DecisionTreeClassifier(random_state=42), cv=3).fit(X, y)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { FeatureSelection, Tree } from '@kanaries/ml';
+
+const sfm = new FeatureSelection.SelectFromModel({
+estimator: new Tree.DecisionTreeClassifier({ randomState: 42 }),
+threshold: 'median',
+});
+sfm.fit(X, y);
+
+const rfe = new FeatureSelection.RFE({
+estimator: new Tree.DecisionTreeClassifier({ randomState: 42 }),
+nFeaturesToSelect: 2,
+});
+rfe.fit(X, y);
+```
+
+## Detailed API reference
+
+| Class             | Options                                                                                            | Key methods & properties                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `SelectFromModel` | `estimator`, `threshold?` (number, `'mean'`, `'median'`, `'k*mean'`, `'k*median'`), `maxFeatures?` | `fit`, `transform`, `getSupport(indices?)`, `fittedEstimator`                   |
+| `RFE`             | `estimator`, `nFeaturesToSelect?` (int or fraction), `step?` (int or fraction)                     | `fit`, `transform`, `predict`, `score`, `getSupport(indices?)`, `ranking`       |
+| `RFECV`           | `estimator`, `minFeaturesToSelect?`, `step?`, `cv?`, `scoring?`                                    | Same as `RFE`, plus `gridScores` and `cvResults` (`nFeatures`, `meanTestScore`) |
+
+- **Tip**: Use [`Linear.LassoRegression`](/docs/apis/linear/lassoRegression.md), [`Linear.RidgeRegression`](/docs/apis/linear/ridgeRegression.md), [`Tree.DecisionTreeClassifier`](/docs/apis/tree/decisionTreeClassifier.md), or [`Ensemble.ExtraTreesClassifier`](/docs/apis/ensemble/extraTreesClassifier.md) as base estimators since all declare `coef` or `featureImportances`.
+- **Related pages**: [Univariate Feature Selection](/docs/apis/feature_selection/univariate.md), [Feature Selection Overview](/docs/apis/feature_selection/index.html.md), [ML Pipelines](/docs/apis/pipeline/index.html.md).
+
+---
+
+<!-- Source: https://ml.kanaries.net/docs/apis/feature_selection/univariate -->
+
+---
+title: "Univariate Feature Selection in JavaScript"
+description: "Rank features with chi2, ANOVA F (fClassif), and k-NN mutual information in JavaScript and TypeScript using FeatureSelection from @kanaries/ml."
+canonical_url: "https://ml.kanaries.net/docs/apis/feature_selection/univariate"
+markdown_url: "https://ml.kanaries.net/docs/apis/feature_selection/univariate.md"
+---
+# Univariate Feature Selection in JavaScript
+
+## Algorithm overview
+
+**Univariate feature scoring** evaluates each feature column independently against the target vector `y` without training a full predictive model. Because every column is scored in isolation, univariate tests run in milliseconds and make an ideal first-pass diagnostic for spotting strong signals, zero-variance columns, and non-linear relationships before building pipelines.
+
+Choose the right statistical test for your feature and target types:
+
+| Function                     | Target type    | Feature type                      | Detects                                              |
+| ---------------------------- | -------------- | --------------------------------- | ---------------------------------------------------- |
+| `chi2(X, y)`                 | Classification | Non-negative counts / frequencies | Dependence between counts and class labels           |
+| `fClassif(X, y)`             | Classification | Continuous numeric                | Linear mean differences across classes (ANOVA F)     |
+| `mutualInfoClassif(X, y)`    | Classification | Discrete or continuous            | Arbitrary linear & non-linear statistical dependence |
+| `mutualInfoRegression(X, y)` | Regression     | Discrete or continuous            | Arbitrary non-linear dependence with numeric `y`     |
+
+## JavaScript implementation
+
+`@kanaries/ml` provides all four scikit-learn-compatible functions under `import { FeatureSelection } from '@kanaries/ml'` in pure TypeScript for browser and Node.js apps. Mutual-information estimators implement Ross / Kraskov k-nearest-neighbor entropy estimation with optional seeded jitter (`randomState`) to break ties reproducibly on repeated continuous values.
+
+## Quick start example
+
+```ts
+import { FeatureSelection } from '@kanaries/ml';
+
+const X = [[0, 1], [1, 0], [5, 1], [6, 0]];
+const y = [0, 0, 1, 1];
+const [fScores, pValues] = FeatureSelection.fClassif(X, y);
+const information = FeatureSelection.mutualInfoClassif(X, y, { randomState: 42 });
+console.log({ fScores, pValues, information });
+```
+
+### Univariate Feature Scores (chi2, fClassif, mutualInfo): Python and JavaScript / TypeScript
+
+The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
+
+#### Python (scikit-learn)
+
+```python
+from sklearn.feature_selection import chi2, f_classif, mutual_info_classif, mutual_info_regression
+
+f_scores, p_vals = f_classif(X, y)
+mi_cls = mutual_info_classif(X, y, n_neighbors=3, random_state=42)
+mi_reg = mutual_info_regression(X, y_num, n_neighbors=3, random_state=42)
+```
+
+#### JavaScript / TypeScript (@kanaries/ml)
+
+```ts
+import { FeatureSelection } from '@kanaries/ml';
+
+const [fScores, pVals] = FeatureSelection.fClassif(X, y);
+const miCls = FeatureSelection.mutualInfoClassif(X, y, { nNeighbors: 3, randomState: 42 });
+const miReg = FeatureSelection.mutualInfoRegression(X, yNum, { nNeighbors: 3, randomState: 42 });
+```
+
+## Detailed API reference
+
+- **`FeatureSelection.chi2(X, y)`** → `[scores: number[], pValues: number[]]` — requires strictly non-negative features (`X[i][j] >= 0`).
+- **`FeatureSelection.fClassif(X, y)`** → `[scores: number[], pValues: number[]]` — computes one-way ANOVA F-statistics and exact p-values per column.
+- **`FeatureSelection.mutualInfoClassif(X, y, options?)`** / **`mutualInfoRegression(X, y, options?)`** → `number[]` (non-negative nats per feature).
+  - `discreteFeatures?: boolean | boolean[]` (default `false`) — treat all or specific columns as discrete counts.
+  - `nNeighbors?: number` (default `3`) — k-NN neighborhood size controlling bias/variance of entropy estimation.
+  - `randomState?: number` — seed for deterministic tie-breaking noise on continuous features.
+- **Related pages**: [SelectFromModel, RFE & RFECV](/docs/apis/feature_selection/selectors.md), [Feature Selection Overview](/docs/apis/feature_selection/index.html.md), [ML Pipelines](/docs/apis/pipeline/index.html.md).
