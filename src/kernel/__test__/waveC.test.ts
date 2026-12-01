@@ -28,3 +28,29 @@ test('KernelDensity matches sklearn normalized radial kernels', () => {
         expect(model.scoreSamples([new Array(dimension).fill(0)])[0]).toBeCloseTo(fixture.cosine_origin_scores[i], 10);
     });
 });
+
+test('KernelDensity sums finite log densities in the Gaussian and exponential tails', () => {
+    const gaussian = new KernelDensity();
+    gaussian.fit([[0], [2]]);
+    const expected = -800 - Math.log(2) - Math.log(2 * Math.PI) / 2 + Math.log1p(Math.exp(-82));
+    expect(gaussian.scoreSamples([[42]])[0]).toBeCloseTo(expected, 12);
+
+    const exponential = new KernelDensity({ kernel: 'exponential' });
+    exponential.fit([[0]]);
+    expect(exponential.scoreSamples([[1000]])[0]).toBeCloseTo(-1000 - Math.log(2), 12);
+});
+
+test.each([1e-100, 1e100])('KernelDensity keeps high-dimensional normalization finite at bandwidth %s', bandwidth => {
+    const dimension = 1000;
+    const origin = new Array(dimension).fill(0);
+    const model = new KernelDensity({ bandwidth });
+    model.fit([origin]);
+    const score = -dimension * (Math.log(bandwidth) + Math.log(2 * Math.PI) / 2);
+    expect(model.scoreSamples([origin])[0]).toBeCloseTo(score, 8);
+});
+
+test('KernelDensity preserves zero density outside compact supports', () => {
+    const model = new KernelDensity({ kernel: 'cosine' });
+    model.fit([[0]]);
+    expect(model.scoreSamples([[1], [2]])).toEqual([-Infinity, -Infinity]);
+});

@@ -1,5 +1,6 @@
 import { gaussianElimination, Inverse } from '../index';
 import { transpose, augmentMatrix } from '../basic';
+import { solveLinear } from '../../utils/numerics';
 test('basic gussian elimination', () => {
     const A = [
         [0, -1, -1, 1],
@@ -47,6 +48,20 @@ test('inverse of matrix', () => {
         }
     }
 })
+
+test.each([1e-20, 1, 1e20])('inverts and solves a well-conditioned matrix at scale %s', scale => {
+    const matrix = [[2 * scale, scale], [scale, 2 * scale]];
+    const inverse = Inverse.elementary(matrix);
+    if (inverse === false) throw new Error('expected an invertible matrix');
+    expect(inverse[0][0] * scale).toBeCloseTo(2 / 3, 14);
+    expect(inverse[0][1] * scale).toBeCloseTo(-1 / 3, 14);
+    const solution = solveLinear(matrix, [1, 0]);
+    expect(solution[0] * scale).toBeCloseTo(2 / 3, 14);
+    expect(solution[1] * scale).toBeCloseTo(-1 / 3, 14);
+    const singular = [[scale, scale], [scale, scale]];
+    expect(Inverse.elementary(singular)).toBe(false);
+    expect(() => solveLinear(singular, [1, 0])).toThrow('matrix is singular');
+});
 
 test('transpose', () => {
     const width = 10;

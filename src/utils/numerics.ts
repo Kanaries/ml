@@ -26,7 +26,7 @@ export function solveLinear(A: number[][], b: number[], tolerance = 1e-14): numb
     for (let col = 0; col < n; col++) {
         let pivot = col;
         for (let row = col + 1; row < n; row++) if (Math.abs(augmented[row][col]) > Math.abs(augmented[pivot][col])) pivot = row;
-        if (Math.abs(augmented[pivot][col]) <= tolerance * Math.max(1, scale)) throw new Error('matrix is singular');
+        if (scale === 0 || Math.abs(augmented[pivot][col]) / scale <= tolerance) throw new Error('matrix is singular');
         [augmented[col], augmented[pivot]] = [augmented[pivot], augmented[col]];
         const divisor = augmented[col][col];
         for (let j = col; j <= n; j++) augmented[col][j] /= divisor;
@@ -87,8 +87,4 @@ export function logGamma(z: number): number {
     for (let i = 0; i < coefficients.length; i++) x += coefficients[i] / (z + i + 1);
     const t = z + coefficients.length - .5;
     return .5 * Math.log(2 * Math.PI) + (z + .5) * Math.log(t) - t + Math.log(x);
-}
-
-export function unitBallVolume(dimension: number): number {
-    return Math.exp(dimension / 2 * Math.log(Math.PI) - logGamma(dimension / 2 + 1));
 }

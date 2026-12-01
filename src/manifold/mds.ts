@@ -1,5 +1,6 @@
 import { BaseEstimator, registerEstimator, Params } from '../base/estimator';
-import { createRandomGenerator } from '../utils/random';
+import { symmetricEigen } from '../algebra/eigen';
+import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
 export interface MDSOptions {
     nComponents?: number;
@@ -41,7 +42,11 @@ export class MDS extends BaseEstimator {
                     const diff = X[i][k] - X[j][k];
                     s += diff * diff;
                 }
-                const d = Math.sqrt(s);
+                let d = Math.sqrt(s);
+                if (s === 0 || !Number.isFinite(s)) {
+                    d = 0;
+                    for (let k = 0; k < X[i].length; k++) d = Math.hypot(d, X[i][k] - X[j][k]);
+                }
                 D[i][j] = d;
                 D[j][i] = d;
             }
@@ -49,59 +54,24 @@ export class MDS extends BaseEstimator {
         return D;
     }
 
-    private static dot(a: number[], b: number[]): number {
-        let s = 0;
-        for (let i = 0; i < a.length; i++) {
-            s += a[i] * b[i];
-        }
-        return s;
-    }
-
-    private static matVecMul(A: number[][], v: number[]): number[] {
-        return A.map(row => MDS.dot(row, v));
-    }
-
-    private static outer(v1: number[], v2: number[]): number[][] {
-        const res: number[][] = [];
-        for (let i = 0; i < v1.length; i++) {
-            res.push([]);
-            for (let j = 0; j < v2.length; j++) {
-                res[i].push(v1[i] * v2[j]);
-            }
-        }
-        return res;
-    }
-
-    private static normalize(v: number[]): number[] {
-        const norm = Math.sqrt(MDS.dot(v, v));
-        return v.map(x => x / norm);
-    }
-
-    private static powerIteration(A: number[][], rng: () => number, iter: number = 100): { value: number; vector: number[] } {
-        let v: number[] = Array(A.length)
-            .fill(0)
-            .map(() => rng());
-        v = MDS.normalize(v);
-        for (let i = 0; i < iter; i++) {
-            const Av = MDS.matVecMul(A, v);
-            v = MDS.normalize(Av);
-        }
-        const Av = MDS.matVecMul(A, v);
-        const value = MDS.dot(v, Av);
-        return { value, vector: v };
-    }
-
-    private static cloneMatrix(A: number[][]): number[][] {
-        return A.map(r => r.slice());
-    }
-
     public fitTransform(data: number[][]): number[][] {
         const D = this.dissimilarity === 'precomputed' ? data : MDS.pairwiseDist(data);
         const n = D.length;
+        if (D.some(row => row.length !== n)) throw new Error('MDS requires a square distance matrix');
+        const k = Math.min(this.nComponents, n);
+        const result: number[][] = Array.from({ length: n }, () => new Array(k).fill(0));
+        let distanceScale = 0;
+        for (const row of D) for (const distance of row) distanceScale = Math.max(distanceScale, Math.abs(distance));
+        if (!Number.isFinite(distanceScale)) throw new Error('MDS requires finite distances');
+        if (distanceScale === 0) {
+            this.embedding = result;
+            return result;
+        }
+
         const D2: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
         for (let i = 0; i < n; i++) {
             for (let j = 0; j < n; j++) {
-                D2[i][j] = D[i][j] ** 2;
+                D2[i][j] = (D[i][j] / distanceScale) ** 2;
             }
         }
         const rowMean = new Array(n).fill(0);
@@ -125,28 +95,18 @@ export class MDS extends BaseEstimator {
             }
         }
 
-        let A = MDS.cloneMatrix(B);
-        const rng = createRandomGenerator(this.randomState);
-        const vectors: number[][] = [];
-        const values: number[] = [];
-        const k = Math.min(this.nComponents, n);
-        for (let c = 0; c < k; c++) {
-            const { value, vector } = MDS.powerIteration(A, rng, 200);
-            vectors.push(vector.slice());
-            values.push(value);
-            const outer = MDS.outer(vector, vector);
-            for (let i = 0; i < n; i++) {
-                for (let j = 0; j < n; j++) {
-                    A[i][j] -= value * outer[i][j];
-                }
-            }
-        }
+        // Euclidean distances give a positive semidefinite Gram matrix.
+        // Arbitrary dissimilarities can have a larger negative eigenvalue.
+        const { values, vectors } = this.dissimilarity === 'precomputed'
+            ? symmetricEigDecomposition(B)
+            : symmetricEigen(B, k, { maxIter: 200, seed: this.randomState });
 
-        const result: number[][] = Array.from({ length: n }, () => new Array(k).fill(0));
+        const tolerance = n * Number.EPSILON * Math.max(0, values[0] ?? 0);
         for (let j = 0; j < k; j++) {
-            const scale = Math.sqrt(Math.max(values[j], 0));
+            if (values[j] <= tolerance) continue;
+            const scale = Math.sqrt(values[j]);
             for (let i = 0; i < n; i++) {
-                result[i][j] = vectors[j][i] * scale;
+                result[i][j] = vectors[j][i] * scale * distanceScale;
             }
         }
         this.embedding = result;

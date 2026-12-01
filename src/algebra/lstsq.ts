@@ -7,6 +7,12 @@
  * should surface an informative error rather than produce garbage.
  */
 export function lstsq(A: number[][], b: number[]): number[] | false {
+    const qr = leastSquaresQR(A, b);
+    return qr === false ? false : solveUpperTriangular(qr.R, qr.qtb);
+}
+
+/** Upper factor and projected target for callers that also need fit uncertainty. */
+export function leastSquaresQR(A: number[][], b: number[]): { R: number[][]; qtb: number[] } | false {
     const n = A.length;
     if (n === 0) return false;
     const p = A[0].length;
@@ -49,16 +55,20 @@ export function lstsq(A: number[][], b: number[]): number[] | false {
     // rank check against the largest diagonal magnitude
     let maxDiag = 0;
     for (let j = 0; j < p; j++) maxDiag = Math.max(maxDiag, Math.abs(R[j][j]));
-    if (maxDiag === 0) return false;
+    if (!Number.isFinite(maxDiag) || maxDiag === 0) return false;
     const tol = maxDiag * Math.max(n, p) * Number.EPSILON;
     for (let j = 0; j < p; j++) {
         if (Math.abs(R[j][j]) <= tol) return false;
     }
 
-    // back substitution on R x = Q^T b
+    return { R: R.slice(0, p), qtb: qtb.slice(0, p) };
+}
+
+export function solveUpperTriangular(R: number[][], b: number[]): number[] {
+    const p = R.length;
     const x = new Array(p).fill(0);
     for (let j = p - 1; j >= 0; j--) {
-        let s = qtb[j];
+        let s = b[j];
         for (let k = j + 1; k < p; k++) s -= R[j][k] * x[k];
         x[j] = s / R[j][j];
     }

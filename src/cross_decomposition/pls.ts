@@ -12,40 +12,88 @@ abstract class BasePLS extends BaseEstimator {
     protected xWeightsState: number[][] = []; protected yWeightsState: number[][] = []; protected xLoadingsState: number[][] = []; protected yLoadingsState: number[][] = []; protected xRotationsState: number[][] = []; protected yRotationsState: number[][] = []; protected nIterState: number[] = []; protected yWas1d = false;
     constructor(props: PLSProps, mode: 'A' | 'B', canonical: boolean) { super(); const { nComponents = 2, scale = true, maxIter = 500, tol = 1e-6 } = props; if (!Number.isInteger(nComponents) || nComponents < 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0) throw new Error('invalid cross-decomposition parameters'); this.nComponents = nComponents; this.scale = scale; this.maxIter = maxIter; this.tol = tol; this.mode = mode; this.canonical = canonical; }
     public getParams(): Params { return { nComponents: this.nComponents, scale: this.scale, maxIter: this.maxIter, tol: this.tol }; }
-    private normalize(X: number[][]): { centered: number[][]; mean: number[]; std: number[] } { const n = X.length, p = X[0].length, mean = Array.from({ length: p }, (_, j) => X.reduce((sum, row) => sum + row[j], 0) / n), std = Array.from({ length: p }, (_, j) => this.scale ? Math.sqrt(X.reduce((sum, row) => sum + (row[j] - mean[j]) ** 2, 0) / Math.max(1, n - 1)) || 1 : 1); return { centered: X.map(row => row.map((value, j) => (value - mean[j]) / std[j])), mean, std }; }
+    private normalize(X: number[][]): { centered: number[][]; mean: number[]; std: number[] } {
+        const n = X.length;
+        const mean = X[0].map((origin, j) => origin + X.reduce((sum, row) => sum + (row[j] - origin) / n, 0));
+        const std = mean.map((center, j) => this.scale
+            ? Math.sqrt(X.reduce((sum, row) => sum + (row[j] - center) ** 2, 0) / (n - 1)) || 1
+            : 1);
+        return { centered: X.map(row => row.map((value, j) => (value - mean[j]) / std[j])), mean, std };
+    }
     private pseudoInverse(X: number[][]): number[][] { return matMul(pseudoInverseSymmetric(matMul(transpose(X), X)), transpose(X)); }
     public fit(X: number[][], y: Targets): void {
-        const p = validateMatrix(X, 2), Y = Array.isArray(y[0]) ? (y as number[][]).map(row => row.slice()) : (y as number[]).map(value => [value]); this.yWas1d = !Array.isArray(y[0]);
-        if (Y.length !== X.length || Y.some(row => row.some(value => !Number.isFinite(value)))) throw new Error('X and y must have matching finite rows'); const q = Y[0].length;
+        const p = validateMatrix(X, 2), yWas1d = !Array.isArray(y[0]);
+        const Y = yWas1d ? (y as number[]).map(value => [value]) : y as number[][];
+        const q = Y[0]?.length;
+        if (Y.length !== X.length || !q || Y.some(row => row.length !== q || row.some(value => !Number.isFinite(value)))) {
+            throw new Error('X and y must have matching finite rows');
+        }
         if (this.nComponents > (this.canonical ? Math.min(X.length, p, q) : Math.min(X.length, p))) throw new Error('nComponents exceeds the rank upper bound');
-        const xn = this.normalize(X), yn = this.normalize(Y); this.xMean = xn.mean; this.xStd = xn.std; this.yMean = yn.mean; this.yStd = yn.std;
-        let Xk = xn.centered.map(row => row.slice()), Yk = yn.centered.map(row => row.slice());
-        const xWeightsColumns: number[][] = [], yWeightsColumns: number[][] = [], xLoadingColumns: number[][] = [], yLoadingColumns: number[][] = []; this.nIterState = [];
-        for (let component = 0; component < this.nComponents; component++) {
-            let yScore = transpose(Yk).find(column => column.some(value => Math.abs(value) > Number.EPSILON)); if (!yScore) break;
+        const xn = this.normalize(X), yn = this.normalize(Y);
+        let Xk = xn.centered, Yk = yn.centered;
+        const relativeTolerance = Number.EPSILON * Math.max(X.length, p, q);
+        const columnTolerances = (matrix: number[][]) => transpose(matrix).map(column => relativeTolerance * Math.sqrt(dot(column, column)));
+        const xTolerances = columnTolerances(Xk), yTolerances = columnTolerances(Yk);
+        const xWeightsColumns: number[][] = [], yWeightsColumns: number[][] = [], xLoadingColumns: number[][] = [], yLoadingColumns: number[][] = [];
+        const iterations: number[] = [];
+        components: for (let component = 0; component < this.nComponents; component++) {
+            const xColumns = transpose(Xk), yColumns = transpose(Yk);
+            const initialScore = yColumns.find((column, j) => {
+                const norm = Math.sqrt(dot(column, column));
+                return norm > yTolerances[j] && xColumns.some((feature, i) => Math.abs(dot(feature, column)) > xTolerances[i] * norm);
+            });
+            if (initialScore === undefined) break;
+            let yScore = initialScore;
             let xWeights = new Array(p).fill(100), yWeights = new Array(q).fill(0), used = 0;
             const Xpinv = this.mode === 'B' ? this.pseudoInverse(Xk) : [], Ypinv = this.mode === 'B' ? this.pseudoInverse(Yk) : [];
             for (used = 1; used <= this.maxIter; used++) {
                 const previous = xWeights.slice();
-                xWeights = this.mode === 'B' ? Xpinv.map(row => dot(row, yScore!)) : transpose(Xk).map(column => dot(column, yScore!) / Math.max(dot(yScore!, yScore!), Number.EPSILON));
-                const xNorm = Math.sqrt(dot(xWeights, xWeights)) + Number.EPSILON; xWeights = xWeights.map(value => value / xNorm); const xScore = Xk.map(row => dot(row, xWeights));
-                yWeights = this.mode === 'B' ? Ypinv.map(row => dot(row, xScore)) : transpose(Yk).map(column => dot(column, xScore) / Math.max(dot(xScore, xScore), Number.EPSILON));
-                if (this.canonical) { const norm = Math.sqrt(dot(yWeights, yWeights)) + Number.EPSILON; yWeights = yWeights.map(value => value / norm); }
-                yScore = Yk.map(row => dot(row, yWeights) / (dot(yWeights, yWeights) + Number.EPSILON));
+                xWeights = (this.mode === 'B' ? Xpinv : xColumns).map(row => dot(row, yScore));
+                const xNorm = Math.sqrt(dot(xWeights, xWeights));
+                if (xNorm === 0) break components;
+                xWeights = xWeights.map(value => value / xNorm);
+                const xScore = Xk.map(row => dot(row, xWeights));
+                const xDen = dot(xScore, xScore);
+                if (xDen === 0) break components;
+                yWeights = this.mode === 'B' ? Ypinv.map(row => dot(row, xScore)) : yColumns.map(column => dot(column, xScore) / xDen);
+                const yNorm = Math.sqrt(dot(yWeights, yWeights));
+                if (yNorm === 0) break components;
+                if (this.canonical) yWeights = yWeights.map(value => value / yNorm);
+                const yDen = dot(yWeights, yWeights);
+                yScore = Yk.map(row => dot(row, yWeights) / yDen);
                 if (xWeights.reduce((sum, value, i) => sum + (value - previous[i]) ** 2, 0) < this.tol || q === 1) break;
             }
             let pivot = 0; for (let i = 1; i < p; i++) if (Math.abs(xWeights[i]) > Math.abs(xWeights[pivot])) pivot = i; if (xWeights[pivot] < 0) { xWeights = xWeights.map(value => -value); yWeights = yWeights.map(value => -value); }
-            const xScore = Xk.map(row => dot(row, xWeights)), yDen = this.canonical ? 1 : dot(yWeights, yWeights), finalYScore = Yk.map(row => dot(row, yWeights) / Math.max(yDen, Number.EPSILON));
-            const xDen = dot(xScore, xScore), xLoading = transpose(Xk).map(column => dot(xScore, column) / xDen), yBasis = this.canonical ? finalYScore : xScore, yLoading = transpose(Yk).map(column => dot(yBasis, column) / dot(yBasis, yBasis));
+            const xScore = Xk.map(row => dot(row, xWeights));
+            const yBasis = this.canonical ? Yk.map(row => dot(row, yWeights)) : xScore;
+            const xDen = dot(xScore, xScore), yDen = dot(yBasis, yBasis);
+            if (yDen === 0) break;
+            const xLoading = xColumns.map(column => dot(xScore, column) / xDen);
+            const yLoading = yColumns.map(column => dot(yBasis, column) / yDen);
             Xk = Xk.map((row, i) => row.map((value, j) => value - xScore[i] * xLoading[j])); Yk = Yk.map((row, i) => row.map((value, j) => value - yBasis[i] * yLoading[j]));
-            xWeightsColumns.push(xWeights); yWeightsColumns.push(yWeights); xLoadingColumns.push(xLoading); yLoadingColumns.push(yLoading); this.nIterState.push(Math.min(used, this.maxIter));
+            xWeightsColumns.push(xWeights); yWeightsColumns.push(yWeights); xLoadingColumns.push(xLoading); yLoadingColumns.push(yLoading); iterations.push(Math.min(used, this.maxIter));
         }
+        this.xMean = xn.mean; this.xStd = xn.std; this.yMean = yn.mean; this.yStd = yn.std;
+        this.yWas1d = yWas1d; this.nIterState = iterations;
         this.xWeightsState = transpose(xWeightsColumns); this.yWeightsState = transpose(yWeightsColumns); this.xLoadingsState = transpose(xLoadingColumns); this.yLoadingsState = transpose(yLoadingColumns);
         const xMiddle = matMul(transpose(this.xLoadingsState), this.xWeightsState), yMiddle = matMul(transpose(this.yLoadingsState), this.yWeightsState);
         this.xRotationsState = matMul(this.xWeightsState, this.pseudoInverse(xMiddle)); this.yRotationsState = matMul(this.yWeightsState, this.pseudoInverse(yMiddle));
     }
-    public transform(X: number[][]): number[][] { if (this.xRotationsState.length === 0) throw new Error('cross-decomposition estimator is not fitted'); return matMul(X.map(row => row.map((value, j) => (value - this.xMean[j]) / this.xStd[j])), this.xRotationsState); }
-    public predict(X: number[][]): number[] | number[][] { const scores = this.transform(X), scaled = matMul(scores, transpose(this.yLoadingsState)), prediction = scaled.map(row => row.map((value, j) => value * this.yStd[j] + this.yMean[j])); return this.yWas1d ? prediction.map(row => row[0]) : prediction; }
+    public transform(X: number[][]): number[][] {
+        if (this.xMean.length === 0) throw new Error('cross-decomposition estimator is not fitted');
+        if (X.some(row => row.length !== this.xMean.length || row.some(value => !Number.isFinite(value)))) {
+            throw new Error('input must be finite and match fitted dimensionality');
+        }
+        if (this.xRotationsState.length === 0) return X.map(() => []);
+        return matMul(X.map(row => row.map((value, j) => (value - this.xMean[j]) / this.xStd[j])), this.xRotationsState);
+    }
+    public predict(X: number[][]): number[] | number[][] {
+        const scores = this.transform(X);
+        const prediction = this.xRotationsState.length === 0
+            ? scores.map(() => this.yMean.slice())
+            : matMul(scores, transpose(this.yLoadingsState)).map(row => row.map((value, j) => value * this.yStd[j] + this.yMean[j]));
+        return this.yWas1d ? prediction.map(row => row[0]) : prediction;
+    }
     public score(X: number[][], y: Targets): number {
         const prediction = this.predict(X);
         if (!Array.isArray(y[0])) return r2Score(prediction as number[], y as number[]);
