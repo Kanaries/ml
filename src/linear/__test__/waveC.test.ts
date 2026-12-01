@@ -17,6 +17,28 @@ test('ARDRegression prunes the same irrelevant feature as sklearn', () => {
     model.coef.forEach((value, i) => expect(value).toBeCloseTo(expected.coef[i], 6)); expect(model.intercept).toBeCloseTo(expected.intercept, 6); expect(model.coef[3]).toBe(0);
 });
 
+test.each([
+    { name: 'BayesianRidge', Estimator: BayesianRidge },
+    { name: 'ARDRegression', Estimator: ARDRegression },
+])('$name fits a constant target with redundant columns', ({ Estimator }) => {
+    const model = new Estimator();
+    model.fit([[0, 0], [1, 1], [2, 2], [3, 3]], [0.1, 0.1, 0.1, 0.1]);
+    expect(model.predict([[4, 4], [-3, -3]])).toEqual([0.1, 0.1]);
+    expect(model.alpha).toBeGreaterThan(0);
+    expect(model.sigma).toHaveLength(2);
+    expect(model.sigma.flat().every(Number.isFinite)).toBe(true);
+});
+
+test('BayesianRidge retains posterior variance in the null space of duplicate columns', () => {
+    const model = new BayesianRidge();
+    model.fit([[0, 0], [1, 1], [2, 2], [3, 3]], [5, 5, 5, 5]);
+    const [[diagonal, offDiagonal]] = model.sigma;
+    expect((diagonal - offDiagonal) * model.lambda).toBeCloseTo(1, 12);
+    expect((diagonal + offDiagonal) * (model.lambda + 10 * model.alpha)).toBeCloseTo(1, 12);
+    const expected = Math.sqrt(1 / model.alpha + 12.5 / (model.lambda + 10 * model.alpha));
+    expect(model.predictStd([[4, 4]])[0]).toBeCloseTo(expected, 12);
+});
+
 test('Huber, RANSAC, Theil-Sen, and quantile robust fits track sklearn fixtures', () => {
     const fixture = waveC.linear_models.robust, X = fixture.X, y = fixture.y;
     const huber = new HuberRegressor({ epsilon: 1.35, alpha: .0001, maxIter: 500, tol: 1e-8 }); huber.fit(X, y); huber.coef.forEach((value, i) => expect(value).toBeCloseTo(fixture.huber.coef[i], 2)); expect(huber.intercept).toBeCloseTo(fixture.huber.intercept, 2);

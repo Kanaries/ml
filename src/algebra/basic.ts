@@ -7,12 +7,13 @@ export function gaussianElimination(A: number[][]): number[][] | false {
         rowEchelon.push([])
         for (let j = 0; j < A[i].length; j++) {
             rowEchelon[i].push(A[i][j])
-            maxAbs = Math.max(maxAbs, Math.abs(A[i][j]));
+            // Columns after the square coefficient block are right-hand sides.
+            if (j < A.length) maxAbs = Math.max(maxAbs, Math.abs(A[i][j]));
         }
     }
     // pivots below this are numerically zero relative to the matrix scale;
     // eliminating with them would amplify float noise into garbage results
-    const tol = maxAbs * A.length * Number.EPSILON;
+    const tol = A.length * Number.EPSILON;
     for (let i = 0; i < rowEchelon.length; i++) {
         // partial pivoting: bring the largest |value| in the column up so
         // tiny (or float-noise) pivots never divide the remaining rows
@@ -22,7 +23,7 @@ export function gaussianElimination(A: number[][]): number[][] | false {
                 pivotRow = j;
             }
         }
-        if (Math.abs(rowEchelon[pivotRow][i]) <= tol) return false;
+        if (maxAbs === 0 || Math.abs(rowEchelon[pivotRow][i]) / maxAbs <= tol) return false;
         if (pivotRow !== i) {
             const t = rowEchelon[pivotRow];
             rowEchelon[pivotRow] = rowEchelon[i];
