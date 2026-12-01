@@ -1,3 +1,5 @@
+![@kanaries/ml — Machine Learning in JavaScript & TypeScript, illustrated with three K-means clusters](https://github.com/user-attachments/assets/96ffb399-457f-4863-83de-10bf533ed17a)
+
 # @kanaries/ml — Machine Learning in JavaScript & TypeScript
 
 [![npm version](https://img.shields.io/npm/v/%40kanaries%2Fml)](https://www.npmjs.com/package/@kanaries/ml)
