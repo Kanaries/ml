@@ -7,11 +7,11 @@ function randInt () {
 test('illegal cases', () => {
     expect(() => {
         det([[3,4,5]])
-    }).toThrowError();
+    }).toThrow();
 
     expect(() => {
         det([[]])
-    }).toThrowError();
+    }).toThrow();
 });
 
 test('det 1 * 1', () => {

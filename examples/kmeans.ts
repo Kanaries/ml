@@ -47,5 +47,5 @@ export function kmeansTest () {
                 columns: 3
             }
         },
-    });
+    }, { renderer: 'canvas' });
 }
