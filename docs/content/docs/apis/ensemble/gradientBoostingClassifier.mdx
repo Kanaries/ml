@@ -4,6 +4,7 @@ description: Train gradient boosted classification trees in JavaScript and TypeS
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 # Gradient Boosting Classifier in JavaScript
 
@@ -25,6 +26,12 @@ This algorithm is especially useful when:
 - **Multiclass (K > 2):** multinomial deviance. `F_0k = log(prior_k)`, and each round fits K trees (one per class) to `y_k - softmax_k(F)` using the shared pre-round probabilities, with the per-leaf Newton step `(K-1)/K * sum(residuals) / sum(p * (1 - p))`.
 
 Arbitrary numeric labels are supported (sorted internally), and `subsample`, `maxFeatures`, and a seedable `randomState` are available for stochastic, reproducible fits.
+
+## Gradient boosting decision boundary
+
+Fit a few shallow trees on two moons, then add boosting rounds. Compare the change in training accuracy with accuracy on the held-out points.
+
+<ClassifierBoundaryPlayground algorithm="gradientBoosting" />
 
 ## Quick start
 

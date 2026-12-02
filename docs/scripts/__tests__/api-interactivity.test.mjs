@@ -43,6 +43,26 @@ const regressionPages = [
   ['multioutput/regressorChain.mdx', 'regressorChain'],
 ];
 
+test('classifier API pages open the decision map with the documented classifier selected', async () => {
+  const presets = [
+    ['svm/SVC', 'svc'],
+    ['discriminant-analysis/lda', 'lda'],
+    ['discriminant-analysis/qda', 'qda'],
+    ['ensemble/baggingClassifier', 'bagging'],
+    ['ensemble/extraTreesClassifier', 'extraTrees'],
+    ['ensemble/adaboostClassifier', 'adaBoost'],
+    ['ensemble/gradientBoostingClassifier', 'gradientBoosting'],
+    ['ensemble/xgboostClassifier', 'xgboost'],
+    ['ensemble/histGradientBoosting', 'histGradientBoosting'],
+    ['ensemble/votingAndStackingClassifiers', 'voting'],
+    ['ensemble/votingAndStackingClassifiers', 'stacking'],
+  ];
+  for (const [page, algorithm] of presets) {
+    const source = await fs.readFile(path.join(DOCS_ROOT, 'content/docs/apis', page + '.mdx'), 'utf8');
+    assert.ok(source.includes(`<ClassifierBoundaryPlayground algorithm="${algorithm}"`), page);
+  }
+});
+
 test('every clustering documentation page embeds an online interactive module', async () => {
   for (const page of clusterPages) {
     const source = await fs.readFile(path.join(DOCS_ROOT, 'content/docs/apis/clusters', page.file), 'utf8');

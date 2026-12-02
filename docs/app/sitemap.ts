@@ -126,6 +126,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
+      url: `${siteUrl}/playground/classifier-boundaries`,
+      lastModified: appPageLastModified('playground/classifier-boundaries/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
       url: `${siteUrl}/playground/random-forest`,
       lastModified: appPageLastModified('playground/random-forest/page.tsx'),
       changeFrequency: 'monthly',

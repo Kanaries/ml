@@ -3,6 +3,8 @@ title: Histogram Gradient Boosting in JavaScript
 description: Train histogram gradient boosting trees on numeric tables with missing values in JavaScript and TypeScript using @kanaries/ml for browser and Node.js.
 ---
 
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
+
 # Histogram gradient boosting in JavaScript
 
 Histogram gradient boosting fits a sequence of decision trees to a table. Each round corrects the previous rounds' predictions. The learner groups each numeric feature into bins once, then compares potential splits using the gradient and curvature accumulated in each bin. This limits the number of split candidates even when most feature values are distinct.
@@ -12,6 +14,12 @@ This works well for nonlinear relationships in numeric tables, such as estimatin
 ## JavaScript implementation
 
 Use `Ensemble.HistGradientBoostingClassifier` for numeric class labels and `Ensemble.HistGradientBoostingRegressor` for a continuous target. Both run in JavaScript in a browser or Node.js. They share the same binner and best-first tree grower. Regression and binary classification fit one tree per round. Multiclass classification fits one tree per class per round.
+
+## Histogram gradient boosting classifier boundary
+
+Use two moons to see how the classifier approximates a curved boundary with axis-aligned splits. Change the depth and boosting rounds and inspect the held-out errors.
+
+<ClassifierBoundaryPlayground algorithm="histGradientBoosting" />
 
 ## Quick start
 

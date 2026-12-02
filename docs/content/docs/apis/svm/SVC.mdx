@@ -4,6 +4,7 @@ description: Train support vector classifiers with linear, RBF, and polynomial k
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 # Support Vector Classifier (SVC) in JavaScript
 
@@ -24,6 +25,12 @@ This algorithm is especially useful when:
 @kanaries/ml exposes SVC in JavaScript for teams that need non-linear decision boundaries inside browser apps or Node.js services. This is useful when a linear classifier is not expressive enough but you still want a familiar estimator API and controllable kernel settings in TypeScript.
 
 For product teams, this means kernel-based classification can live in the same JS codebase that already handles feature construction, request handling, and user-facing logic.
+
+## Support vector decision boundary
+
+Start with the linear kernel on two moons, then switch to RBF. Adjust gamma to see how far each training point influences the boundary.
+
+<ClassifierBoundaryPlayground algorithm="svc" />
 
 ## Quick start
 

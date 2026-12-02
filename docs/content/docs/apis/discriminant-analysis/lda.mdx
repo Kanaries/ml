@@ -4,6 +4,7 @@ description: Run Linear Discriminant Analysis (LDA) classification and supervise
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 ## Algorithm overview
 
@@ -16,6 +17,12 @@ As a transformer (`transform` / `fitTransform`), LDA finds linear combinations o
 `@kanaries/ml` provides `DiscriminantAnalysis.LinearDiscriminantAnalysis` and its alias `DiscriminantAnalysis.LDA`. It implements scikit-learn's `'svd'` solver (default—avoids explicitly forming the covariance matrix, making it robust on high-dimensional or rank-deficient features) and `'eigen'` solver (solves the generalized eigenproblem with optional covariance `shrinkage` in `[0, 1]`).
 
 Everything runs synchronously in pure TypeScript across browsers and Node.js, and trained LDA models serialize cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Linear discriminant decision boundary
+
+On the blobs dataset, change covariance shrinkage and watch the separator move. LDA shares one covariance matrix across classes, so each pair of classes has a straight boundary.
+
+<ClassifierBoundaryPlayground algorithm="lda" />
 
 ## Quick start example
 

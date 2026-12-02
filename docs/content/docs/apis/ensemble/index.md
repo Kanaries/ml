@@ -26,6 +26,7 @@ If someone searches for "Isolation Forest in JavaScript" or "AdaBoost in TypeScr
 - [Isolation Forest](iforest): anomaly detection for mostly-normal datasets with rare outliers
 - [RandomForestClassifier](randomForestClassifier): majority-vote tree ensembles for classification
 - [RandomForestRegressor](randomForestRegressor): averaged tree ensembles for regression
+- [Voting and stacking classifiers](votingAndStackingClassifiers) combine different classifiers. Fit both interactively to see how their decision boundaries differ.
 - [BaggingClassifier](baggingClassifier): bootstrap classifier ensembles with default or custom estimators
 - [BaggingRegressor](baggingRegressor): bootstrap regression ensembles with default or custom estimators
 - [ExtraTreesClassifier](extraTreesClassifier): extremely randomized trees for classification

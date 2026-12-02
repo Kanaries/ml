@@ -74,6 +74,12 @@ As a transformer (`transform` / `fitTransform`), LDA finds linear combinations o
 
 Everything runs synchronously in pure TypeScript across browsers and Node.js, and trained LDA models serialize cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Linear discriminant decision boundary
+
+On the blobs dataset, change covariance shrinkage and watch the separator move. LDA shares one covariance matrix across classes, so each pair of classes has a straight boundary.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/discriminant-analysis/lda).
+
 ## Quick start example
 
 ```ts
@@ -202,6 +208,12 @@ QDA is most effective when:
 `@kanaries/ml` provides `DiscriminantAnalysis.QuadraticDiscriminantAnalysis` and its short alias `DiscriminantAnalysis.QDA`. Rather than inverting dense covariance matrices explicitly, `@kanaries/ml` fits each class through a centered per-class SVD and regularizes covariance eigenvalues via `(1 - regParam) * s² + regParam`.
 
 A practical improvement over scikit-learn: on rank-deficient class data with `regParam: 0`, directions whose covariance eigenvalue is `≤ tol` are cleanly dropped from the Mahalanobis distance and log-determinant so predictions stay finite instead of producing `NaN` or `Infinity`.
+
+## Quadratic discriminant decision boundary
+
+Add a point away from its class and watch how the class region changes. Increase covariance regularization to see how strongly the fitted shape depends on the observed spread.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/discriminant-analysis/qda).
 
 ## Quick start example
 

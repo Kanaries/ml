@@ -48,6 +48,7 @@ test('generates a Markdown companion and llms.txt entry for every documentation 
     const catalogRaw = await fs.readFile(path.join(publicRoot, 'api', 'agent', 'catalog.json'), 'utf8');
     const agentCatalog = JSON.parse(catalogRaw);
     assert.equal(agentCatalog.package.name, '@kanaries/ml');
+    assert.ok(agentCatalog.playgrounds.some(({ path }) => path === '/playground/classifier-boundaries'));
     assert.equal(agentCatalog.coverage.estimators.covered, 93);
     assert.ok(agentCatalog.modules.length >= 25);
     const clustersMod = agentCatalog.modules.find((m) => m.namespace === 'Clusters');

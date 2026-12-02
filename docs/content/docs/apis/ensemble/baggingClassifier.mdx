@@ -4,6 +4,7 @@ description: Reduce classification variance with bootstrap aggregating in JavaSc
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 ## Algorithm overview
 
@@ -14,6 +15,12 @@ Unlike [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier), whi
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Ensemble.BaggingClassifier` in pure TypeScript for browser and Node.js runtimes. By default it uses `DecisionTreeClassifier` members with `bootstrap: true` (sampling with replacement) and deterministic `randomState` seeding. Passing `bootstrap: false` switches from bagging to **pasting** (sampling subsets without replacement).
+
+## Bagging classifier decision boundary
+
+Fit a small ensemble on two moons, then increase the number of bootstrap trees. Look for regions where combining more votes changes the prediction.
+
+<ClassifierBoundaryPlayground algorithm="bagging" />
 
 ## Quick start example
 

@@ -4,6 +4,7 @@ description: Train XGBoost-style gradient boosted classifiers in JavaScript and 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 # XGBoost Classifier in JavaScript
 
@@ -25,6 +26,12 @@ This algorithm is especially useful when:
 - **Multiclass (K > 2):** `multi:softprob`. Each round builds K trees on the shared pre-round softmax probabilities with `g = p_k - 1{y=k}` and `h = max(2 * p_k * (1 - p_k), 1e-16)`. Initial margins are 0 because softmax is shift-invariant.
 
 Trees use the same regularized split gain and leaf weights as the regressor, with the `xgboost` defaults (`eta=0.3`, `maxDepth=6`, `lambda=1`, `gamma=0`, `minChildWeight=1`, `baseScore=0.5`) plus `subsample` and `colsampleByTree`. Missing values are not supported: `NaN`/non-finite inputs are rejected with an explicit error.
+
+## XGBoost decision boundary
+
+Use XOR to examine how tree depth affects feature interactions. At a fixed depth, increase the number of rounds and check which held-out points change class.
+
+<ClassifierBoundaryPlayground algorithm="xgboost" />
 
 ## Quick start
 

@@ -43,6 +43,7 @@ const landingPages = [
   { path: '/playground/kmeans' },
   { path: '/playground/decision-tree' },
   { path: '/playground/random-forest' },
+  { path: '/playground/classifier-boundaries' },
   {
     path: '/playground/cross-validation',
     title: 'Cross-Validation Split Visualizer — K-Fold, Stratified & Group',

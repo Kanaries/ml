@@ -177,6 +177,7 @@ const INTERACTIVE_RESOURCES = [
       { label: 'Gradient Descent', href: '/playground/gradient-descent' },
       { label: 'Decision Tree', href: '/playground/decision-tree' },
       { label: 'Random Forest', href: '/playground/random-forest' },
+      { label: 'Classifier Decision Boundaries', href: '/playground/classifier-boundaries' },
     ],
   },
   {

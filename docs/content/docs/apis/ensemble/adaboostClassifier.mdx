@@ -4,6 +4,7 @@ description: Train boosted ensemble classifiers in JavaScript and TypeScript wit
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 # AdaBoost Classifier in JavaScript
 
@@ -22,6 +23,12 @@ This algorithm is especially useful when:
 @kanaries/ml exposes AdaBoost classification in JavaScript so you can build stronger tabular classifiers without leaving the browser or Node.js ecosystem. It is a good option when a single weak learner is too simple, but you still want a relatively compact model with straightforward prediction logic.
 
 That makes it attractive for product-side decision systems and TypeScript services that need boosting behavior without operating a separate Python inference path.
+
+## AdaBoost decision boundary
+
+Increase the number of boosting rounds with the learning rate fixed. Watch the boundary near training points that the early ensemble misclassifies.
+
+<ClassifierBoundaryPlayground algorithm="adaBoost" />
 
 ## Quick start
 

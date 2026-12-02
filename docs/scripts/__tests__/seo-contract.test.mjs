@@ -33,6 +33,7 @@ const pages = [
   { file: 'app/playground/kmeans/page.tsx', slug: '/playground/kmeans', words: 800 },
   { file: 'app/playground/decision-tree/page.tsx', slug: '/playground/decision-tree', words: 800 },
   { file: 'app/playground/random-forest/page.tsx', slug: '/playground/random-forest', words: 800 },
+  { file: 'app/playground/classifier-boundaries/page.tsx', slug: '/playground/classifier-boundaries', words: 800 },
   { file: 'app/playground/cross-validation/page.tsx', slug: '/playground/cross-validation', words: 800 },
 ];
 

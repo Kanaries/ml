@@ -33,6 +33,7 @@ If someone searches for "Isolation Forest in JavaScript" or "AdaBoost in TypeScr
 - [Isolation Forest](/docs/apis/ensemble/iforest.md): anomaly detection for mostly-normal datasets with rare outliers
 - [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md): majority-vote tree ensembles for classification
 - [RandomForestRegressor](/docs/apis/ensemble/randomForestRegressor.md): averaged tree ensembles for regression
+- [Voting and stacking classifiers](/docs/apis/ensemble/votingAndStackingClassifiers.md) combine different classifiers. Fit both interactively to see how their decision boundaries differ.
 - [BaggingClassifier](/docs/apis/ensemble/baggingClassifier.md): bootstrap classifier ensembles with default or custom estimators
 - [BaggingRegressor](/docs/apis/ensemble/baggingRegressor.md): bootstrap regression ensembles with default or custom estimators
 - [ExtraTreesClassifier](/docs/apis/ensemble/extraTreesClassifier.md): extremely randomized trees for classification
@@ -411,6 +412,66 @@ const preds = reg.predict(XTest);
 
 ---
 
+<!-- Source: https://ml.kanaries.net/docs/apis/ensemble/votingAndStackingClassifiers -->
+
+---
+title: "Voting and Stacking Classifiers in JavaScript"
+description: "Compare voting and stacking classifiers in JavaScript. Fit both ensembles in your browser and reuse their @kanaries/ml APIs in Node.js."
+canonical_url: "https://ml.kanaries.net/docs/apis/ensemble/votingAndStackingClassifiers"
+markdown_url: "https://ml.kanaries.net/docs/apis/ensemble/votingAndStackingClassifiers.md"
+---
+# Voting and Stacking Classifiers in JavaScript
+
+Voting and stacking combine the predictions of several classifiers. For example, a Gaussian classifier can do well in the center of a cluster while a tree can capture a sharp change near its edge. The two ensembles handle disagreement differently. Voting gives each member a fixed say in the decision. Stacking trains another classifier to combine the member outputs.
+
+Both run in the browser or Node.js through the `Ensemble` namespace in `@kanaries/ml`. Choose the same dataset in the two examples to see where the choice of combination rule changes a prediction.
+
+## Voting classifier
+
+With hard voting, each member contributes its predicted label. With soft voting, each member contributes a probability for each class. A close call from one member can then carry less influence than a confident prediction from another. Switch the voting rule and inspect the regions where the predictions differ.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/votingAndStackingClassifiers).
+
+## Stacking classifier
+
+During training, each base model makes predictions for rows held out from its own fit. A final classifier learns from these out-of-fold predictions. At prediction time the ensemble uses base models fitted on the full training set. Change the number of folds and inspect the effect on the boundary and held-out accuracy.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/votingAndStackingClassifiers).
+
+## Quick start
+
+Fit a soft vote and a stack to the same observations. Each model predicts the class of a new observation with feature values 3 and 2.
+
+```js
+import { Bayes, Ensemble } from '@kanaries/ml';
+
+const X = [[0, 0], [0, 1], [1, 0], [1, 1], [3, 3], [3, 4], [4, 3], [4, 4]];
+const y = [0, 0, 0, 0, 1, 1, 1, 1];
+const makeMembers = () => [
+  ['gaussian', new Bayes.GaussianNB()],
+  ['trees', new Ensemble.ExtraTreesClassifier({ nEstimators: 5, max_depth: 2, randomState: 7 })],
+];
+
+const vote = new Ensemble.VotingClassifier({ estimators: makeMembers(), voting: 'soft' });
+const stack = new Ensemble.StackingClassifier({ estimators: makeMembers(), cv: 2 });
+vote.fit(X, y);
+stack.fit(X, y);
+console.log(vote.predict([[3, 2]]), stack.predict([[3, 2]]));
+```
+
+## API reference
+
+| Option or method          | Behavior                                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `estimators`              | Required by both constructors. Pass an array of named classifier pairs. Each name must be unique.                                                     |
+| `voting`, `weights`       | The voter defaults to hard voting with equal weights. For soft voting every member must implement `predictProba`.                                     |
+| `cv`, `finalEstimator`    | The stack uses five stratified folds and logistic regression by default. Pass a different final classifier to change how member outputs are combined. |
+| `fit(X, y)`, `predict(X)` | Fit the ensemble on a numeric feature matrix and labels, then return one predicted class label per new row.                                           |
+
+For more models on the same datasets, open the [classifier decision boundary playground](/playground/classifier-boundaries).
+
+---
+
 <!-- Source: https://ml.kanaries.net/docs/apis/ensemble/baggingClassifier -->
 
 ---
@@ -430,6 +491,12 @@ Unlike [RandomForestClassifier](/docs/apis/ensemble/randomForestClassifier.md), 
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Ensemble.BaggingClassifier` in pure TypeScript for browser and Node.js runtimes. By default it uses `DecisionTreeClassifier` members with `bootstrap: true` (sampling with replacement) and deterministic `randomState` seeding. Passing `bootstrap: false` switches from bagging to **pasting** (sampling subsets without replacement).
+
+## Bagging classifier decision boundary
+
+Fit a small ensemble on two moons, then increase the number of bootstrap trees. Look for regions where combining more votes changes the prediction.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/baggingClassifier).
 
 ## Quick start example
 
@@ -620,6 +687,12 @@ This extra randomness brings two practical advantages:
 ## JavaScript implementation
 
 `Ensemble.ExtraTreesClassifier` trains independent [`ExtraTreeClassifier`](/docs/apis/tree/extraTreeClassifier.md) members in pure TypeScript, averages their leaf class probabilities (`predictProba`), and selects the highest-probability class in `predict`. It exposes normalized `featureImportances` and sorted `classes` after fitting, supports deterministic `randomState` seeds, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Extra Trees decision boundary
+
+Choose the XOR dataset and vary tree depth. Increasing the number of randomized trees lets you see which regions keep the same predicted class across the ensemble.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/extraTreesClassifier).
 
 ## Quick start example
 
@@ -820,6 +893,12 @@ This algorithm is especially useful when:
 @kanaries/ml exposes AdaBoost classification in JavaScript so you can build stronger tabular classifiers without leaving the browser or Node.js ecosystem. It is a good option when a single weak learner is too simple, but you still want a relatively compact model with straightforward prediction logic.
 
 That makes it attractive for product-side decision systems and TypeScript services that need boosting behavior without operating a separate Python inference path.
+
+## AdaBoost decision boundary
+
+Increase the number of boosting rounds with the learning rate fixed. Watch the boundary near training points that the early ensemble misclassifies.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/adaboostClassifier).
 
 ## Quick start
 
@@ -1062,6 +1141,12 @@ This algorithm is especially useful when:
 - **Multiclass (K > 2):** multinomial deviance. `F_0k = log(prior_k)`, and each round fits K trees (one per class) to `y_k - softmax_k(F)` using the shared pre-round probabilities, with the per-leaf Newton step `(K-1)/K * sum(residuals) / sum(p * (1 - p))`.
 
 Arbitrary numeric labels are supported (sorted internally), and `subsample`, `maxFeatures`, and a seedable `randomState` are available for stochastic, reproducible fits.
+
+## Gradient boosting decision boundary
+
+Fit a few shallow trees on two moons, then add boosting rounds. Compare the change in training accuracy with accuracy on the held-out points.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/gradientBoostingClassifier).
 
 ## Quick start
 
@@ -1319,6 +1404,12 @@ This works well for nonlinear relationships in numeric tables, such as estimatin
 
 Use `Ensemble.HistGradientBoostingClassifier` for numeric class labels and `Ensemble.HistGradientBoostingRegressor` for a continuous target. Both run in JavaScript in a browser or Node.js. They share the same binner and best-first tree grower. Regression and binary classification fit one tree per round. Multiclass classification fits one tree per class per round.
 
+## Histogram gradient boosting classifier boundary
+
+Use two moons to see how the classifier approximates a curved boundary with axis-aligned splits. Change the depth and boosting rounds and inspect the held-out errors.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/histGradientBoosting).
+
 ## Quick start
 
 ### Classify a machine from a sensor reading
@@ -1417,6 +1508,12 @@ This algorithm is especially useful when:
 - **Multiclass (K > 2):** `multi:softprob`. Each round builds K trees on the shared pre-round softmax probabilities with `g = p_k - 1{y=k}` and `h = max(2 * p_k * (1 - p_k), 1e-16)`. Initial margins are 0 because softmax is shift-invariant.
 
 Trees use the same regularized split gain and leaf weights as the regressor, with the `xgboost` defaults (`eta=0.3`, `maxDepth=6`, `lambda=1`, `gamma=0`, `minChildWeight=1`, `baseScore=0.5`) plus `subsample` and `colsampleByTree`. Missing values are not supported: `NaN`/non-finite inputs are rejected with an explicit error.
+
+## XGBoost decision boundary
+
+Use XOR to examine how tree depth affects feature interactions. At a fixed depth, increase the number of rounds and check which held-out points change class.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/xgboostClassifier).
 
 ## Quick start
 

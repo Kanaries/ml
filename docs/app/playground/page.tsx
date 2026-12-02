@@ -7,7 +7,7 @@ const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   title: { absolute: 'Interactive ML Playgrounds in JavaScript — @kanaries/ml' },
-  description: 'Explore PCA, KNN, gradient descent, K-Means, decision trees, Random Forests, and cross-validation splits interactively in your browser with @kanaries/ml.',
+  description: 'Explore classifier decision boundaries, PCA, KNN, gradient descent, K-Means, decision trees, Random Forests, and cross-validation in JavaScript.',
   alternates: { canonical: `${siteUrl}/playground` },
   openGraph: {
     type: 'website',
@@ -30,6 +30,7 @@ const playgrounds = [
   { href: '/playground/knn', title: 'KNN visualization', description: 'Draw labeled points, move a query, and compare k, distance metrics, and weighted voting.' },
   { href: '/playground/gradient-descent', title: 'Gradient descent visualization', description: 'Compare SGD, Momentum, and Adam trajectories on convex and non-convex objectives.' },
   { href: '/playground/kmeans', title: 'K-Means visualization', description: 'Step through assignment and centroid updates on blobs, moons, and uneven clusters.' },
+  { href: '/playground/classifier-boundaries', title: 'Classifier decision boundaries', description: 'Fit SVC, LDA, QDA, and eight ensemble classifiers to the same points and inspect where their predictions change.' },
   { href: '/playground/decision-tree', title: 'Decision tree visualization', description: 'Tune a classifier and connect its decision regions to the fitted rule hierarchy.' },
   { href: '/playground/random-forest', title: 'Random Forest visualization', description: 'Compare a single tree with a bootstrap-aggregated forest on noisy data.' },
   { href: '/playground/cross-validation', title: 'Cross-validation split visualizer', description: 'Compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit to spot class drift and leakage.' },
@@ -39,7 +40,7 @@ export default function PlaygroundIndexPage() {
   const collectionLd = buildCollectionLd({
     name: 'Interactive Machine Learning Playgrounds',
     description:
-      'Explore PCA, KNN, gradient descent, K-Means, decision trees, and Random Forests with interactive browser visualizations powered by @kanaries/ml.',
+      'Explore classification boundaries, dimensionality reduction, optimization, clustering, and cross-validation with interactive JavaScript models.',
     pathname: '/playground',
     items: playgrounds.map((item) => ({
       name: item.title,

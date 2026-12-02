@@ -4,6 +4,7 @@ description: Train Extremely Randomized Trees classifiers in JavaScript and Type
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 ## Algorithm overview
 
@@ -17,6 +18,12 @@ This extra randomness brings two practical advantages:
 ## JavaScript implementation
 
 `Ensemble.ExtraTreesClassifier` trains independent [`ExtraTreeClassifier`](/docs/apis/tree/extraTreeClassifier) members in pure TypeScript, averages their leaf class probabilities (`predictProba`), and selects the highest-probability class in `predict`. It exposes normalized `featureImportances` and sorted `classes` after fitting, supports deterministic `randomState` seeds, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Extra Trees decision boundary
+
+Choose the XOR dataset and vary tree depth. Increasing the number of randomized trees lets you see which regions keep the same predicted class across the ensemble.
+
+<ClassifierBoundaryPlayground algorithm="extraTrees" />
 
 ## Quick start example
 

@@ -95,6 +95,12 @@
   ],
   "playgrounds": [
     {
+      "name": "Classifier Decision Boundaries",
+      "path": "/playground/classifier-boundaries",
+      "description": "Fit SVC, discriminant analysis, and ensemble classifiers to the same labeled points and compare their decision regions and holdout accuracy.",
+      "url": "https://ml.kanaries.net/playground/classifier-boundaries"
+    },
+    {
       "name": "PCA Visualization Playground",
       "path": "/playground/pca",
       "description": "Inspect explained variance, principal axes, and interactive 2D projections on multivariate data.",
@@ -8105,6 +8111,6 @@
   "stats": {
     "moduleCount": 35,
     "symbolCount": 258,
-    "docPageCount": 152
+    "docPageCount": 153
   }
 }

@@ -4,6 +4,7 @@ description: Train Quadratic Discriminant Analysis (QDA) classifiers with per-cl
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
 
 ## Algorithm overview
 
@@ -20,6 +21,12 @@ QDA is most effective when:
 `@kanaries/ml` provides `DiscriminantAnalysis.QuadraticDiscriminantAnalysis` and its short alias `DiscriminantAnalysis.QDA`. Rather than inverting dense covariance matrices explicitly, `@kanaries/ml` fits each class through a centered per-class SVD and regularizes covariance eigenvalues via `(1 - regParam) * s² + regParam`.
 
 A practical improvement over scikit-learn: on rank-deficient class data with `regParam: 0`, directions whose covariance eigenvalue is `≤ tol` are cleanly dropped from the Mahalanobis distance and log-determinant so predictions stay finite instead of producing `NaN` or `Infinity`.
+
+## Quadratic discriminant decision boundary
+
+Add a point away from its class and watch how the class region changes. Increase covariance regularization to see how strongly the fitted shape depends on the observed spread.
+
+<ClassifierBoundaryPlayground algorithm="qda" />
 
 ## Quick start example
 

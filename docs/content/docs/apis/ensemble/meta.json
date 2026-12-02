@@ -5,6 +5,7 @@
     "iforest",
     "randomForestClassifier",
     "randomForestRegressor",
+    "votingAndStackingClassifiers",
     "baggingClassifier",
     "baggingRegressor",
     "extraTreesClassifier",

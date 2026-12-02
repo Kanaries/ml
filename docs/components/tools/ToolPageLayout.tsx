@@ -28,6 +28,7 @@ type ToolPageLayoutProps = {
   eyebrow?: string;
   activityLabel?: string;
   compact?: boolean;
+  featureList?: string[];
 };
 
 const siteUrl = SITE_URL;
@@ -45,6 +46,7 @@ export function ToolPageLayout({
   eyebrow = 'Free browser-based ML tool',
   activityLabel = 'Live calculation',
   compact = false,
+  featureList = ['Instant client-side calculation', 'CSV data input', 'Interactive visualization', 'JavaScript and Python code examples'],
 }: ToolPageLayoutProps) {
   const url = `${siteUrl}${pathname}`;
   const jsonLd = {
@@ -65,7 +67,7 @@ export function ToolPageLayout({
           price: '0',
           priceCurrency: 'USD',
         },
-        featureList: ['Instant client-side calculation', 'CSV data input', 'Interactive visualization', 'JavaScript and Python code examples'],
+        featureList,
         softwareHelp: `${siteUrl}/docs`,
         provider: {
           '@type': 'Organization',

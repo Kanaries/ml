@@ -75,6 +75,11 @@ const INTERACTIVE_TOOLS = [
 
 const INTERACTIVE_PLAYGROUNDS = [
   {
+    name: 'Classifier Decision Boundaries',
+    path: '/playground/classifier-boundaries',
+    description: 'Fit SVC, discriminant analysis, and ensemble classifiers to the same labeled points and compare their decision regions and holdout accuracy.',
+  },
+  {
     name: 'PCA Visualization Playground',
     path: '/playground/pca',
     description: 'Inspect explained variance, principal axes, and interactive 2D projections on multivariate data.',
@@ -338,6 +343,7 @@ function componentToMarkdown(node, record, siteUrl) {
   }
 
   const interactiveDescriptions = {
+    ClassifierBoundaryPlayground: 'In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy.',
     EMeansPlayground: 'The HTML page includes a live E-Means, Lloyd and MiniBatchKMeans comparison. Switch the data, pass budget and cluster revival setting to inspect held-out error.',
     ClusteringComparison: 'The HTML version includes an interactive comparison of clustering algorithms. The agent-readable algorithm links and selection guidance continue below.',
     ClusteringPlayground: 'The HTML version includes a live clustering playground powered by @kanaries/ml. You can change the dataset and algorithm parameters, add observations, and inspect fitted clusters, noise labels, centers, or exemplars. The runnable guide and API reference continue below.',
