@@ -127,7 +127,7 @@
     "@types/assert": "^1.5.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^20.19.43",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
     "typescript": "^5.9.3",
