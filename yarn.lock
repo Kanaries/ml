@@ -3171,10 +3171,10 @@ vega-format@^2.1.3, vega-format@~2.1.3:
     vega-time "^3.3.0"
     vega-util "^2.1.3"
 
-vega-functions@^6.2.0, vega-functions@~6.2.0:
-  version "6.2.1"
-  resolved "https://registry.npmjs.org/vega-functions/-/vega-functions-6.2.1.tgz#a939c566f59943dbd7b414bcc166fc81440b63bf"
-  integrity sha512-iANga1f7WQjAPfl87c1e9eXJ7BC2M6iYUb7n+ZwXQr8qjyM+MpvZVhnTcXacfsm0+7SscbXLDbU10Iye/v8XdQ==
+vega-functions@^6.2.0, vega-functions@~6.2.2:
+  version "6.2.2"
+  resolved "https://registry.yarnpkg.com/vega-functions/-/vega-functions-6.2.2.tgz#838ac745edeaa0c4c0a8e27a0bc2e5d3796813fd"
+  integrity sha512-PaiDvSDhpGm3MkMFJC7dS6piepQsPM7L9PVCpv8tSrFjT/CyOb6IVVJ224jzKB7V+JTlcWVD73BMQ+WRWTFTPw==
   dependencies:
     d3-array "^3.2.4"
     d3-color "^3.1.0"
@@ -3376,15 +3376,15 @@ vega-typings@~2.3.0:
     vega-expression "^6.2.2"
     vega-util "^2.1.3"
 
-vega-util@^2.0.0, vega-util@~2.0.0:
-  version "2.0.0"
-  resolved "https://registry.yarnpkg.com/vega-util/-/vega-util-2.0.0.tgz#6ecb6e3e2fe017921e36d0aa9abf15dc4e4f0a99"
-  integrity sha512-/ayLYX3VVqfkKJB1mG+xkOKiBVlfFZ9BfUB5vf7eVyIRork24sABXdeH4x+XeWuqDKnLBTDedotA+1a5MxlV2Q==
-
-vega-util@^2.1.0, vega-util@^2.1.3, vega-util@~2.1.3:
+vega-util@^2.0.0, vega-util@^2.1.0, vega-util@^2.1.3, vega-util@~2.1.3:
   version "2.1.3"
   resolved "https://registry.npmjs.org/vega-util/-/vega-util-2.1.3.tgz#eda86af73b61501b630cbfd43a8af1a08ed3862e"
   integrity sha512-Znj01Gj5XVUw/U7QvwjMhl+XCGs09UF5KDyMXZz9NtjhoKP04anWjcbA7hqoVH+eEigO92KlTi+Yai6Roo1n0A==
+
+vega-util@~2.0.0:
+  version "2.0.0"
+  resolved "https://registry.yarnpkg.com/vega-util/-/vega-util-2.0.0.tgz#6ecb6e3e2fe017921e36d0aa9abf15dc4e4f0a99"
+  integrity sha512-/ayLYX3VVqfkKJB1mG+xkOKiBVlfFZ9BfUB5vf7eVyIRork24sABXdeH4x+XeWuqDKnLBTDedotA+1a5MxlV2Q==
 
 vega-view-transforms@~5.2.2:
   version "5.2.2"
@@ -3429,10 +3429,10 @@ vega-wordcloud@~5.1.3:
     vega-statistics "^2.0.0"
     vega-util "^2.1.3"
 
-vega@^6.4.0:
-  version "6.4.0"
-  resolved "https://registry.npmjs.org/vega/-/vega-6.4.0.tgz#cc825bf22894d766ca8385342a2bb8ba942091cc"
-  integrity sha512-rHXCq2LpEWCLMjXBEj7hocY9G0/i5TGYRayGGSj06VTF4+l2IG2Z7oeZKCjWbUh/7hTE/mVhbaOPB72wCElh6g==
+vega@^6.4.2:
+  version "6.4.2"
+  resolved "https://registry.yarnpkg.com/vega/-/vega-6.4.2.tgz#9f5dcd022a074260e130548cc459b6edfbca45dc"
+  integrity sha512-gbjB2fIVfPcuUWR642Gc8aN4wltIxOno2wVTN9/6VBm8bwOerAzl+a6C3SNA7OW5H73zl/5G3WrUfpg5+iUWpA==
   dependencies:
     vega-crossfilter "~5.1.3"
     vega-dataflow "~6.1.3"
@@ -3441,7 +3441,7 @@ vega@^6.4.0:
     vega-expression "~6.2.2"
     vega-force "~5.1.3"
     vega-format "~2.1.3"
-    vega-functions "~6.2.0"
+    vega-functions "~6.2.2"
     vega-geo "~5.1.3"
     vega-hierarchy "~5.1.3"
     vega-label "~2.1.3"
