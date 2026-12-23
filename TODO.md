@@ -1,7 +1,8 @@
 # TODO — Phase 3 Check Items
 
 > Working checklist, one checkbox per check item. Progress is reported as check-item counts
-> (e.g. "Wave A: 9/16") — no time estimates. Last synced with the codebase: 2026-08-01.
+> (e.g. "Wave A: 9/16") — no time estimates. Last synced with the codebase: 2026-12-23.
+> Current roadmap: [docs/ROADMAP_2027.md](docs/ROADMAP_2027.md).
 > Historical roadmap: [docs/ML_ROADMAP_NEXT.md](docs/ML_ROADMAP_NEXT.md) (its §1–2 are a
 > pre-Phase-0 snapshot; Phases 0–2 shipped 2026-07-11/12 — estimator contract & serialization,
 > Pipeline/ColumnTransformer/FeatureUnion, metrics/preprocessing/model-selection fill-out,
@@ -150,7 +151,8 @@ rotation/permutation-invariant parity metrics.
 - [ ] Typed-array internals for hot paths + benchmark suite
 - [ ] `partialFit` (SGD, MiniBatchKMeans, NB family)
 - [ ] sklearn-model import (Python export helper + JS loader)
-- [ ] Bundle-size budget + subpath exports
+- [x] Subpath exports for every module, including the standalone `@kanaries/ml/matrix`
+- [ ] Bundle-size budget
 - [ ] Optional WASM kernels
 
 ## Deferred (enumerated, not scheduled; promoting one requires a decision note)
