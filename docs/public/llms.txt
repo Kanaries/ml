@@ -367,6 +367,12 @@ Compact module snapshot: https://ml.kanaries.net/llms/utils.txt
 - [Statistical Utilities in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/utils/stat.md): Compute mode, mean, probability normalization, Shannon entropy, and Gini impurity in JavaScript and TypeScript with utils.Stat from @kanaries/ml.
 - [asyncMode in JavaScript with @kanaries/ml](https://ml.kanaries.net/docs/apis/utils/asyncMode.md): Learn what asyncMode does, when to use it, and how to run synchronous machine learning work in JavaScript without blocking browser or Node.js execution.
 
+## Matrix operations
+
+Compact module snapshot: https://ml.kanaries.net/llms/matrix.txt
+
+- [Matrix Operations in JavaScript and TypeScript](https://ml.kanaries.net/docs/apis/matrix/index.html.md): Multiply matrices, compute LU, QR, Cholesky and SVD, and solve linear systems in JavaScript and TypeScript with @kanaries/ml/matrix, in browser or Node.js.
+
 ## Algebra
 
 Compact module snapshot: https://ml.kanaries.net/llms/algebra.txt

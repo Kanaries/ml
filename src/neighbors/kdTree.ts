@@ -37,18 +37,15 @@ export class KDTree {
     }
 
     public query(X: number[][], k: number = 1): { distances: number[][]; indices: number[][] } {
-        return {
-            distances: X.map((x) => {
-                const heap: Array<{ dist: number; idx: number }> = [];
-                if (this.root) this._query(this.root, x, k, heap);
-                return heap.map((h) => h.dist);
-            }),
-            indices: X.map((x) => {
-                const heap: Array<{ dist: number; idx: number }> = [];
-                if (this.root) this._query(this.root, x, k, heap);
-                return heap.map((h) => h.idx);
-            }),
-        };
+        const distances: number[][] = [];
+        const indices: number[][] = [];
+        for (const x of X) {
+            const heap: Array<{ dist: number; idx: number }> = [];
+            if (this.root) this._query(this.root, x, k, heap);
+            distances.push(heap.map(hit => hit.dist));
+            indices.push(heap.map(hit => hit.idx));
+        }
+        return { distances, indices };
     }
 
     public queryRadius(

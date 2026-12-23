@@ -91,5 +91,8 @@ jobs:
     - name: Build library
       run: yarn build
 
+    - name: Verify matrix package entry points
+      run: yarn test:matrix-package
+
     - name: Build examples
       run: yarn build:example

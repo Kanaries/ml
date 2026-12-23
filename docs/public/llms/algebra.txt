@@ -22,6 +22,8 @@ The **`Algebra`** module exposes `@kanaries/ml`'s built-in pure-JavaScript dense
 
 Import matrix utilities from `import { Algebra } from '@kanaries/ml'` in both browser and Node.js applications. Every function is side-effect-safe for common downstream numeric code and returns plain JavaScript arrays (or `false` when an elimination or inverse encounters a singular matrix with no valid pivot).
 
+For new code, prefer [`Matrix`](/docs/apis/matrix/index.html.md): it validates its input, throws named errors instead of returning `false`, and adds QR, SVD, least squares, statistics, and elementwise operations. `Algebra` keeps its existing behavior for code that already depends on it.
+
 ## Quick start example
 
 ```ts

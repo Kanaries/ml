@@ -58,7 +58,8 @@ This is especially useful when someone searches for "machine learning in JavaScr
 - **[Datasets](/docs/apis/datasets)**: generate seeded synthetic datasets (`makeBlobs`, `makeMoons`, `makeCircles`, `makeClassification`, `makeRegression`).
 - **[Sparse Data (`CSRMatrix`)](/docs/apis/data)**: store and slice high-dimensional sparse feature matrices efficiently.
 - **[Utils](/docs/apis/utils)**: use preprocessing, sampling, model selection, statistics, and async workflow helpers.
-- **[Algebra](/docs/apis/algebra)**: use lightweight matrix helpers such as transpose, determinants, and inverse.
+- **[Matrix](/docs/apis/matrix)**: create and reshape matrices, compute products, statistics and decompositions, and solve linear systems. Use it for new linear algebra code.
+- **[Algebra](/docs/apis/algebra)**: keep using the original lightweight matrix helpers such as transpose, determinants, and inverse.
 - **[KMath](/docs/apis/KMath)**: compute lightweight descriptive statistics.
 
 ## Detailed module guide

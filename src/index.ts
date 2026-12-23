@@ -2,6 +2,7 @@ import * as Neighbors from './neighbors';
 import * as Ensemble from './ensemble/index';
 import * as Clusters from './clusters';
 import * as Algebra from './algebra';
+import * as Matrix from './matrix';
 import * as KMath from './math';
 import * as Metrics from './metrics';
 import * as Tree from './tree/index';
@@ -50,6 +51,7 @@ export {
     Ensemble,
     Clusters,
     Algebra,
+    Matrix,
     KMath,
     Metrics,
     Linear,

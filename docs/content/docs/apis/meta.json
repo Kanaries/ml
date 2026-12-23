@@ -35,6 +35,7 @@
     "data",
     "metrics",
     "utils",
+    "matrix",
     "algebra",
     "KMath"
   ]

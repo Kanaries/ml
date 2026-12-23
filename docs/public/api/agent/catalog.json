@@ -5573,6 +5573,308 @@
       ]
     },
     {
+      "id": "matrix",
+      "namespace": "Matrix",
+      "subpathImport": "@kanaries/ml/matrix",
+      "llmsUrl": "https://ml.kanaries.net/llms/matrix.txt",
+      "docsUrl": "https://ml.kanaries.net/docs/apis/matrix",
+      "markdownUrl": "https://ml.kanaries.net/docs/apis/matrix/index.html.md",
+      "symbols": [
+        {
+          "name": "abs",
+          "kind": "function"
+        },
+        {
+          "name": "add",
+          "kind": "function"
+        },
+        {
+          "name": "allClose",
+          "kind": "function"
+        },
+        {
+          "name": "cholesky",
+          "kind": "function"
+        },
+        {
+          "name": "clip",
+          "kind": "function"
+        },
+        {
+          "name": "clone",
+          "kind": "function"
+        },
+        {
+          "name": "concatenate",
+          "kind": "function"
+        },
+        {
+          "name": "cond",
+          "kind": "function"
+        },
+        {
+          "name": "corrcoef",
+          "kind": "function"
+        },
+        {
+          "name": "covariance",
+          "kind": "function"
+        },
+        {
+          "name": "det",
+          "kind": "function"
+        },
+        {
+          "name": "diag",
+          "kind": "function"
+        },
+        {
+          "name": "diagonal",
+          "kind": "function"
+        },
+        {
+          "name": "divide",
+          "kind": "function"
+        },
+        {
+          "name": "dot",
+          "kind": "function"
+        },
+        {
+          "name": "eigh",
+          "kind": "function"
+        },
+        {
+          "name": "equal",
+          "kind": "function"
+        },
+        {
+          "name": "exp",
+          "kind": "function"
+        },
+        {
+          "name": "eye",
+          "kind": "function"
+        },
+        {
+          "name": "flatten",
+          "kind": "function"
+        },
+        {
+          "name": "full",
+          "kind": "function"
+        },
+        {
+          "name": "hstack",
+          "kind": "function"
+        },
+        {
+          "name": "inv",
+          "kind": "function"
+        },
+        {
+          "name": "kron",
+          "kind": "function"
+        },
+        {
+          "name": "log",
+          "kind": "function"
+        },
+        {
+          "name": "lstsq",
+          "kind": "function"
+        },
+        {
+          "name": "lu",
+          "kind": "function"
+        },
+        {
+          "name": "matmul",
+          "kind": "function"
+        },
+        {
+          "name": "MatrixConvergenceError",
+          "kind": "class",
+          "constructorOptions": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": true
+            }
+          ],
+          "methods": [],
+          "supportsSerialization": false
+        },
+        {
+          "name": "matrixPower",
+          "kind": "function"
+        },
+        {
+          "name": "matrixRank",
+          "kind": "function"
+        },
+        {
+          "name": "MatrixShapeError",
+          "kind": "class",
+          "constructorOptions": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "methods": [],
+          "supportsSerialization": false
+        },
+        {
+          "name": "MatrixSingularError",
+          "kind": "class",
+          "constructorOptions": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": true
+            }
+          ],
+          "methods": [],
+          "supportsSerialization": false
+        },
+        {
+          "name": "MatrixValueError",
+          "kind": "class",
+          "constructorOptions": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "methods": [],
+          "supportsSerialization": false
+        },
+        {
+          "name": "matvec",
+          "kind": "function"
+        },
+        {
+          "name": "max",
+          "kind": "function"
+        },
+        {
+          "name": "mean",
+          "kind": "function"
+        },
+        {
+          "name": "min",
+          "kind": "function"
+        },
+        {
+          "name": "multiply",
+          "kind": "function"
+        },
+        {
+          "name": "norm",
+          "kind": "function"
+        },
+        {
+          "name": "ones",
+          "kind": "function"
+        },
+        {
+          "name": "outer",
+          "kind": "function"
+        },
+        {
+          "name": "pinv",
+          "kind": "function"
+        },
+        {
+          "name": "pow",
+          "kind": "function"
+        },
+        {
+          "name": "qr",
+          "kind": "function"
+        },
+        {
+          "name": "random",
+          "kind": "function"
+        },
+        {
+          "name": "reshape",
+          "kind": "function"
+        },
+        {
+          "name": "selectColumns",
+          "kind": "function"
+        },
+        {
+          "name": "selectRows",
+          "kind": "function"
+        },
+        {
+          "name": "shape",
+          "kind": "function"
+        },
+        {
+          "name": "slice",
+          "kind": "function"
+        },
+        {
+          "name": "slogdet",
+          "kind": "function"
+        },
+        {
+          "name": "solve",
+          "kind": "function"
+        },
+        {
+          "name": "sqrt",
+          "kind": "function"
+        },
+        {
+          "name": "std",
+          "kind": "function"
+        },
+        {
+          "name": "subtract",
+          "kind": "function"
+        },
+        {
+          "name": "sum",
+          "kind": "function"
+        },
+        {
+          "name": "svd",
+          "kind": "function"
+        },
+        {
+          "name": "trace",
+          "kind": "function"
+        },
+        {
+          "name": "transpose",
+          "kind": "function"
+        },
+        {
+          "name": "variance",
+          "kind": "function"
+        },
+        {
+          "name": "vectorNorm",
+          "kind": "function"
+        },
+        {
+          "name": "vstack",
+          "kind": "function"
+        },
+        {
+          "name": "zeros",
+          "kind": "function"
+        }
+      ]
+    },
+    {
       "id": "metrics",
       "namespace": "Metrics",
       "subpathImport": "@kanaries/ml/metrics",
@@ -8109,8 +8411,8 @@
     }
   ],
   "stats": {
-    "moduleCount": 35,
-    "symbolCount": 258,
-    "docPageCount": 153
+    "moduleCount": 36,
+    "symbolCount": 322,
+    "docPageCount": 154
   }
 }

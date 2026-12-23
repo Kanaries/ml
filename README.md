@@ -21,6 +21,7 @@
 - **Tabular neural networks & Gaussian processes** — `MLPClassifier`, `MLPRegressor`, `BernoulliRBM`, `GaussianProcessClassifier`, and `GaussianProcessRegressor`
 - **Sparse text pipelines** — `CountVectorizer`, `TfidfTransformer`, and `TfidfVectorizer` feed `CSRMatrix` directly into sparse-aware Naive Bayes models
 - **Model selection & inspection** — `KFold`, `StratifiedKFold`, `GroupKFold`, `TimeSeriesSplit`, `GridSearchCV`, `RandomizedSearchCV`, `crossValScore`, `permutationImportance`, and `partialDependence`
+- **Dense matrix toolkit** — creation, arithmetic, statistics, LU/QR/Cholesky/SVD, symmetric eigendecomposition, and linear solvers through `@kanaries/ml/matrix`
 - **Runs anywhere JavaScript runs** — browsers, Node.js, and edge runtimes, with Web Worker / worker-thread support via `utils.asyncMode`, subpath imports (`@kanaries/ml/clusters`), full TypeScript types, and **zero runtime dependencies**
 
 Try `@kanaries/ml` without installing anything: open the browser-based [outlier calculator (IQR, Z-score, Grubbs & Isolation Forest)](https://ml.kanaries.net/tools/outlier-calculator), [quadratic regression calculator](https://ml.kanaries.net/tools/quadratic-regression-calculator), [linear & Ridge regression calculator](https://ml.kanaries.net/tools/linear-regression-calculator), [confusion matrix & F1 calculator](https://ml.kanaries.net/tools/confusion-matrix-calculator), [ROC-AUC & PR curve calculator](https://ml.kanaries.net/tools/roc-auc-calculator), [logistic regression calculator](https://ml.kanaries.net/tools/logistic-regression-calculator), [polynomial regression calculator](https://ml.kanaries.net/tools/polynomial-regression-calculator), or [customer segmentation & RFM tool](https://ml.kanaries.net/tools/customer-segmentation). Explore interactive [PCA](https://ml.kanaries.net/playground/pca), [KNN](https://ml.kanaries.net/playground/knn), [gradient descent](https://ml.kanaries.net/playground/gradient-descent), [K-Means](https://ml.kanaries.net/playground/kmeans), [decision tree](https://ml.kanaries.net/playground/decision-tree), and [Random Forest](https://ml.kanaries.net/playground/random-forest) playgrounds with side-by-side JS and Python code.
@@ -305,6 +306,22 @@ const runAsync = utils.asyncMode(heavy);
 
 const result = await runAsync(5);
 ```
+
+### Matrix operations
+
+`@kanaries/ml/matrix` works on plain `number[][]` arrays, does not load any estimator, and never modifies its inputs:
+
+```ts
+import { matmul, transpose, solve, lstsq, svd } from '@kanaries/ml/matrix';
+
+const X = [[1, 2], [3, 4], [5, 6]];
+const gram = matmul(transpose(X), X); // [[35, 44], [44, 56]]
+const solution = solve([[3, 1], [1, 2]], [9, 8]); // [2, 3]
+const fit = lstsq([[1, 0], [1, 1], [1, 2]], [1, 2, 2]); // fit.solution ≈ [7 / 6, 1 / 2]
+const { U, S, Vt } = svd(X); // X ≈ U @ diag(S) @ Vt
+```
+
+Invalid shapes, invalid values, and singular systems throw named errors. The same functions are available as `Matrix` from the root package. Prefer `Matrix` for new code; the older `Algebra` helpers keep their behavior. See the [matrix API](https://ml.kanaries.net/docs/apis/matrix).
 
 ## Development
 

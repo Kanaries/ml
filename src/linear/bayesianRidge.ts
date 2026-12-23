@@ -1,6 +1,6 @@
 import { RegressorBase } from '../base';
 import { Params, registerEstimator } from '../base/estimator';
-import { leastSquaresQR, solveUpperTriangular } from '../algebra/lstsq';
+import { leastSquaresQR, reduceQR, solveUpperTriangular } from '../algebra/lstsq';
 import { dot, identity, transpose, validateRegressionData } from '../utils/numerics';
 
 function posterior(X: number[][], y: number[], alpha: number, lambda: number[]) {
@@ -40,12 +40,15 @@ export class BayesianRidge extends RegressorBase {
         const yMean = this.fitIntercept ? mean(y) : 0;
         const centered = X.map(row => row.map((value, j) => value - xOffset[j]));
         const target = y.map(value => value - yMean);
+        // The posterior only depends on the triangular factor of a tall design.
+        // Reduce it once so that each iteration factors 2p rows instead of n + p.
+        const { R: design, qtb: projected } = n > p ? reduceQR(centered, target) : { R: centered, qtb: target };
         let alpha = 1 / (dot(target, target) / n + Number.EPSILON);
         let lambda = 1;
         let previous: number[] | undefined;
         let iteration = 1;
         for (; iteration <= this.maxIter; iteration++) {
-            const { coef, gamma } = posterior(centered, target, alpha, new Array(p).fill(lambda));
+            const { coef, gamma } = posterior(design, projected, alpha, new Array(p).fill(lambda));
             const residual = target.map((value, i) => value - dot(centered[i], coef));
             const degreesOfFreedom = gamma.reduce((sum, value) => sum + value, 0);
             lambda = (degreesOfFreedom + 2 * this.lambda1) / (dot(coef, coef) + 2 * this.lambda2);
@@ -53,7 +56,7 @@ export class BayesianRidge extends RegressorBase {
             if (previous && coef.reduce((sum, value, i) => sum + Math.abs(value - previous![i]), 0) < this.tol) break;
             previous = coef;
         }
-        const { coef, sigma } = posterior(centered, target, alpha, new Array(p).fill(lambda));
+        const { coef, sigma } = posterior(design, projected, alpha, new Array(p).fill(lambda));
         this.nIterState = Math.min(iteration, this.maxIter);
         this.alphaState = alpha;
         this.lambdaState = lambda;
