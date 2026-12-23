@@ -87,6 +87,46 @@ test('a small spread around a large offset is a feature, not a constant', () => 
     }
 });
 
+test('a column that is constant up to rounding gets no coefficient', () => {
+    // three shares of a total: their sum is 1, give or take the last digit
+    const X = Array.from({ length: 200 }, (_, i) => {
+        const parts = [12.9, 78.2, 37.7].map(f => 1.1 + Math.sin(i * f));
+        const total = parts[0] + parts[1] + parts[2];
+        return [parts[0] / total, parts[1] / total, parts[0] / total + parts[1] / total + parts[2] / total];
+    });
+    expect(new Set(X.map(row => row[2])).size).toBeGreaterThan(1);
+    const y = X.map(([a, b], i) => a - 2 * b + 0.1 * Math.sin(i * 5.3));
+    const quantile = new QuantileRegressor({ alpha: 0 });
+    quantile.fit(X, y);
+    expect(quantile.coef[2]).toBe(0);
+    const logistic = new LogisticRegression({ C: null });
+    logistic.fit(X, y.map(value => Number(value > -0.3)));
+    expect((logistic.coef as number[])[2]).toBe(0);
+});
+
+test('QuantileRegressor is exact for nearly dependent columns', () => {
+    const base = Array.from({ length: 101 }, (_, i) => Math.sin(i * 12.9));
+    const X = base.map((x, i) => [1e4 + x, 1e4 + x + 1e-4 * Math.sin(i * 78.2)]);
+    const exact = X.map(([a, b]) => 3 * a - 2 * b);
+    const y = exact.map((value, i) => value + (i % 5 === 0 ? 10 + i : 0));
+    // the outliers are few, so the median goes through all other samples
+    for (const fitIntercept of [true, false]) {
+        const model = new QuantileRegressor({ alpha: 0, fitIntercept });
+        model.fit(X, y);
+        const predicted = model.predict(X);
+        expect(Math.max(...predicted.map((value, i) => Math.abs(value - exact[i])))).toBeLessThan(1e-3);
+    }
+    expect(warn).not.toHaveBeenCalled();
+});
+
+test('LinearSVC finds the optimum with many features that share an offset', () => {
+    const X = Array.from({ length: 200 }, (_, i) => Array.from({ length: 20 }, (_, j) => 1e5 + 2 * Math.sin(i * (12.9 + 3.7 * j))));
+    const y = X.map(row => Number(row.reduce((sum, value, j) => sum + (value - 1e5) * Math.cos(j), 0) > 0));
+    const [usual, exact] = [new LinearSVC(), new LinearSVC({ tol: 1e-12 })];
+    for (const model of [usual, exact]) model.fit(X, y);
+    expect(distance(usual.coef as number[], exact.coef as number[])).toBeLessThan(1e-3);
+});
+
 test('the squared-loss linear SVMs are not stopped early by a common offset of the features', () => {
     for (const offset of [0, 1000, 10000]) {
         const X = Array.from({ length: 300 }, (_, i) => [12.9, 78.2, 37.7].map(f => offset + 2 * Math.sin(i * f)));
@@ -136,7 +176,7 @@ test('every solver with a maxIter warns when it stops there', () => {
     const y = X.map(([a, b, c], i) => 6 + a - 2 * b + 0.5 * c + 0.3 * Math.sin(i * 5.3));
     const labels = y.map(value => Number(value > 6));
     const cases: [{ fit(X: number[][], y: number[]): void }, number[]][] = [
-        [new QuantileRegressor({ maxIter: 2 }), y], [new HuberRegressor({ maxIter: 1 }), y],
+        [new QuantileRegressor({ maxIter: 1, alpha: 0 }), y], [new HuberRegressor({ maxIter: 1 }), y],
         [new TheilSenRegressor({ maxIter: 1, tol: 1e-12, randomState: 0, maxSubpopulation: 50 }), y],
         [new BayesianRidge({ maxIter: 1 }), y], [new ARDRegression({ maxIter: 1 }), y], [new PoissonRegressor({ maxIter: 1, alpha: 0 }), y],
         [new SVR({ maxIter: 1 }), y], [new SVC({ maxIter: 1 }), labels], [new OneClassSVM({ maxIter: 1 }), y],

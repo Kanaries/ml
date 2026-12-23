@@ -21,7 +21,7 @@ These changes give different results without an error.
 | `RandomForestClassifier`, `BaggingClassifier` | majority of the trees' labels | average of the trees' probabilities | none |
 | Trees, forests, bagging and `IsolationForest` with a `randomState` | | the same seed gives other trees, so predictions and `anomalyScore` change after a refit | none; load the saved model |
 | `OneVsRestClassifier` around a classifier that had only `predict` (`LinearSVC`, `RidgeClassifier`, `KNearestNeighbors`, `DecisionTreeClassifier`, ...) | the first class whose member says yes | the class with the highest score | none; saved models keep the old rule |
-| `QuantileRegressor` | could stop far from the optimum when `y` is large | reaches it | none |
+| `QuantileRegressor` | could stop far from the optimum | an exact simplex method; `tol` and `maxIter` hardly matter | none |
 | `maxDepth: null` of `GradientBoosting*` | 3 | no limit | leave it out |
 | `KMeans` | `maxIter: 30`; `tol` compared the inertia | `maxIter: 300`; `tol` compares the movement of the centers | `maxIter: 30` |
 

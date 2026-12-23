@@ -45,6 +45,7 @@ export function solveSquaredPrimal({ data, C, violation, maxIter, tol }: Squared
     const zero = new Float64Array(p);
     let current = loss(0, scores, zero);
     let firstNorm = 0;
+    let precise = false;
     for (let nIter = 1; nIter <= maxIter; nIter++) {
         gradient.set(w);
         diagonal.fill(1);
@@ -68,7 +69,7 @@ export function solveSquaredPrimal({ data, C, violation, maxIter, tol }: Squared
         const image = new Float64Array(p);
         const change = new Float64Array(n);
         let energy = residual.reduce((total, value, j) => total + value * scaled[j], 0);
-        const target = energy * Math.min(0.1, norm / firstNorm) ** 2;
+        const target = energy * (precise ? 1e-10 : Math.min(0.1, norm / firstNorm)) ** 2;
         for (let round = 0; round < 10 * p + 50 && energy > target; round++) {
             multiply(search, change, true);
             image.set(search);
@@ -104,7 +105,10 @@ export function solveSquaredPrimal({ data, C, violation, maxIter, tol }: Squared
         // A full step removes about half of -slope from the loss. Comparing that
         // with the loss itself, and not the gradient with the one at the start,
         // keeps a feature with a large offset from hiding the others.
-        if (step === 1 && -slope <= 0.01 * tol * next) return { weights: w, nIter, converged: true };
+        // A rough step may have corrected only that feature, so check with a precise one.
+        const small = step === 1 && -slope <= 0.01 * tol * next;
+        if (small && precise) return { weights: w, nIter, converged: true };
+        precise ||= small;
     }
     return { weights: w, nIter: maxIter, converged: false };
 }

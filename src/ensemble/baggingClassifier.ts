@@ -5,6 +5,7 @@ import { createRandomGenerator } from '../utils';
 import { resolveSubsetSize, SubsetSizeOption } from '../utils/paramResolvers';
 import { DecisionTreeClassifier, DecisionTreeProps } from '../tree';
 import { argmaxClass, encodeClasses } from '../tree/baseTreeClassifier';
+import { resolveTreeLimits, validateCriterion } from '../tree/utils';
 import { drawRows } from './bagging';
 import { averageProbabilities, memberClasses, type ClassifierMember } from './forest';
 import { definedProps, validateEnsembleSize } from './utils';
@@ -38,6 +39,8 @@ export class BaggingClassifier extends ClassifierBase {
         props = resolveProps(BaggingClassifier, new.target, props);
         const { nEstimators = 10, maxSamples, bootstrap = true, randomState, estimatorFactory, ...treeProps } = props;
         validateEnsembleSize(nEstimators);
+        resolveTreeLimits(treeProps.maxDepth, treeProps.minSamplesSplit ?? 2);
+        if (treeProps.criterion !== undefined) validateCriterion(treeProps.criterion);
         this.nEstimators = nEstimators;
         this.maxSamples = maxSamples;
         this.bootstrap = bootstrap;

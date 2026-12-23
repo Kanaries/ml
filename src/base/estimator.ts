@@ -621,10 +621,6 @@ const LEGACY_WITHOUT_SCORES = new Set([
 const keepVotes = (state: Record<string, any>) =>
     ({ ...state, votesOnly: state.estimators_.some((member: BaseEstimator) => LEGACY_WITHOUT_SCORES.has(estimatorName(member))) });
 
-/** The parameters of the trees of a bagging model, under their current names. */
-const renameTreeProps = ({ treeProps, ...state }: Record<string, any>) =>
-    ({ ...state, ...(treeProps && { treeProps: canonicalParams('BaggingClassifier', treeProps) }) });
-
 /** 1.x models whose fitted state was laid out differently, not only named differently. */
 const LEGACY_STATE_UPDATES: Record<string, (state: Record<string, any>) => Record<string, unknown>> = {
     LogisticRegression: ({ weights, coefState = weights, bias, coefMatrixState, biasState, classes }) => coefMatrixState?.length
@@ -642,7 +638,8 @@ const LEGACY_STATE_UPDATES: Record<string, (state: Record<string, any>) => Recor
     IsolationForest: ({ offset, ...state }) => ({ ...state, offset: -offset }),
     OneVsRestClassifier: keepVotes,
     OneVsOneClassifier: keepVotes,
-    BaggingClassifier: renameTreeProps,
+    // the constructor derives these from the parameters
+    BaggingClassifier: ({ treeProps, ...state }) => state,
     // undefined meant 'sqrt', which is now what the constructor sets
     ExtraTreeClassifier: ({ max_features_prop, ...state }) =>
         max_features_prop === undefined ? state : { ...state, max_features_prop },

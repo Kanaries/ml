@@ -105,6 +105,8 @@ describe('models saved by 1.2.0', () => {
         const bagging = load('BaggingClassifier of small trees');
         expect(bagging.getParams().maxDepth).toBe(2);
         expect(bagging.clone().getParams().maxDepth).toBe(2);
+        expect(load('BaggingClassifier, two spellings').getParams().maxDepth).toBe(2);
+        expect(load('BaggingClassifier, refused parameters').clone().getParams()).toMatchObject({ maxDepth: 1, minSamplesSplit: 2, criterion: 'entropy' });
         expect(load('ExtraTreeClassifier with ties').getParams().maxFeatures).toBe('sqrt');
         expect(load('DecisionTreeClassifier, null parameters').getParams()).toMatchObject({ minSamplesSplit: 2, criterion: 'entropy' });
         expect(load('KNeighborsRegressor, weights null').getParams().weights).toBe('distance');

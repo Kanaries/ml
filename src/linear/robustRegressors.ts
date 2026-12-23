@@ -5,8 +5,9 @@ import type { ParamsInput } from '../base/params';
 import { lstsq } from '../algebra/lstsq';
 import { createRandomGenerator } from '../utils/random';
 import { warnNotConverged } from '../base/warnings';
-import { dot, pseudoInverseSymmetric, solveLinear, validateRegressionData } from '../utils/numerics';
+import { dot, validateRegressionData } from '../utils/numerics';
 import { constantColumns } from './linearModel';
+import { solveQuantile } from './quantileSimplex';
 import { LinearRegression } from './linearRegression';
 
 function median(values: number[]): number { const sorted = values.slice().sort((a, b) => a - b), middle = (sorted.length - 1) / 2; return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2; }
@@ -109,50 +110,9 @@ registerEstimator('TheilSenRegressor', TheilSenRegressor);
 
 export interface QuantileRegressorProps { quantile?: number; alpha?: number; fitIntercept?: boolean; maxIter?: number; tol?: number; }
 /**
- * The solution of a quantile regression is a vertex: as many samples as
- * nonzero coefficients are fitted exactly. Guess from an approximate solution
- * which ones, compute the vertex, and return it if it is optimal, that is if
- * multipliers of the samples between `quantile - 1` and `quantile` exist that
- * balance the penalty.
- */
-function quantileVertex(
-    design: number[][], target: number[], share: number[], threshold: number[], quantile: number, approximate: number[],
-): number[] | null {
-    const n = design.length;
-    const d = design[0].length;
-    const isPenalized = (j: number) => j < threshold.length;
-    const active = approximate.flatMap((value, j) => (value !== 0 || !isPenalized(j) ? [j] : []));
-    if (active.length > n) return null;
-    const distance = design.map((row, i) => (share[i] > 0 ? Math.abs(target[i] - dot(row, approximate)) : Infinity));
-    const exact = distance.map((_, i) => i).sort((a, b) => distance[a] - distance[b]).slice(0, active.length);
-    const system = exact.map(i => active.map(j => design[i][j]));
-    const w = new Array<number>(d).fill(0);
-    try {
-        solveLinear(system, exact.map(i => target[i])).forEach((value, k) => { w[active[k]] = value; });
-        const pull = new Array<number>(d).fill(0);
-        const isExact = new Set(exact);
-        for (let i = 0; i < n; i++) {
-            if (isExact.has(i)) continue;
-            const slope = share[i] * (target[i] > dot(design[i], w) ? quantile : quantile - 1);
-            for (let j = 0; j < d; j++) pull[j] += slope * design[i][j];
-        }
-        const wanted = active.map(j => (isPenalized(j) ? n * threshold[j] * Math.sign(w[j]) : 0) - pull[j]);
-        const multipliers = solveLinear(active.map((_, k) => system.map(row => row[k])), wanted);
-        exact.forEach((i, k) => { for (let j = 0; j < d; j++) pull[j] += multipliers[k] * design[i][j]; });
-        const slack = 1e-9 * n;
-        const optimal = exact.every((i, k) => multipliers[k] <= share[i] * quantile + slack && multipliers[k] >= share[i] * (quantile - 1) - slack)
-            && threshold.every((limit, j) => Math.abs(pull[j]) <= n * limit + slack);
-        return optimal ? w : null;
-    } catch {
-        return null; // these samples do not determine the coefficients
-    }
-}
-
-/**
- * Linear regression for a quantile. Minimizes
- * `sum share_i pinball(y_i - x_i.w - b) + alpha |w|_1` by ADMM, on centered and
- * scaled data, so that neither the units of X nor those of y matter, until the
- * exact solution can be read off.
+ * Linear regression for a quantile. Finds an exact minimum of
+ * `sum share_i pinball(y_i - x_i.w - b) + alpha |w|_1`. When there are several,
+ * another implementation may return another one.
  */
 export class QuantileRegressor extends RegressorBase {
     private quantile: number; private alpha: number; private fitIntercept: boolean; private maxIter: number; private tol: number; private interceptState = 0; private nIterState = 0; private coefState: number[] = [];
@@ -172,85 +132,25 @@ export class QuantileRegressor extends RegressorBase {
         const xSpread = columns.map((column, j) => constant?.[j] ? 0 : spread(column, xCenter[j]));
         const yCenter = center(y);
         const ySpread = spread(y, yCenter) || 1;
-        // the intercept, when there is one, is the last coefficient
-        const d = p + (this.fitIntercept ? 1 : 0);
-        const design = X.map(row => {
-            const scaled = row.map((value, j) => xSpread[j] === 0 ? 0 : (value - xCenter[j]) / xSpread[j]);
-            return this.fitIntercept ? [...scaled, 1] : scaled;
+        // samples without weight do not count; the intercept, when there is one, is the last coefficient
+        const counted = X.map((_, i) => i).filter(i => share[i] > 0);
+        const { w, nIter, converged } = solveQuantile({
+            design: counted.map(i => {
+                const scaled = X[i].map((value, j) => xSpread[j] === 0 ? 0 : (value - xCenter[j]) / xSpread[j]);
+                return this.fitIntercept ? [...scaled, 1] : scaled;
+            }),
+            target: counted.map(i => (y[i] - yCenter) / ySpread),
+            weights: counted.map(i => share[i]),
+            quantile: this.quantile,
+            penalties: xSpread.map(size => size === 0 ? 0 : n * this.alpha / size),
+            maxIter: this.maxIter,
+            tol: this.tol,
         });
-        const target = y.map(value => (value - yCenter) / ySpread);
-        const threshold = xSpread.map(size => size === 0 ? 0 : this.alpha / size);
-
-        // Splitting: residual = target - design w, and copy = w weighted by n.
-        const gram = Array.from({ length: d }, (_, a) => Array.from({ length: d }, (_, b) =>
-            design.reduce((sum, row) => sum + row[a] * row[b], 0) + (a === b ? n : 0)));
-        const inverse = pseudoInverseSymmetric(gram);
-        let residual = target.slice();
-        let copy = new Array<number>(d).fill(0);
-        let residualDual = new Array<number>(n).fill(0);
-        let copyDual = new Array<number>(d).fill(0);
-        let penalty = 1;
-        let converged = false;
-        // in standard deviations of y
-        let primalError = Infinity;
-        let dualError = Infinity;
-        for (this.nIterState = 1; this.nIterState <= this.maxIter; this.nIterState++) {
-            const right = copy.map((value, j) => n * (value - copyDual[j]));
-            for (let i = 0; i < n; i++) {
-                const rest = target[i] - residual[i] - residualDual[i];
-                for (let j = 0; j < d; j++) right[j] += design[i][j] * rest;
-            }
-            const w = inverse.map(row => dot(row, right));
-            const fitted = design.map(row => dot(row, w));
-            let primal = 0;
-            let dual = 0;
-            for (let i = 0; i < n; i++) {
-                const value = target[i] - fitted[i] - residualDual[i];
-                const above = share[i] * this.quantile / penalty;
-                const below = share[i] * (1 - this.quantile) / penalty;
-                const next = value > above ? value - above : value < -below ? value + below : 0;
-                dual += (next - residual[i]) ** 2 / n;
-                residual[i] = next;
-                const gap = fitted[i] + next - target[i];
-                residualDual[i] += gap;
-                primal += gap * gap / n;
-            }
-            for (let j = 0; j < d; j++) {
-                const value = w[j] + copyDual[j];
-                const limit = j < p ? threshold[j] / penalty : 0;
-                const next = Math.sign(value) * Math.max(Math.abs(value) - limit, 0);
-                dual += (next - copy[j]) ** 2;
-                copy[j] = next;
-                const gap = w[j] - next;
-                copyDual[j] += gap;
-                primal += gap * gap;
-            }
-            primal = Math.sqrt(primal);
-            dual = penalty * Math.sqrt(dual);
-            primalError = primal;
-            dualError = dual;
-            converged = primal < this.tol && dual < this.tol;
-            if (converged) break;
-            const vertex = this.nIterState % 20 === 0 ? quantileVertex(design, target, share, threshold, this.quantile, copy) : null;
-            if (vertex) {
-                copy = vertex;
-                converged = true;
-                break;
-            }
-            // keep both parts of the error at a similar size
-            if (this.nIterState % 20 === 0 && this.nIterState < this.maxIter / 2 && (primal > 5 * dual || dual > 5 * primal)) {
-                const factor = primal > dual ? 2 : 0.5;
-                penalty *= factor;
-                residualDual = residualDual.map(value => value / factor);
-                copyDual = copyDual.map(value => value / factor);
-            }
-        }
-        this.nIterState = Math.min(this.nIterState, this.maxIter);
-        // With several solutions there may be no vertex to find, and the last digits take long.
-        if (!converged && !(primalError < 1e-4 && dualError < 1e-4)) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
-        this.coefState = xSpread.map((size, j) => size === 0 ? 0 : copy[j] * ySpread / size);
+        if (!converged) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
+        this.nIterState = nIter;
+        this.coefState = xSpread.map((size, j) => size === 0 ? 0 : w[j] * ySpread / size);
         this.interceptState = this.fitIntercept
-            ? yCenter + ySpread * copy[p] - this.coefState.reduce((sum, value, j) => sum + value * xCenter[j], 0)
+            ? yCenter + ySpread * w[p] - this.coefState.reduce((sum, value, j) => sum + value * xCenter[j], 0)
             : 0;
     }
     public predict(X: number[][]): number[] { if (this.coefState.length === 0) throw new Error('QuantileRegressor is not fitted'); return X.map(row => this.interceptState + dot(row, this.coefState)); } public get coef(): number[] { return this.coefState.slice(); } public get intercept(): number { return this.interceptState; } public get nIter(): number { return this.nIterState; }

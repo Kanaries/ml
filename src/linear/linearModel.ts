@@ -97,12 +97,15 @@ export interface CenteredProblem {
 }
 
 /**
- * Columns with one value in all samples that count. Subtracting the mean leaves
- * only rounding errors of them, which must not be fitted.
+ * Columns with one value in all samples that count, up to the rounding of a sum
+ * or two. Without its mean such a column is only noise, which must not be fitted.
  */
 export function constantColumns(X: number[][], sampleWeight?: ArrayLike<number>): boolean[] {
     const rows = sampleWeight ? X.filter((_, i) => sampleWeight[i] > 0) : X;
-    return rows[0].map((value, j) => rows.every(row => row[j] === value));
+    return rows[0].map((value, j) => {
+        const limit = 8 * Number.EPSILON * Math.abs(value);
+        return rows.every(row => Math.abs(row[j] - value) <= limit);
+    });
 }
 
 /** Remove the (weighted) means, which removes an unpenalized intercept from the problem. */

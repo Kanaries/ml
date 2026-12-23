@@ -113,6 +113,8 @@ save('RadiusNeighborsRegressor, weights foo', new Neighbors.RadiusNeighborsRegre
 const coarse = X.map(row => row.map(value => Math.round(value / 3)));
 save('ExtraTreeClassifier with ties', new Tree.ExtraTreeClassifier({ max_depth: 2, randomState: 3 }), [[...coarse, [9, 9, 9, 9], [9, 9, 9, 9]], [...labels, 2, 0]], ['predict', [...coarse, [9, 9, 9, 9]]]);
 save('BaggingClassifier of small trees', new Ensemble.BaggingClassifier({ nEstimators: 3, max_depth: 2, randomState: 1 }), [X, labels], predict);
+save('BaggingClassifier, two spellings', new Ensemble.BaggingClassifier({ nEstimators: 3, maxDepth: 3, max_depth: 2, randomState: 1 }), [X, labels], predict);
+save('BaggingClassifier, refused parameters', new Ensemble.BaggingClassifier({ nEstimators: 3, max_depth: 0, min_samples_split: 1, criterion: null, randomState: 1 }), [X, labels], predict);
 const kmeans = new Clusters.KMeans({ n_clusters: 3, random_state: 1, n_init: 0 });
 kmeans.fitPredict(X);
 save('KMeans, nInit 0', kmeans, null, ['getCentroids'], ['getInertia']);
