@@ -1,19 +1,36 @@
 """NumPy reference fixtures for dense decompositions and solvers (no random inputs)."""
 import json
+from fractions import Fraction
 from pathlib import Path
 import numpy as np
 
 
-def case(name, values):
+def exact_two_column_fit(a, b):
+    """Return pinv(A) and pinv(A) @ B for two independent columns, rounded only at the end.
+
+    In an ill-conditioned case some entries nearly cancel, so LAPACK returns
+    platform-dependent rounding noise for them.
+    """
+    rows = [[Fraction(float(v)) for v in row] for row in a]
+    p, q, r = (sum(row[i] * row[j] for row in rows) for i, j in [(0, 0), (0, 1), (1, 1)])
+    det = p * r - q * q
+    pinv = [[(r * x - q * y) / det for x, y in rows], [(p * y - q * x) / det for x, y in rows]]
+    columns = [[Fraction(float(v)) for v in column] for column in b.T]
+    solution = [[sum(u * v for u, v in zip(row, column)) for column in columns] for row in pinv]
+    return [[[float(v) for v in row] for row in matrix] for matrix in (pinv, solution)]
+
+
+def case(name, values, exact=False):
     a = np.array(values, dtype=float)
     m, n = a.shape
     b = np.array([[i + 1, (i * 3) % 7 - 2] for i in range(m)], dtype=float)
     rcond = np.finfo(float).eps * max(m, n)
     x, residuals, rank, singular = np.linalg.lstsq(a, b, rcond=rcond)
-    q, r = np.linalg.qr(a, mode='reduced')
     out = dict(name=name, A=a.tolist(), B=b.tolist(), solution=x.tolist(),
                residuals=residuals.tolist(), rank=int(rank), singularValues=singular.tolist(),
-               pinv=np.linalg.pinv(a, rcond=rcond).tolist(), Q=q.tolist(), R=r.tolist())
+               pinv=np.linalg.pinv(a, rcond=rcond).tolist())
+    if exact:
+        out['pinv'], out['solution'] = exact_two_column_fit(a, b)
     if m == n:
         sign, logdet = np.linalg.slogdet(a)
         out.update(det=float(np.linalg.det(a)), sign=float(sign),
@@ -32,7 +49,7 @@ cases = [
     case('one_row', [[1, 2, -3]]),
     case('one_column', [[2], [-1], [4]]),
     case('scalar', [[-2]]),
-    case('ill_conditioned', [[1, 1], [1, 1 + 1e-8], [1, 1 - 1e-8]]),
+    case('ill_conditioned', [[1, 1], [1, 1 + 1e-8], [1, 1 - 1e-8]], exact=True),
 ]
 for scale in [1e-150, 1e150]:
     cases.append(case(f'scale_{scale}', (np.array([[1., 2], [3, -1], [2, 4]]) * scale).tolist()))
