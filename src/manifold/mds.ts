@@ -1,4 +1,5 @@
-import { BaseEstimator, registerEstimator, Params } from '../base/estimator';
+import { BaseEstimator, registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { symmetricEigen } from '../algebra/eigen';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
@@ -15,8 +16,9 @@ export class MDS extends BaseEstimator {
     private randomState?: number;
     private embedding: number[][];
 
-    constructor(options: MDSOptions = {}) {
+    constructor(options: ParamsInput<MDSOptions> = {}) {
         super();
+        options = resolveProps(MDS, new.target, options);
         const { nComponents = 2, dissimilarity = 'euclidean', randomState } = options;
         this.nComponents = nComponents;
         this.dissimilarity = dissimilarity;

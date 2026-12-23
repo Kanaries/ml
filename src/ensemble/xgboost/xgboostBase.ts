@@ -1,25 +1,18 @@
+import { InvalidInputError } from '../../base/errors';
 import { createRandomGenerator } from '../../utils';
 import { XGBTree } from './xgbTree';
 
 export interface XGBoostProps {
     nEstimators?: number;
-    n_estimators?: number;
     learningRate?: number;
-    learning_rate?: number;
     maxDepth?: number;
-    max_depth?: number;
     lambda?: number;
-    reg_lambda?: number;
     gamma?: number;
     minChildWeight?: number;
-    min_child_weight?: number;
     subsample?: number;
     colsampleByTree?: number;
-    colsample_bytree?: number;
     baseScore?: number;
-    base_score?: number;
     randomState?: number;
-    random_state?: number;
 }
 
 /**
@@ -47,16 +40,16 @@ export interface XGBoostParams {
  */
 export function resolveXGBoostProps(props: XGBoostProps = {}): XGBoostParams {
     const params: XGBoostParams = {
-        nEstimators: props.nEstimators ?? props.n_estimators ?? 100,
-        learningRate: props.learningRate ?? props.learning_rate ?? 0.3,
-        maxDepth: props.maxDepth ?? props.max_depth ?? 6,
-        lambda: props.lambda ?? props.reg_lambda ?? 1,
+        nEstimators: props.nEstimators ?? 100,
+        learningRate: props.learningRate ?? 0.3,
+        maxDepth: props.maxDepth ?? 6,
+        lambda: props.lambda ?? 1,
         gamma: props.gamma ?? 0,
-        minChildWeight: props.minChildWeight ?? props.min_child_weight ?? 1,
+        minChildWeight: props.minChildWeight ?? 1,
         subsample: props.subsample ?? 1,
-        colsampleByTree: props.colsampleByTree ?? props.colsample_bytree ?? 1,
-        baseScore: props.baseScore ?? props.base_score ?? 0.5,
-        randomState: props.randomState ?? props.random_state,
+        colsampleByTree: props.colsampleByTree ?? 1,
+        baseScore: props.baseScore ?? 0.5,
+        randomState: props.randomState,
     };
 
     if (!Number.isInteger(params.nEstimators) || params.nEstimators < 1) {
@@ -177,23 +170,23 @@ export function predictBoostedMargin(
 
 export function validateXGBoostFitInput(X: number[][], y: number[]): void {
     if (X.length === 0 || y.length === 0) {
-        throw new Error('X and y must be non-empty');
+        throw new InvalidInputError('X and y must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
     // missing values are not supported (no sparsity-aware default
     // directions): reject them instead of silently misrouting NaN
     for (const row of X) {
         for (const v of row) {
             if (!Number.isFinite(v)) {
-                throw new Error('X contains NaN or non-finite values, which are not supported');
+                throw new InvalidInputError('X contains NaN or non-finite values, which are not supported');
             }
         }
     }
     for (const v of y) {
         if (!Number.isFinite(v)) {
-            throw new Error('y contains NaN or non-finite values, which are not supported');
+            throw new InvalidInputError('y contains NaN or non-finite values, which are not supported');
         }
     }
 }

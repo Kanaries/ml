@@ -1,199 +1,134 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
-
-function sigmoid(z: number): number {
-    return 1 / (1 + Math.exp(-z));
-}
+import { InvalidParameterError } from '../base/errors';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { warnNotConverged } from '../base/warnings';
+import { minimizeLBFGS } from '../utils/lbfgs';
+import { LinearClassifierBase } from './linearModel';
 
 export interface LogisticRegressionProps {
-    learningRate?: number;
-    maxIter?: number;
-    /** Inverse L2 regularization strength. `null` preserves the historical unregularized solver. */
+    /** Inverse strength of the L2 penalty; `null` removes the penalty. */
     C?: number | null;
+    /** Stop when no component of the gradient of the mean loss is larger than this. */
+    tol?: number;
+    maxIter?: number;
+    fitIntercept?: boolean;
 }
 
-export class LogisticRegression extends ClassifierBase {
-    private coefState: number[];
-    private bias: number;
-    private coefMatrixState: number[][];
-    private biasState: number[];
-    private learningRate: number;
-    private maxIter: number;
+/**
+ * Logistic regression, multinomial for more than two classes, fitted with
+ * L-BFGS. Minimizes `sum(log loss) + |w|^2 / (2C)`, the objective of
+ * scikit-learn; the intercept is not penalized.
+ */
+export class LogisticRegression extends LinearClassifierBase {
     private C: number | null;
-    private classes: number[];
-    private fitted: boolean;
+    private tol: number;
+    private maxIter: number;
+    private fitIntercept: boolean;
+    private nIterState = 0;
 
-    constructor(props: LogisticRegressionProps = {}) {
+    constructor(props: ParamsInput<LogisticRegressionProps> = {}) {
         super();
-        const { learningRate = 0.1, maxIter = 1000, C = null } = props;
-        if (!Number.isFinite(learningRate) || learningRate <= 0) {
-            throw new Error('learningRate must be a finite number > 0');
+        props = resolveProps(LogisticRegression, new.target, props);
+        const { C = 1, tol = 1e-4, maxIter = 100, fitIntercept = true } = props;
+        if (C !== null && (!Number.isFinite(C) || C <= 0)) {
+            throw new InvalidParameterError('C must be null or a finite number > 0');
+        }
+        if (!Number.isFinite(tol) || tol <= 0) {
+            throw new InvalidParameterError('tol must be a finite number > 0');
         }
         if (!Number.isInteger(maxIter) || maxIter < 1) {
-            throw new Error('maxIter must be a positive integer');
+            throw new InvalidParameterError('maxIter must be a positive integer');
         }
-        if (C !== null && (!Number.isFinite(C) || C <= 0)) {
-            throw new Error('C must be null or a finite number > 0');
-        }
-        this.learningRate = learningRate;
-        this.maxIter = maxIter;
         this.C = C;
-        this.coefState = [];
-        this.bias = 0;
-        this.coefMatrixState = [];
-        this.biasState = [];
-        this.classes = [];
-        this.fitted = false;
+        this.tol = tol;
+        this.maxIter = maxIter;
+        this.fitIntercept = fitIntercept;
     }
 
     public getParams(): Params {
-        return { learningRate: this.learningRate, maxIter: this.maxIter, C: this.C ?? null };
+        return { C: this.C, tol: this.tol, maxIter: this.maxIter, fitIntercept: this.fitIntercept };
     }
 
-    private fitBinary(trainX: number[][], y01: number[]): { coef: number[]; bias: number } {
-        const nFeatures = trainX[0].length;
-        const coef = new Array(nFeatures).fill(0);
-        let bias = 0;
-        const l2 = this.C == null ? 0 : 1 / this.C;
-        for (let iter = 0; iter < this.maxIter; iter++) {
-            const gradW = new Array(nFeatures).fill(0);
-            let gradB = 0;
-            for (let i = 0; i < trainX.length; i++) {
-                const x = trainX[i];
-                let z = bias;
-                for (let j = 0; j < nFeatures; j++) z += coef[j] * x[j];
-                const diff = sigmoid(z) - y01[i];
-                for (let j = 0; j < nFeatures; j++) gradW[j] += diff * x[j];
-                gradB += diff;
-            }
-            for (let j = 0; j < nFeatures; j++) {
-                // Implicit L2 step is stable even for very small C while
-                // optimizing mean log-loss + ||w||²/(2*C*nSamples).
-                coef[j] = (coef[j] - this.learningRate * gradW[j] / trainX.length)
-                    / (1 + this.learningRate * l2 / trainX.length);
-            }
-            bias -= this.learningRate * gradB / trainX.length;
-        }
-        return { coef, bias };
-    }
+    public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
+        const { classes, positives } = this.startFit(y);
+        const n = X.length;
+        const p = X[0].length;
+        const nScores = positives.length;
+        const size = p + 1; // weights of one score, then its intercept
 
-    private fitMulticlass(trainX: number[][], trainY: number[], classes: number[]): { coef: number[][]; bias: number[] } {
-        const nFeatures = trainX[0].length, nClasses = classes.length;
-        const coef = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
-        const bias = new Array(nClasses).fill(0);
-        const classIndex = new Map(classes.map((label, index) => [label, index]));
-        const l2 = this.C == null ? 0 : 1 / this.C;
-        for (let iter = 0; iter < this.maxIter; iter++) {
-            const gradW = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
-            const gradB = new Array(nClasses).fill(0);
-            for (let i = 0; i < trainX.length; i++) {
-                const logits = coef.map((row, c) => row.reduce((sum, value, j) => sum + value * trainX[i][j], bias[c]));
-                const maxLogit = Math.max(...logits);
-                const exp = logits.map(value => Math.exp(value - maxLogit));
-                const total = exp.reduce((sum, value) => sum + value, 0);
-                const target = classIndex.get(trainY[i])!;
-                for (let c = 0; c < nClasses; c++) {
-                    const diff = exp[c] / total - Number(c === target);
-                    for (let j = 0; j < nFeatures; j++) gradW[c][j] += diff * trainX[i][j];
-                    gradB[c] += diff;
+        let totalWeight = 0;
+        for (let i = 0; i < n; i++) totalWeight += sampleWeight ? sampleWeight[i] : 1;
+        const share = Float64Array.from(X, (_, i) => (sampleWeight ? sampleWeight[i] : 1) / totalWeight);
+        const penalty = this.C === null ? 0 : 1 / (this.C * totalWeight);
+
+        // Solve in shifted and scaled coordinates. The optimum is the same,
+        // because the penalty is written in the original ones, but features on
+        // different scales no longer slow the solver down.
+        const offset = new Float64Array(p);
+        if (this.fitIntercept) for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) offset[j] += share[i] * X[i][j];
+        const scale = new Float64Array(p);
+        for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) scale[j] += share[i] * (X[i][j] - offset[j]) ** 2;
+        for (let j = 0; j < p; j++) scale[j] = 1 / (Math.sqrt(scale[j] / 4 + penalty) || 1);
+        const Z = new Float64Array(n * p);
+        for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) Z[i * p + j] = (X[i][j] - offset[j]) * scale[j];
+
+        const target = y.map(label => positives.indexOf(label));
+        const scores = new Float64Array(nScores);
+        const objective = (parameters: Float64Array, gradient: Float64Array): number => {
+            gradient.fill(0);
+            let loss = 0;
+            for (let i = 0; i < n; i++) {
+                for (let k = 0; k < nScores; k++) {
+                    let score = parameters[k * size + p];
+                    for (let j = 0; j < p; j++) score += parameters[k * size + j] * Z[i * p + j];
+                    scores[k] = score;
+                }
+                const reference = nScores === 1 ? Math.max(scores[0], 0) : scores.reduce((a, b) => Math.max(a, b));
+                // Two classes: the other class has a constant score of 0.
+                let total = nScores === 1 ? Math.exp(-reference) : 0;
+                for (let k = 0; k < nScores; k++) total += Math.exp(scores[k] - reference);
+                loss += share[i] * (reference + Math.log(total) - (target[i] < 0 ? 0 : scores[target[i]]));
+                for (let k = 0; k < nScores; k++) {
+                    const slope = share[i] * (Math.exp(scores[k] - reference) / total - (k === target[i] ? 1 : 0));
+                    for (let j = 0; j < p; j++) gradient[k * size + j] += slope * Z[i * p + j];
+                    if (this.fitIntercept) gradient[k * size + p] += slope;
                 }
             }
-            for (let c = 0; c < nClasses; c++) {
-                for (let j = 0; j < nFeatures; j++) {
-                    coef[c][j] = (coef[c][j] - this.learningRate * gradW[c][j] / trainX.length)
-                        / (1 + this.learningRate * l2 / trainX.length);
+            for (let k = 0; k < nScores; k++) {
+                for (let j = 0; j < p; j++) {
+                    const strength = penalty * scale[j] * scale[j];
+                    const weight = parameters[k * size + j];
+                    loss += 0.5 * strength * weight * weight;
+                    gradient[k * size + j] += strength * weight;
                 }
-                bias[c] -= this.learningRate * gradB[c] / trainX.length;
             }
-        }
-        return { coef, bias };
-    }
+            return loss;
+        };
 
-    public fit(trainX: number[][], trainY: number[]): void {
-        // Defensive fit-time validation also protects deserialized payloads
-        // and subclasses that did not pass through this constructor.
-        if (!Number.isFinite(this.learningRate) || this.learningRate <= 0
-            || !Number.isInteger(this.maxIter) || this.maxIter < 1
-            || this.C != null && (!Number.isFinite(this.C) || this.C <= 0)) {
-            throw new Error('invalid LogisticRegression parameters');
-        }
-        if (trainX.length === 0 || trainY.length === 0) {
-            throw new Error('X and y must be non-empty');
-        }
-        if (trainX.length !== trainY.length) {
-            throw new Error('X and y must have the same length');
-        }
-        if (trainX[0].length === 0 || trainX.some(row => row.length !== trainX[0].length || row.some(value => !Number.isFinite(value)))) {
-            throw new Error('X must be a finite rectangular matrix with at least one feature');
-        }
-        if (trainY.some(value => !Number.isFinite(value))) {
-            throw new Error('y must contain finite numeric labels');
-        }
-        const classes = Array.from(new Set(trainY)).sort((a, b) => a - b);
-        if (classes.length < 2) {
-            throw new Error(`LogisticRegression requires at least 2 classes, got ${classes.length}`);
-        }
-        const models = classes.length === 2
-            ? (() => { const model = this.fitBinary(trainX, trainY.map(value => value === classes[1] ? 1 : 0)); return { coef: [model.coef], bias: [model.bias] }; })()
-            : this.fitMulticlass(trainX, trainY, classes);
+        const { x, nIter, converged } = minimizeLBFGS(objective, new Float64Array(nScores * size), { maxIter: this.maxIter, tol: this.tol });
+        if (!converged) warnNotConverged(this, this.maxIter, 'increase maxIter or tol, or use a smaller C.');
         this.classes = classes;
-        this.coefMatrixState = models.coef;
-        this.biasState = models.bias;
-        // Keep the historical binary fields populated for model compatibility.
-        this.coefState = models.coef[0].slice();
-        this.bias = models.bias[0];
-        // Normalize models loaded from the pre-C serialization shape.
-        this.C = this.C ?? null;
-        this.fitted = true;
+        this.nIterState = nIter;
+        this.weights = positives.map((_, k) => Array.from(scale, (factor, j) => x[k * size + j] * factor));
+        this.biases = this.weights.map((weights, k) => weights.reduce((total, weight, j) => total - weight * offset[j], x[k * size + p]));
     }
 
-    private scores(testX: number[][]): number[][] {
-        if (!this.fitted) throw new Error('LogisticRegression must be fitted before calling predict');
-        // Serialized pre-multiclass models only contain coefState/bias.
-        const coefs = this.coefMatrixState?.length ? this.coefMatrixState : [this.coefState];
-        const biases = this.biasState?.length ? this.biasState : [this.bias];
-        return testX.map(x => coefs.map((coef, c) => {
-            if (x.length !== coef.length || x.some(value => !Number.isFinite(value))) {
-                throw new Error('input must be finite and match the fitted feature size');
-            }
-            return coef.reduce((sum, value, j) => sum + value * x[j], biases[c]);
-        }));
-    }
-
-    public predict(testX: number[][]): number[] {
-        return this.scores(testX).map(row => {
-            if (this.classes.length === 2) return sigmoid(row[0]) >= 0.5 ? this.classes[1] : this.classes[0];
-            let best = 0;
-            for (let i = 1; i < row.length; i++) if (row[i] > row[best]) best = i;
-            return this.classes[best];
+    public predictProba(X: number[][]): number[][] {
+        const scores = this.decisionFunction(X);
+        return scores.map(score => {
+            if (!Array.isArray(score)) return [1 / (1 + Math.exp(score)), 1 / (1 + Math.exp(-score))];
+            const largest = Math.max(...score);
+            const exponentials = score.map(value => Math.exp(value - largest));
+            const total = exponentials.reduce((sum, value) => sum + value, 0);
+            return exponentials.map(value => value / total);
         });
     }
 
-    public predictProba(testX: number[][]): number[][] {
-        return this.scores(testX).map(row => {
-            if (this.classes.length === 2) {
-                const positive = sigmoid(row[0]);
-                return [1 - positive, positive];
-            }
-            const maxScore = Math.max(...row);
-            const probabilities = row.map(value => Math.exp(value - maxScore));
-            const total = probabilities.reduce((sum, value) => sum + value, 0);
-            return probabilities.map(value => value / total);
-        });
-    }
-
-    public decisionFunction(testX: number[][]): number[] | number[][] {
-        const result = this.scores(testX);
-        return this.classes.length === 2 ? result.map(row => row[0]) : result;
-    }
-
-    public getClasses(): number[] {
-        return this.classes.slice();
-    }
-
-    public get coef(): number[] | number[][] {
-        if (this.classes.length > 2) return this.coefMatrixState.map(row => row.slice());
-        return this.coefState.slice();
+    /** L-BFGS iterations in the last fit. */
+    public get nIter(): number {
+        return this.nIterState;
     }
 }
-registerEstimator('LogisticRegression', LogisticRegression);
+registerEstimator('LogisticRegression', LogisticRegression, {
+    removed: { learningRate: 'the L-BFGS solver chooses its own step size.' },
+});

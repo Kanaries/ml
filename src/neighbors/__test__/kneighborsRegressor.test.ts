@@ -37,5 +37,5 @@ test('supports distance weighting', () => {
 test('validates fit and predict calls', () => {
     const reg = new KNeighborsRegressor();
     expect(() => reg.predict([[0]])).toThrow('model is not fitted');
-    expect(() => reg.fit([[0], [1]], [1])).toThrow('X and Y must have the same length');
+    expect(() => reg.fit([[0], [1]], [1])).toThrow('X and y must have the same length');
 });

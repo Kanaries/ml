@@ -1,4 +1,5 @@
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import type { FeatureData, FeatureDataKind, NumericMatrix } from '../data';
 import { CSRMatrix, isCSRMatrix } from '../data';
 
@@ -123,8 +124,9 @@ function validateSteps(steps: readonly PipelineStep[]): void {
 export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly PipelineStep[]> extends BaseEstimator {
     private steps: PipelineStep[];
 
-    constructor(props: PipelineProps<TSteps>) {
+    constructor(props: ParamsInput<PipelineProps<TSteps>>) {
         super();
+        props = resolveProps(Pipeline, new.target, props);
         const { steps } = props ?? {};
         validateSteps(steps);
         this.steps = steps.map(([name, est]) => [name, est]);
@@ -250,7 +252,7 @@ export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly Pi
         return final.score(numericAtFinalStep(name, final, this.applyIntermediate(X)), y);
     }
 }
-registerEstimator('Pipeline', Pipeline);
+registerEstimator('Pipeline', Pipeline, { input: 'any', params: ['steps'] });
 
 /** `makePipeline(new StandardScaler(), new SVC())` — names derived from class names. */
 type NamedSteps<T extends readonly BaseEstimator[]> = {
@@ -260,7 +262,8 @@ type NamedSteps<T extends readonly BaseEstimator[]> = {
 export function makePipeline<const T extends readonly BaseEstimator[]>(...estimators: T): Pipeline<NamedSteps<T>> {
     const counts = new Map<string, number>();
     const steps: PipelineStep[] = estimators.map((est) => {
-        const base = est.constructor.name.toLowerCase();
+        // without the prefix of names such as `mylib.Scaler`
+        const base = estimatorName(est).split('.').pop()!.toLowerCase();
         const seen = counts.get(base) ?? 0;
         counts.set(base, seen + 1);
         return [seen === 0 ? base : `${base}-${seen + 1}`, est];

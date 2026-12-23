@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { ClassifierBase, RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { argmaxRow, softmaxRows } from '../discriminant_analysis/common';
 import { binData, fitBinning, fitHistTree, HistNode, predictHistTree } from './histTree';
 
@@ -47,14 +49,14 @@ function resolveOptions({
 
 function validateTargets(X: number[][], y: number[], sampleWeight?: number[]): number {
     if (!y.length || y.length !== X.length || !y.every(Number.isFinite)) {
-        throw new Error('y must contain one finite target per row of a non-empty X');
+        throw new InvalidInputError('y must contain one finite target per row of a non-empty X');
     }
     if (sampleWeight === undefined) return y.length;
     if (sampleWeight.length !== y.length || !sampleWeight.every(w => Number.isFinite(w) && w >= 0)) {
-        throw new Error('sampleWeight must contain one finite nonnegative weight per row');
+        throw new InvalidInputError('sampleWeight must contain one finite nonnegative weight per row');
     }
     const total = sampleWeight.reduce((sum, weight) => sum + weight, 0);
-    if (!(total > 0 && Number.isFinite(total))) throw new Error('sampleWeight must have a positive finite sum');
+    if (!(total > 0 && Number.isFinite(total))) throw new InvalidInputError('sampleWeight must have a positive finite sum');
     return total;
 }
 
@@ -93,9 +95,10 @@ export class HistGradientBoostingRegressor extends RegressorBase {
     private options: Options;
     private model?: FittedEnsemble;
 
-    constructor(props: HistGradientBoostingRegressorProps = {}) {
+    constructor(props: ParamsInput<HistGradientBoostingRegressorProps> = {}) {
         super();
-        if (props.loss !== undefined && props.loss !== 'squared_error') throw new Error('loss must be squared_error');
+        props = resolveProps(HistGradientBoostingRegressor, new.target, props);
+        if (props.loss !== undefined && props.loss !== 'squared_error') throw new InvalidParameterError('loss must be squared_error');
         this.options = resolveOptions(props);
     }
 
@@ -122,7 +125,7 @@ export class HistGradientBoostingRegressor extends RegressorBase {
         return predictRaw(X, this.model, this.options.learningRate).map(row => row[0]);
     }
 }
-registerEstimator('HistGradientBoostingRegressor', HistGradientBoostingRegressor);
+registerEstimator('HistGradientBoostingRegressor', HistGradientBoostingRegressor, { input: 'missing' });
 
 function sigmoid(value: number): number {
     const exp = Math.exp(-Math.abs(value));
@@ -182,9 +185,10 @@ export class HistGradientBoostingClassifier extends ClassifierBase {
     private classes: number[] = [];
     private model?: FittedEnsemble;
 
-    constructor(props: HistGradientBoostingClassifierProps = {}) {
+    constructor(props: ParamsInput<HistGradientBoostingClassifierProps> = {}) {
         super();
-        if (props.loss !== undefined && props.loss !== 'log_loss') throw new Error('loss must be log_loss');
+        props = resolveProps(HistGradientBoostingClassifier, new.target, props);
+        if (props.loss !== undefined && props.loss !== 'log_loss') throw new InvalidParameterError('loss must be log_loss');
         this.options = resolveOptions(props);
     }
 
@@ -233,4 +237,4 @@ export class HistGradientBoostingClassifier extends ClassifierBase {
         return raw.map(row => this.classes[row.length === 1 ? Number(row[0] > 0) : argmaxRow(row)]);
     }
 }
-registerEstimator('HistGradientBoostingClassifier', HistGradientBoostingClassifier);
+registerEstimator('HistGradientBoostingClassifier', HistGradientBoostingClassifier, { input: 'missing' });

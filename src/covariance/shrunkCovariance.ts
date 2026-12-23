@@ -1,4 +1,6 @@
-import { Params, registerEstimator } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { EmpiricalCovariance, EmpiricalCovarianceProps, empiricalMoments } from './empiricalCovariance';
 
 export interface ShrunkCovarianceProps extends EmpiricalCovarianceProps { shrinkage?: number; }
@@ -10,7 +12,7 @@ function shrink(covariance: number[][], amount: number): number[][] {
 
 export class ShrunkCovariance extends EmpiricalCovariance {
     protected shrinkage: number;
-    constructor(props: ShrunkCovarianceProps = {}) { super(props); const { shrinkage = .1 } = props; if (!Number.isFinite(shrinkage) || shrinkage < 0 || shrinkage > 1) throw new Error('shrinkage must be in [0, 1]'); this.shrinkage = shrinkage; }
+    constructor(props: ParamsInput<ShrunkCovarianceProps> = {}) { props = resolveProps(ShrunkCovariance, new.target, props); super(props); const { shrinkage = .1 } = props; if (!Number.isFinite(shrinkage) || shrinkage < 0 || shrinkage > 1) throw new InvalidParameterError('shrinkage must be in [0, 1]'); this.shrinkage = shrinkage; }
     public getParams(): Params { return { assumeCentered: this.assumeCentered, shrinkage: this.shrinkage }; }
     public fit(X: number[][]): void { const result = empiricalMoments(X, this.assumeCentered); this.setEstimate(result.location, shrink(result.covariance, this.shrinkage)); }
     public get shrinkageValue(): number { return this.shrinkage; }

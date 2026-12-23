@@ -1,3 +1,5 @@
+import { InvalidInputError } from '../base/errors';
+import { estimatorName } from '../base/estimator';
 import { BaseEstimator } from '../base';
 import { coefficientImportances, hasCoefficientCapability, hasFeatureImportanceCapability } from '../base/capabilities';
 
@@ -10,14 +12,14 @@ export interface FeatureSelectingEstimator extends BaseEstimator {
 export function estimatorImportances(estimator: FeatureSelectingEstimator): number[] {
     if (hasFeatureImportanceCapability(estimator)) return estimator.featureImportances.slice();
     if (hasCoefficientCapability(estimator)) return coefficientImportances(estimator.coef);
-    throw new Error(`${estimator.constructor.name} must expose coef or featureImportances`);
+    throw new Error(`${estimatorName(estimator)} must expose coef or featureImportances`);
 }
 
 /** sklearn RFE transform_func="square": sum squared multiclass coefficients. */
 export function estimatorImportancesSquared(estimator: FeatureSelectingEstimator): number[] {
     if (hasFeatureImportanceCapability(estimator)) return estimator.featureImportances.slice();
     if (!hasCoefficientCapability(estimator)) {
-        throw new Error(`${estimator.constructor.name} must expose coef or featureImportances`);
+        throw new Error(`${estimatorName(estimator)} must expose coef or featureImportances`);
     }
     const coef = estimator.coef;
     if (coef.length === 0) return [];
@@ -35,10 +37,10 @@ export function selectColumns(X: number[][], indices: number[]): number[][] {
 }
 
 export function validateSelectionInput(X: number[][], y?: number[]): number {
-    if (X.length === 0 || X[0].length === 0) throw new Error('X must be non-empty with at least one feature');
-    if (y && y.length !== X.length) throw new Error('X and y must have the same length');
+    if (X.length === 0 || X[0].length === 0) throw new InvalidInputError('X must be non-empty with at least one feature');
+    if (y && y.length !== X.length) throw new InvalidInputError('X and y must have the same length');
     const nFeatures = X[0].length;
-    if (X.some(row => row.length !== nFeatures)) throw new Error('all rows in X must have the same length');
+    if (X.some(row => row.length !== nFeatures)) throw new InvalidInputError('all rows in X must have the same length');
     return nFeatures;
 }
 

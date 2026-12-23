@@ -1,5 +1,6 @@
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 
 /**
@@ -7,14 +8,14 @@ import { Distance } from '../metrics';
  * with Noise.
  *
  * Full implementation following sklearn.cluster.HDBSCAN (>= 1.3):
- *   1. core distances (distance to the min_samples-th nearest neighbor,
+ *   1. core distances (distance to the minSamples-th nearest neighbor,
  *      counting the point itself, as sklearn does);
  *   2. mutual reachability distances
  *      d_mreach(a, b) = max(core_a, core_b, d(a, b));
  *   3. minimum spanning tree of the mutual reachability graph (Prim);
- *   4. single linkage hierarchy, condensed by min_cluster_size, and flat
+ *   4. single linkage hierarchy, condensed by minClusterSize, and flat
  *      cluster extraction via Excess of Mass (EOM) stability, optionally
- *      post-processed with cluster_selection_epsilon.
+ *      post-processed with clusterSelectionEpsilon.
  *
  * Points that do not belong to any selected cluster are labelled -1.
  */
@@ -192,34 +193,33 @@ class LinkageUnionFind {
 
 export interface HDBScanProps {
     /** smallest group of points considered a cluster (clamped to >= 2) */
-    min_cluster_size?: number;
-    /** neighborhood size for core distances; defaults to min_cluster_size */
-    min_samples?: number | null;
+    minClusterSize?: number;
+    /** neighborhood size for core distances; defaults to minClusterSize */
+    minSamples?: number | null;
     /** clusters split below this distance are merged back together */
-    cluster_selection_epsilon?: number;
+    clusterSelectionEpsilon?: number;
     /** distance metric name */
     metric?: Distance.IDistanceType;
     /** allow the root of the tree to be selected as a single cluster */
-    allow_single_cluster?: boolean;
+    allowSingleCluster?: boolean;
 }
 
 export class HDBScan extends ClusterBase {
     private minClusterSize: number;
-    /** raw prop value; null means "default to min_cluster_size" (resolved at fit time) */
+    /** raw prop value; null means "default to minClusterSize" (resolved at fit time) */
     private minSamples: number | null;
     private epsilon: number;
     private allowSingleCluster: boolean;
     private metric: Distance.IDistanceType;
-    private labels: number[] = [];
     private probabilities: number[] = [];
-    constructor(props?: HDBScanProps);
+    constructor(props?: ParamsInput<HDBScanProps>);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(
-        min_cluster_size?: number,
-        min_samples?: number | null,
-        cluster_selection_epsilon?: number,
+        minClusterSize?: number,
+        minSamples?: number | null,
+        clusterSelectionEpsilon?: number,
         metric?: Distance.IDistanceType,
-        allow_single_cluster?: boolean
+        allowSingleCluster?: boolean
     );
     constructor(
         arg0: HDBScanProps | number = {},
@@ -231,35 +231,35 @@ export class HDBScan extends ClusterBase {
         super();
         const props: HDBScanProps = typeof arg0 === 'number'
             ? {
-                min_cluster_size: arg0,
-                min_samples: minSamplesArg,
-                cluster_selection_epsilon: epsilonArg,
+                minClusterSize: arg0,
+                minSamples: minSamplesArg,
+                clusterSelectionEpsilon: epsilonArg,
                 metric: metricArg,
-                allow_single_cluster: allowSingleClusterArg,
+                allowSingleCluster: allowSingleClusterArg,
             }
-            : arg0;
+            : resolveProps(HDBScan, new.target, arg0);
         const {
-            min_cluster_size = 5,
-            min_samples = null,
-            cluster_selection_epsilon = 0.0,
+            minClusterSize = 5,
+            minSamples = null,
+            clusterSelectionEpsilon = 0.0,
             metric = 'euclidean',
-            allow_single_cluster = false,
+            allowSingleCluster = false,
         } = props;
-        this.minClusterSize = Math.max(2, min_cluster_size);
-        this.minSamples = min_samples ?? null;
-        this.epsilon = cluster_selection_epsilon;
-        this.allowSingleCluster = allow_single_cluster;
+        this.minClusterSize = Math.max(2, minClusterSize);
+        this.minSamples = minSamples ?? null;
+        this.epsilon = clusterSelectionEpsilon;
+        this.allowSingleCluster = allowSingleCluster;
         this.metric = metric;
         Distance.useDistance(metric); // validate the metric name eagerly
     }
 
     public getParams(): Params {
         return {
-            min_cluster_size: this.minClusterSize,
-            min_samples: this.minSamples,
-            cluster_selection_epsilon: this.epsilon,
+            minClusterSize: this.minClusterSize,
+            minSamples: this.minSamples,
+            clusterSelectionEpsilon: this.epsilon,
             metric: this.metric,
-            allow_single_cluster: this.allowSingleCluster,
+            allowSingleCluster: this.allowSingleCluster,
         };
     }
 
@@ -268,17 +268,12 @@ export class HDBScan extends ClusterBase {
         return Distance.useDistance(this.metric);
     }
 
-    public fitPredict(samplesX: number[][]): number[] {
+    public fit(samplesX: number[][]): void {
         const n = samplesX.length;
-        if (n === 0) {
-            this.labels = [];
-            this.probabilities = [];
-            return [];
-        }
         if (n === 1) {
-            this.labels = [-1];
+            this.labelsState = [-1];
             this.probabilities = [0];
-            return [-1];
+            return;
         }
         const mutualReachability = this.mutualReachability(samplesX);
         const mst = this.primMST(mutualReachability);
@@ -287,11 +282,6 @@ export class HDBScan extends ClusterBase {
         const hierarchy = this.singleLinkage(sortedMst, n);
         const condensed = this.condenseTree(hierarchy, n);
         this.extractClusters(condensed, n);
-        return this.labels;
-    }
-
-    public getLabels(): number[] {
-        return this.labels;
     }
 
     /**
@@ -304,7 +294,7 @@ export class HDBScan extends ClusterBase {
 
     /**
      * Compute the mutual reachability matrix. The core distance of a point
-     * is its distance to the min_samples-th nearest neighbor, where the
+     * is its distance to the minSamples-th nearest neighbor, where the
      * point itself is counted (sklearn semantics).
      */
     private mutualReachability(samplesX: number[][]): number[][] {
@@ -409,7 +399,7 @@ export class HDBScan extends ClusterBase {
 
     /**
      * Condense the single linkage tree: splits where a side has fewer than
-     * min_cluster_size points are treated as points falling out of the
+     * minClusterSize points are treated as points falling out of the
      * parent cluster rather than new clusters. Lambda values are 1/distance.
      */
     private condenseTree(hierarchy: IHierarchyNode[], n: number): ICondensedEdge[] {
@@ -488,7 +478,7 @@ export class HDBScan extends ClusterBase {
 
     /**
      * Walk from a selected cluster towards the root until the birth
-     * distance of the parent exceeds cluster_selection_epsilon
+     * distance of the parent exceeds clusterSelectionEpsilon
      * (sklearn's traverse_upwards).
      */
     private traverseUpwards(
@@ -544,7 +534,7 @@ export class HDBScan extends ClusterBase {
      * sklearn's _get_clusters / _do_labelling / get_probabilities.
      */
     private extractClusters(condensed: ICondensedEdge[], n: number): void {
-        this.labels = new Array(n).fill(-1);
+        this.labelsState = new Array(n).fill(-1);
         this.probabilities = new Array(n).fill(0);
         if (condensed.length === 0) return;
 
@@ -611,7 +601,7 @@ export class HDBScan extends ClusterBase {
             }
             if (cur === undefined) continue;
             if (clusterSet.has(cur) && cur !== root) {
-                this.labels[point] = clusterLabelMap.get(cur)!;
+                this.labelsState[point] = clusterLabelMap.get(cur)!;
             } else if (cur === root && clusterSet.has(root) && clusters.length === 1 && this.allowSingleCluster) {
                 // single-cluster special case: only sufficiently dense
                 // points join the root cluster
@@ -625,7 +615,7 @@ export class HDBScan extends ClusterBase {
                     }
                 }
                 if (lambdaOf.get(point)! >= threshold) {
-                    this.labels[point] = clusterLabelMap.get(root)!;
+                    this.labelsState[point] = clusterLabelMap.get(root)!;
                 }
             }
         }
@@ -639,7 +629,7 @@ export class HDBScan extends ClusterBase {
         for (const edge of condensed) {
             const point = edge.child;
             if (point >= root) continue;
-            const label = this.labels[point];
+            const label = this.labelsState[point];
             if (label === -1) continue;
             const cluster = clusters[label];
             const maxLambda = deaths.get(cluster)!;

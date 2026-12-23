@@ -107,7 +107,7 @@ const blobs3 = makeBlobs({
 const lineX = [[0], [1], [10], [11], [20], [21]];
 const lineY = [0, 0, 1, 1, 2, 2];
 
-const makeLR = () => new LogisticRegression({ learningRate: 0.5, maxIter: 500 });
+const makeLR = () => new LogisticRegression();
 
 describe('OneVsRestClassifier', () => {
     it('composes a natively multiclass classifier into explicit one-vs-rest members', () => {
@@ -193,7 +193,7 @@ describe('OneVsRestClassifier', () => {
         const ovr = new OneVsRestClassifier({ estimator: makeLR() });
         ovr.setParams({ estimator__maxIter: 7 });
         const nested = ovr.getParams().estimator as LogisticRegression;
-        expect(nested.getParams()).toEqual({ learningRate: 0.5, maxIter: 7, C: null });
+        expect(nested.getParams()).toEqual({ C: 1, tol: 1e-4, maxIter: 7, fitIntercept: true });
         expect(() => ovr.setParams({ estimator__nope: 1 })).toThrow(/Invalid parameter/);
         expect(() => ovr.setParams({ other__maxIter: 1 })).toThrow(/Invalid parameter/);
         expect(() => ovr.setParams({ bogus: 1 })).toThrow(/Invalid parameter/);
@@ -289,9 +289,9 @@ describe('OneVsOneClassifier', () => {
 
     it('routes estimator__param through setParams to the prototype estimator', () => {
         const ovo = new OneVsOneClassifier({ estimator: makeLR() });
-        ovo.setParams({ estimator__learningRate: 0.05 });
+        ovo.setParams({ estimator__C: 0.5 });
         const nested = ovo.getParams().estimator as LogisticRegression;
-        expect(nested.getParams()).toEqual({ learningRate: 0.05, maxIter: 500, C: null });
+        expect(nested.getParams()).toEqual({ C: 0.5, tol: 1e-4, maxIter: 100, fitIntercept: true });
         expect(() => ovo.setParams({ other__x: 1 })).toThrow(/Invalid parameter/);
     });
 

@@ -103,5 +103,5 @@ test('validates affinity, assignLabels and cluster count', () => {
     expect(() => new SpectralClustering({ assignLabels: 'discretize' as never })).toThrow(/kmeans/);
     expect(() => new SpectralClustering({ nClusters: 5 }).fitPredict([[0, 0], [1, 1]]))
         .toThrow(/Cannot extract/);
-    expect(new SpectralClustering({ nClusters: 2 }).fitPredict([])).toEqual([]);
+    expect(() => new SpectralClustering({ nClusters: 2 }).fitPredict([])).toThrow(/non-empty/);
 });

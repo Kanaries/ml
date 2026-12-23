@@ -64,6 +64,7 @@ scripts = [
     'gen_tsne.py',
     'gen_label_propagation.py',
     'gen_label_spreading.py',
+    'gen_differential.py',
     'gen_wave_b.py',
     'gen_wave_c.py',
     'gen_kernel_approximation.py',

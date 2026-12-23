@@ -149,5 +149,5 @@ test('search estimators validate fit lifecycle', () => {
         paramGrid: { nNeighbors: [1] },
     });
 
-    expect(() => search.predict([[0]])).toThrow('search must be fitted before calling predict');
+    expect(() => search.predict([[0]])).toThrow('must be fitted with fit() before calling predict');
 });

@@ -261,7 +261,7 @@ describe('Voting serialization', () => {
     it('fitted hard-voting classifier round-trips via loadModel', () => {
         const clf = new VotingClassifier({
             estimators: [
-                ['lr', new LogisticRegression({ learningRate: 0.2, maxIter: 200 })],
+                ['lr', new LogisticRegression()],
                 ['nb', new GaussianNB()],
             ],
             weights: [1, 2],

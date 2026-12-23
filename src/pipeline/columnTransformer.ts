@@ -1,4 +1,6 @@
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
+import { BaseEstimator, Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { hstack } from './featureUnion';
 
 interface TransformerLike extends BaseEstimator {
@@ -59,20 +61,21 @@ export class ColumnTransformer extends BaseEstimator {
     private transformers: ColumnTransformerEntry[];
     private remainder: 'drop' | 'passthrough';
     private remainderColumns: number[];
-    private nFeaturesIn: number;
+    private nInputFeatures: number;
     private fitted: boolean;
 
-    constructor(props: ColumnTransformerProps) {
+    constructor(props: ParamsInput<ColumnTransformerProps>) {
         super();
+        props = resolveProps(ColumnTransformer, new.target, props);
         const { transformers, remainder = 'drop' } = props ?? {};
         validateEntries(transformers);
         if (remainder !== 'drop' && remainder !== 'passthrough') {
-            throw new Error(`remainder must be 'drop' or 'passthrough', got "${remainder}"`);
+            throw new InvalidParameterError(`remainder must be 'drop' or 'passthrough', got "${remainder}"`);
         }
         this.transformers = transformers.map(([n, t, c]) => [n, t, c.slice()]);
         this.remainder = remainder;
         this.remainderColumns = [];
-        this.nFeaturesIn = 0;
+        this.nInputFeatures = 0;
         this.fitted = false;
     }
 
@@ -122,7 +125,7 @@ export class ColumnTransformer extends BaseEstimator {
         for (const [, , columns] of this.transformers) {
             for (const c of columns) claimed.add(c);
         }
-        this.nFeaturesIn = X[0].length;
+        this.nInputFeatures = X[0].length;
         this.remainderColumns = [];
         for (let c = 0; c < X[0].length; c++) {
             if (!claimed.has(c)) this.remainderColumns.push(c);
@@ -136,8 +139,8 @@ export class ColumnTransformer extends BaseEstimator {
 
     public transform(X: number[][]): number[][] {
         if (!this.fitted) throw new Error('ColumnTransformer must be fitted before transform()');
-        if (X.length > 0 && X[0].length !== this.nFeaturesIn) {
-            throw new Error(`X has ${X[0].length} features, but ColumnTransformer was fitted with ${this.nFeaturesIn}`);
+        if (X.length > 0 && X[0].length !== this.nInputFeatures) {
+            throw new InvalidInputError(`X has ${X[0].length} features, but ColumnTransformer was fitted with ${this.nInputFeatures}`);
         }
         const blocks: number[][][] = [];
         for (const [, t, columns] of this.transformers) {
@@ -159,4 +162,4 @@ export class ColumnTransformer extends BaseEstimator {
         return this.transform(X);
     }
 }
-registerEstimator('ColumnTransformer', ColumnTransformer);
+registerEstimator('ColumnTransformer', ColumnTransformer, { input: 'any', params: ['transformers', 'remainder'] });

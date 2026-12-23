@@ -1,4 +1,6 @@
-import { Params, RegressorBase, registerEstimator } from '../base';
+import { InvalidParameterError } from '../base/errors';
+import { Params, RegressorBase, registerEstimator, resolveProps } from '../base';
+import type { ParamsInput } from '../base/params';
 import { solveLower, solveLowerTransposed } from '../discriminant_analysis/linalg';
 import { cholesky } from '../mixture/math';
 import { dot, validateMatrix, validateRegressionData } from '../utils/numerics';
@@ -126,15 +128,16 @@ export class GaussianProcessRegressor extends RegressorBase {
     private targetMean = 0;
     private targetScale = 1;
 
-    constructor(props: GaussianProcessRegressorProps = {}) {
+    constructor(props: ParamsInput<GaussianProcessRegressorProps> = {}) {
         super();
+        props = resolveProps(GaussianProcessRegressor, new.target, props);
         const { alpha = 1e-10, normalizeY = false, optimizer = null } = props;
         this.kernel = resolveKernel(props);
         const noise = Array.isArray(alpha) ? alpha : [alpha];
         if (noise.length === 0 || noise.some(value => !Number.isFinite(value) || value < 0)) {
-            throw new Error('alpha must contain finite nonnegative noise variances');
+            throw new InvalidParameterError('alpha must contain finite nonnegative noise variances');
         }
-        if (typeof normalizeY !== 'boolean') throw new Error('normalizeY must be boolean');
+        if (typeof normalizeY !== 'boolean') throw new InvalidParameterError('normalizeY must be boolean');
         this.alpha = Array.isArray(alpha) ? alpha.slice() : alpha;
         this.normalizeY = normalizeY;
         this.optimizer = optimizer === null ? null : optimizerOptions(optimizer);
@@ -216,4 +219,4 @@ export class GaussianProcessRegressor extends RegressorBase {
         return mean;
     }
 }
-registerEstimator('GaussianProcessRegressor', GaussianProcessRegressor);
+registerEstimator('GaussianProcessRegressor', GaussianProcessRegressor, { stateless: true });

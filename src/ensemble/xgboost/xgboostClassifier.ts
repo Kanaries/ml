@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../../base/errors';
 import { ClassifierBase } from '../../base';
-import { registerEstimator, Params } from '../../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../../base/estimator';
+import type { ParamsInput } from '../../base/params';
 import { createRandomGenerator } from '../../utils';
 import {
     XGBoostParams,
@@ -55,8 +57,9 @@ export class XGBoostClassifier extends ClassifierBase {
     private classes: number[];
     private nFeatures: number;
 
-    constructor(props: XGBoostClassifierProps = {}) {
+    constructor(props: ParamsInput<XGBoostClassifierProps> = {}) {
         super();
+        props = resolveProps(XGBoostClassifier, new.target, props);
         this.params = resolveXGBoostProps(props);
         this.trees = [];
         this.multiTrees = [];
@@ -65,7 +68,7 @@ export class XGBoostClassifier extends ClassifierBase {
         this.classes = [];
         this.nFeatures = 0;
         if (!(this.params.baseScore > 0 && this.params.baseScore < 1)) {
-            throw new Error('baseScore must be in (0, 1) for binary:logistic');
+            throw new InvalidParameterError('baseScore must be in (0, 1) for binary:logistic');
         }
     }
 
@@ -222,4 +225,4 @@ export class XGBoostClassifier extends ClassifierBase {
         return averageImportances(trees.map(tree => tree.featureImportances(this.nFeatures)));
     }
 }
-registerEstimator('XGBoostClassifier', XGBoostClassifier);
+registerEstimator('XGBoostClassifier', XGBoostClassifier, { aliases: { regLambda: 'lambda', colsampleBytree: 'colsampleByTree' } });

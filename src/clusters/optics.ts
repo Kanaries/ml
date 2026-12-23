@@ -1,10 +1,11 @@
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 
 export interface OPTICSOptions {
-    min_samples?: number;
-    max_eps?: number;
+    minSamples?: number;
+    maxEps?: number;
     metric?: Distance.IDistanceType;
     p?: number;
     eps?: number;
@@ -21,12 +22,13 @@ export class OPTICS extends ClusterBase {
     private coreDistances: number[] = [];
     private ordering: number[] = [];
 
-    constructor(options: OPTICSOptions = {}) {
+    constructor(options: ParamsInput<OPTICSOptions> = {}) {
         super();
-        const { min_samples = 5, max_eps, metric = 'euclidean', p = 2, eps = 0.5 } = options;
-        this.minSamples = min_samples;
+        options = resolveProps(OPTICS, new.target, options);
+        const { minSamples = 5, maxEps, metric = 'euclidean', p = 2, eps = 0.5 } = options;
+        this.minSamples = minSamples;
         this.eps = eps;
-        this.maxEps = max_eps;
+        this.maxEps = maxEps;
         this.metric = metric;
         this.p = p;
         Distance.useDistance(metric); // validate the metric name eagerly
@@ -34,8 +36,8 @@ export class OPTICS extends ClusterBase {
 
     public getParams(): Params {
         return {
-            min_samples: this.minSamples,
-            max_eps: this.maxEps,
+            minSamples: this.minSamples,
+            maxEps: this.maxEps,
             metric: this.metric,
             p: this.p,
             eps: this.eps,
@@ -47,7 +49,7 @@ export class OPTICS extends ClusterBase {
         return Distance.useDistance(this.metric);
     }
 
-    public fitPredict(samplesX: number[][]): number[] {
+    public fit(samplesX: number[][]): void {
         const n = samplesX.length;
         this.reachability = new Array(n).fill(Infinity);
         this.coreDistances = new Array(n).fill(Infinity);
@@ -92,7 +94,7 @@ export class OPTICS extends ClusterBase {
                 labels[index] = clusterId;
             }
         }
-        return labels;
+        this.labelsState = labels;
     }
 
     private expandClusterOrder(point: number, processed: boolean[], distanceMatrix: number[][]): void {

@@ -1,7 +1,9 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { NaiveBayesBase } from './naiveBayes';
 import { forEachNonZeroInRow, matrixShape, type NumericMatrix } from '../data';
-import { argmax, classLogPriorFromCounts, ensureClassPrior, sortedUniqueLabels, validateMatrix, validateXY } from './utils';
+import { classLogPriorFromCounts, ensureClassPrior } from './utils';
 
 export interface ComplementNBProps {
     alpha?: number;
@@ -11,26 +13,24 @@ export interface ComplementNBProps {
     norm?: boolean;
 }
 
-export class ComplementNB extends ClassifierBase {
-    public readonly acceptedInputKinds = ['dense', 'csr'] as const;
+export class ComplementNB extends NaiveBayesBase {
     private alpha: number;
     private forceAlpha: boolean;
     private fitPrior: boolean;
     private classPrior: number[] | null;
     private norm: boolean;
-    private classes: number[] = [];
     private classCount: number[] = [];
     private featureCount: number[][] = [];
     private featureAll: number[] = [];
     private classLogPrior: number[] = [];
     private featureLogProb: number[][] = [];
-    private fitted = false;
 
-    constructor(props: ComplementNBProps = {}) {
+    constructor(props: ParamsInput<ComplementNBProps> = {}) {
         super();
+        props = resolveProps(ComplementNB, new.target, props);
         const { alpha = 1.0, forceAlpha = true, fitPrior = true, classPrior = null, norm = false } = props;
         if (!Number.isFinite(alpha) || alpha < 0) {
-            throw new Error('alpha must be a finite number >= 0');
+            throw new InvalidParameterError('alpha must be a finite number >= 0');
         }
         if (classPrior) {
             ensureClassPrior(classPrior, classPrior.length, 'classPrior');
@@ -52,20 +52,16 @@ export class ComplementNB extends ClassifierBase {
         };
     }
 
-    public fit(X: NumericMatrix, y: number[]): void {
-        validateXY(X, y);
-        const classes = sortedUniqueLabels(y);
+    public fit(X: NumericMatrix, y: number[], sampleWeight?: number[]): void {
+        const { classes, codes, weights, classCount } = this.encodeTargets(y, sampleWeight);
         const nClasses = classes.length;
         const [nSamples, nFeatures] = matrixShape(X);
         const prior = ensureClassPrior(this.classPrior, nClasses, 'classPrior');
 
         this.classes = classes;
-        this.classCount = new Array(nClasses).fill(0);
+        this.classCount = classCount;
         this.featureCount = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
         this.featureAll = new Array(nFeatures).fill(0);
-
-        const classIndex = new Map<number, number>();
-        classes.forEach((label, index) => classIndex.set(label, index));
 
         for (let i = 0; i < nSamples; i++) {
             forEachNonZeroInRow(X, i, (_column, value) => {
@@ -73,11 +69,10 @@ export class ComplementNB extends ClassifierBase {
                     throw new Error('ComplementNB requires non-negative feature values');
                 }
             });
-            const idx = classIndex.get(y[i])!;
-            this.classCount[idx] += 1;
+            const idx = codes[i];
             forEachNonZeroInRow(X, i, (j, value) => {
-                this.featureCount[idx][j] += value;
-                this.featureAll[j] += value;
+                this.featureCount[idx][j] += weights[i] * value;
+                this.featureAll[j] += weights[i] * value;
             });
         }
 
@@ -94,31 +89,21 @@ export class ComplementNB extends ClassifierBase {
             }
         }
 
-        this.fitted = true;
     }
 
-    public predict(X: NumericMatrix): number[] {
-        if (!this.fitted) {
-            throw new Error('ComplementNB must be fitted before calling predict');
-        }
-        const [nSamples, nFeatures] = matrixShape(X);
-        validateMatrix(X);
-        if (nFeatures !== this.featureLogProb[0].length) {
-            throw new Error('input feature size does not match fitted model');
-        }
+    protected jointLogLikelihood(X: NumericMatrix): number[][] {
         // sklearn's ComplementNB JLL is X @ feature_log_prob.T with NO class
         // prior term (complement weights replace the prior to resist class
         // imbalance); the prior is only added in the degenerate single-class case.
         const singleClass = this.classes.length === 1;
-        return Array.from({ length: nSamples }, (_, row) => {
-            const scores = this.classes.map((_, classIndex) => {
+        return Array.from({ length: matrixShape(X)[0] }, (_, row) => {
+            return this.classes.map((_, classIndex) => {
                 let score = singleClass ? this.classLogPrior[classIndex] : 0;
                 forEachNonZeroInRow(X, row, (j, value) => {
                     score += value * this.featureLogProb[classIndex][j];
                 });
                 return score;
             });
-            return this.classes[argmax(scores)];
         });
     }
 }

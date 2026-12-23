@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator, RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { LinearRegression } from '../linear/linearRegression';
 import { ElementwiseFunc, FunctionTransformer } from '../utils/preprocessingExtra';
 
@@ -16,15 +18,16 @@ export class TransformedTargetRegressor extends RegressorBase {
     private fittedRegressorState?: RegressorLike;
     private fittedTransformerState?: TargetTransformer;
 
-    constructor(props: TransformedTargetRegressorProps = {}) {
+    constructor(props: ParamsInput<TransformedTargetRegressorProps> = {}) {
         super();
-        if ((props.func === undefined) !== (props.inverseFunc === undefined)) throw new Error('func and inverseFunc must be provided together');
+        props = resolveProps(TransformedTargetRegressor, new.target, props);
+        if ((props.func === undefined) !== (props.inverseFunc === undefined)) throw new InvalidParameterError('func and inverseFunc must be provided together');
         this.regressor = props.regressor ?? new LinearRegression();
         this.transformer = props.transformer ?? null;
         this.func = props.func ?? 'identity'; this.inverseFunc = props.inverseFunc ?? 'identity';
-        if (this.transformer && (props.func !== undefined || props.inverseFunc !== undefined)) throw new Error('transformer and func/inverseFunc are mutually exclusive');
-        if (typeof this.regressor.fit !== 'function' || typeof this.regressor.predict !== 'function') throw new Error('regressor must implement fit and predict');
-        if (this.transformer && (typeof this.transformer.fit !== 'function' || typeof this.transformer.transform !== 'function' || typeof this.transformer.inverseTransform !== 'function')) throw new Error('transformer must implement fit, transform, and inverseTransform');
+        if (this.transformer && (props.func !== undefined || props.inverseFunc !== undefined)) throw new InvalidParameterError('transformer and func/inverseFunc are mutually exclusive');
+        if (typeof this.regressor.fit !== 'function' || typeof this.regressor.predict !== 'function') throw new InvalidParameterError('regressor must implement fit and predict');
+        if (this.transformer && (typeof this.transformer.fit !== 'function' || typeof this.transformer.transform !== 'function' || typeof this.transformer.inverseTransform !== 'function')) throw new InvalidParameterError('transformer must implement fit, transform, and inverseTransform');
     }
     public getParams(): Params { return { regressor: this.regressor, transformer: this.transformer, func: this.transformer ? undefined : this.func, inverseFunc: this.transformer ? undefined : this.inverseFunc }; }
     public setParams(params: Params): this {
@@ -44,7 +47,7 @@ export class TransformedTargetRegressor extends RegressorBase {
         return super.setParams(next as unknown as Params);
     }
     public fit(X: number[][], y: number[]): void {
-        if (X.length === 0 || X.length !== y.length || y.some(value => !Number.isFinite(value))) throw new Error('X and y must be non-empty, aligned, and finite');
+        if (X.length === 0 || X.length !== y.length || y.some(value => !Number.isFinite(value))) throw new InvalidInputError('X and y must be non-empty, aligned, and finite');
         const transformer = this.transformer ? this.transformer.clone() as TargetTransformer : new FunctionTransformer({ func: this.func, inverseFunc: this.inverseFunc });
         const target = y.map(value => [value]);
         transformer.fit(target);
@@ -60,4 +63,4 @@ export class TransformedTargetRegressor extends RegressorBase {
         return this.fittedTransformerState.inverseTransform!(values).map(row => row[0]);
     }
 }
-registerEstimator('TransformedTargetRegressor', TransformedTargetRegressor);
+registerEstimator('TransformedTargetRegressor', TransformedTargetRegressor, { input: 'any' });

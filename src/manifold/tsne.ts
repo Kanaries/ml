@@ -1,4 +1,5 @@
-import { BaseEstimator, registerEstimator, Params } from '../base/estimator';
+import { BaseEstimator, registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 
 export interface TSNEOptions {
@@ -18,8 +19,9 @@ export class TSNE extends BaseEstimator {
     private randomState?: number;
     private embedding: number[][] = [];
 
-    constructor(options: TSNEOptions = {}) {
+    constructor(options: ParamsInput<TSNEOptions> = {}) {
         super();
+        options = resolveProps(TSNE, new.target, options);
         this.nComponents = options.nComponents ?? 2;
         this.perplexity = options.perplexity ?? 30;
         this.learningRate = options.learningRate ?? 200;

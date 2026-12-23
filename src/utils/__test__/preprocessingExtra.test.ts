@@ -303,7 +303,7 @@ test('PolynomialFeatures validates params and fitted state', () => {
     expect(() => new PolynomialFeatures().transform([[1]])).toThrow(/must be fitted/);
     const poly = new PolynomialFeatures();
     poly.fit([[1, 2]]);
-    expect(() => poly.transform([[1]])).toThrow(/different number of features/);
+    expect(() => poly.transform([[1]])).toThrow(/but the model was fitted with/);
     expect(() => poly.getFeatureNamesOut(['onlyOne'])).toThrow(/different number of features/);
 });
 
@@ -513,5 +513,5 @@ test('MissingIndicator validates fitted state and shape', () => {
     expect(() => new MissingIndicator().transform([[1]])).toThrow(/must be fitted/);
     const indicator = new MissingIndicator();
     indicator.fit([[1, 2]]);
-    expect(() => indicator.transform([[1]])).toThrow(/different number of features/);
+    expect(() => indicator.transform([[1]])).toThrow(/but the model was fitted with/);
 });

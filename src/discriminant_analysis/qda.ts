@@ -1,5 +1,7 @@
+import { InvalidInputError } from '../base/errors';
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { jacobiSVD } from './linalg';
 import {
     argmaxRow,
@@ -46,8 +48,9 @@ export class QuadraticDiscriminantAnalysis extends ClassifierBase {
     private nFeatures: number;
     private fitted: boolean;
 
-    constructor(props: QuadraticDiscriminantAnalysisProps = {}) {
+    constructor(props: ParamsInput<QuadraticDiscriminantAnalysisProps> = {}) {
         super();
+        props = resolveProps(QuadraticDiscriminantAnalysis, new.target, props);
         const { priors, regParam = 0, tol = 1e-4 } = props;
         this.priors = priors == null ? undefined : priors.slice();
         this.regParam = regParam;
@@ -80,7 +83,7 @@ export class QuadraticDiscriminantAnalysis extends ClassifierBase {
         const classes = sortedUniqueLabels(y);
         const K = classes.length;
         if (K < 2) {
-            throw new Error(`QuadraticDiscriminantAnalysis: y must contain at least 2 classes, got ${K}`);
+            throw new InvalidInputError(`QuadraticDiscriminantAnalysis: y must contain at least 2 classes, got ${K}`);
         }
 
         const labelToIdx = new Map<number, number>();

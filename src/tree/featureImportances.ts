@@ -1,4 +1,4 @@
-import type { IDTree } from './decisionTreeClassifier';
+import type { IDTree } from './treeBuilder';
 
 export function treeImportances(root: IDTree | null, nFeatures: number, normalize = true): number[] {
     const values = new Array(nFeatures).fill(0);

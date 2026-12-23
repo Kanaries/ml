@@ -58,8 +58,8 @@ test('throws on invalid alpha', () => {
 
 test('throws on invalid fit data', () => {
     const rr = new RidgeRegression();
-    expect(() => rr.fit([], [])).toThrow('X and Y must be non-empty');
-    expect(() => rr.fit([[1], [2]], [1])).toThrow('X and Y must have the same length');
+    expect(() => rr.fit([], [])).toThrow('X must be non-empty');
+    expect(() => rr.fit([[1], [2]], [1])).toThrow('X and y must have the same length');
     expect(() => rr.fit([[], []], [1, 2])).toThrow('X must have at least one feature');
     expect(() => rr.fit([[1], [1, 2]], [1, 2])).toThrow('all rows in X must have the same length');
 });

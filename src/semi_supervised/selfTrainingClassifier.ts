@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator, ClassifierBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { splitEstimatorParams } from '../multioutput/common';
 
 interface ProbabilisticClassifier extends BaseEstimator {
@@ -26,17 +28,18 @@ export class SelfTrainingClassifier extends ClassifierBase {
     private labeledIterationState: number[] = [];
     private nIterState = 0;
     private terminationConditionState: 'maxIter' | 'noChange' | 'allLabeled' = 'maxIter';
-    constructor(props: SelfTrainingClassifierProps) {
+    constructor(props: ParamsInput<SelfTrainingClassifierProps>) {
         super();
+        props = resolveProps(SelfTrainingClassifier, new.target, props);
         const { estimator, threshold = .75, criterion = 'threshold', kBest = 10, maxIter = 10 } = props ?? {} as SelfTrainingClassifierProps;
-        if (!(estimator instanceof BaseEstimator) || typeof estimator.predictProba !== 'function') throw new Error('SelfTrainingClassifier requires a probabilistic classifier estimator');
-        if ((criterion !== 'threshold' && criterion !== 'kBest') || !(threshold >= 0 && threshold < 1) || !Number.isInteger(kBest) || kBest < 1 || !Number.isInteger(maxIter) || maxIter < 0) throw new Error('invalid self-training parameters');
+        if (!(estimator instanceof BaseEstimator) || typeof estimator.predictProba !== 'function') throw new InvalidParameterError('SelfTrainingClassifier requires a probabilistic classifier estimator');
+        if ((criterion !== 'threshold' && criterion !== 'kBest') || !(threshold >= 0 && threshold < 1) || !Number.isInteger(kBest) || kBest < 1 || !Number.isInteger(maxIter) || maxIter < 0) throw new InvalidParameterError('invalid self-training parameters');
         this.estimator = estimator; this.threshold = threshold; this.criterion = criterion; this.kBest = kBest; this.maxIter = maxIter;
     }
     public getParams(): Params { return { estimator: this.estimator, threshold: this.threshold, criterion: this.criterion, kBest: this.kBest, maxIter: this.maxIter }; }
-    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, this.constructor.name); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
+    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, estimatorName(this)); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
     public fit(X: number[][], y: number[]): void {
-        if (X.length === 0 || X.length !== y.length) throw new Error('X and y must be non-empty and have the same length');
+        if (X.length === 0 || X.length !== y.length) throw new InvalidInputError('X and y must be non-empty and have the same length');
         this.transductionState = y.slice();
         this.labeledIterationState = y.map(label => label === -1 ? -1 : 0);
         if (this.transductionState.every(label => label === -1)) throw new Error('at least one labeled sample is required');
@@ -75,4 +78,4 @@ export class SelfTrainingClassifier extends ClassifierBase {
     public get nIter(): number { return this.nIterState; }
     public get terminationCondition(): string { return this.terminationConditionState; }
 }
-registerEstimator('SelfTrainingClassifier', SelfTrainingClassifier);
+registerEstimator('SelfTrainingClassifier', SelfTrainingClassifier, { input: 'any' });

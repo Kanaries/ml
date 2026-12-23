@@ -4,6 +4,7 @@ import { GaussianProcessClassifier, GaussianProcessRegressor } from '../index';
 runEstimatorConformance([
     {
         name: 'GaussianProcessRegressor',
+        stateless: true,
         kind: 'regressor',
         dataset: 'regression',
         create: () => new GaussianProcessRegressor({ alpha: 0.05, normalizeY: true }),

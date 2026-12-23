@@ -1,3 +1,4 @@
+import { InvalidParameterError } from '../base/errors';
 /**
  * Variational Bayesian estimation of a Gaussian mixture, following the update
  * equations of sklearn.mixture.BayesianGaussianMixture (Bishop, PRML ch. 10.2):
@@ -15,7 +16,8 @@
  * throw a clear not-implemented error.
  */
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 import { betaln, digamma, logGamma, logsumexp } from './math';
 import {
@@ -119,8 +121,9 @@ export class BayesianGaussianMixture extends ClusterBase {
     private lowerBound_: number;
     private lowerBoundHistory_: number[];
 
-    constructor(props: BayesianGaussianMixtureProps = {}) {
+    constructor(props: ParamsInput<BayesianGaussianMixtureProps> = {}) {
         super();
+        props = resolveProps(BayesianGaussianMixture, new.target, props);
         const {
             nComponents = 1,
             covarianceType = 'full',
@@ -138,32 +141,32 @@ export class BayesianGaussianMixture extends ClusterBase {
             covariancePrior,
         } = props;
         if (!Number.isInteger(nComponents) || nComponents < 1) {
-            throw new Error(`nComponents must be a positive integer (got ${nComponents})`);
+            throw new InvalidParameterError(`nComponents must be a positive integer (got ${nComponents})`);
         }
         if (!SUPPORTED_COVARIANCE_TYPES.includes(covarianceType)) {
-            throw new Error(
+            throw new InvalidParameterError(
                 `covarianceType "${covarianceType}" is not implemented for BayesianGaussianMixture. ` +
                     `Supported types: ${SUPPORTED_COVARIANCE_TYPES.join(', ')}.`
             );
         }
-        if (!(tol >= 0)) throw new Error(`tol must be non-negative (got ${tol})`);
-        if (!(regCovar >= 0)) throw new Error(`regCovar must be non-negative (got ${regCovar})`);
-        if (!Number.isInteger(maxIter) || maxIter < 1) throw new Error(`maxIter must be a positive integer (got ${maxIter})`);
-        if (!Number.isInteger(nInit) || nInit < 1) throw new Error(`nInit must be a positive integer (got ${nInit})`);
+        if (!(tol >= 0)) throw new InvalidParameterError(`tol must be non-negative (got ${tol})`);
+        if (!(regCovar >= 0)) throw new InvalidParameterError(`regCovar must be non-negative (got ${regCovar})`);
+        if (!Number.isInteger(maxIter) || maxIter < 1) throw new InvalidParameterError(`maxIter must be a positive integer (got ${maxIter})`);
+        if (!Number.isInteger(nInit) || nInit < 1) throw new InvalidParameterError(`nInit must be a positive integer (got ${nInit})`);
         if (initParams !== 'kmeans' && initParams !== 'random') {
-            throw new Error(`Invalid initParams "${initParams}". Valid values: kmeans, random.`);
+            throw new InvalidParameterError(`Invalid initParams "${initParams}". Valid values: kmeans, random.`);
         }
         if (weightConcentrationPriorType !== 'dirichletProcess' && weightConcentrationPriorType !== 'dirichletDistribution') {
-            throw new Error(
+            throw new InvalidParameterError(
                 `Invalid weightConcentrationPriorType "${weightConcentrationPriorType}". ` +
                     'Valid values: dirichletProcess, dirichletDistribution.'
             );
         }
         if (weightConcentrationPrior !== undefined && !(weightConcentrationPrior > 0)) {
-            throw new Error(`weightConcentrationPrior must be positive (got ${weightConcentrationPrior})`);
+            throw new InvalidParameterError(`weightConcentrationPrior must be positive (got ${weightConcentrationPrior})`);
         }
         if (meanPrecisionPrior !== undefined && !(meanPrecisionPrior > 0)) {
-            throw new Error(`meanPrecisionPrior must be positive (got ${meanPrecisionPrior})`);
+            throw new InvalidParameterError(`meanPrecisionPrior must be positive (got ${meanPrecisionPrior})`);
         }
         this.nComponents = nComponents;
         this.covarianceType = covarianceType;
@@ -505,6 +508,7 @@ export class BayesianGaussianMixture extends ClusterBase {
         this.lowerBound_ = best!.lowerBound;
         this.lowerBoundHistory_ = best!.lowerBoundHistory;
         this.weights_ = BayesianGaussianMixture.expectedWeights(best!.wcA, best!.wcB);
+        this.labelsState = this.predict(X);
         return this;
     }
 
@@ -567,11 +571,6 @@ export class BayesianGaussianMixture extends ClusterBase {
             const norm = logsumexp(row);
             return row.map((v) => Math.exp(v - norm));
         });
-    }
-
-    public fitPredict(X: number[][]): number[] {
-        this.fit(X);
-        return this.predict(X);
     }
 
     /** per-sample expected log-likelihood under the variational posterior */

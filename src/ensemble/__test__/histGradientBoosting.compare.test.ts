@@ -62,7 +62,7 @@ test('invalid refits preserve the fitted state and reject invalid input at predi
     model.fit([[0], [1], [NaN]], [1, 2, 1]);
     const before = model.predictProba([[NaN]]);
     expect(() => model.fit([[0], [1]], [1, 2], [0, 0])).toThrow(/sampleWeight/);
-    expect(() => model.fit([[0], [1, 2]], [1, 2])).toThrow(/feature/);
+    expect(() => model.fit([[0], [1, 2]], [1, 2])).toThrow(/same length|features?, but/);
     expect(() => model.predict([[Infinity]])).toThrow(/finite/);
     expect(model.predictProba([[NaN]])).toEqual(before);
 });

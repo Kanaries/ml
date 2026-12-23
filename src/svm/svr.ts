@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import {
     KernelConfig,
     KernelMatrix,
@@ -51,8 +53,9 @@ export class SVR extends RegressorBase {
     protected intercept: number;
     protected fitted: boolean;
 
-    constructor(props: SVRProps = {}) {
+    constructor(props: ParamsInput<SVRProps> = {}) {
         super();
+        props = resolveProps(SVR, new.target, props);
         const {
             kernel = 'rbf',
             degree = 3,
@@ -64,10 +67,10 @@ export class SVR extends RegressorBase {
             maxIter = -1,
         } = props;
         if (!Number.isFinite(C) || C <= 0) {
-            throw new Error('C must be a finite number > 0');
+            throw new InvalidParameterError('C must be a finite number > 0');
         }
         if (!Number.isFinite(epsilon) || epsilon < 0) {
-            throw new Error('epsilon must be a finite number >= 0');
+            throw new InvalidParameterError('epsilon must be a finite number >= 0');
         }
         this.kernel = kernel;
         this.degree = degree;
@@ -109,10 +112,10 @@ export class SVR extends RegressorBase {
 
     public fit(trainX: number[][], trainY: number[]): void {
         if (trainX.length === 0 || trainY.length === 0) {
-            throw new Error('X and y must be non-empty');
+            throw new InvalidInputError('X and y must be non-empty');
         }
         if (trainX.length !== trainY.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
         // deep copy: predictions must not silently move when the caller
         // mutates the array it passed to fit
@@ -136,7 +139,7 @@ export class SVR extends RegressorBase {
 
     protected checkFitted(): void {
         if (!this.fitted) {
-            throw new Error(`${this.constructor.name} must be fitted before calling predict`);
+            throw new Error(`${estimatorName(this)} must be fitted before calling predict`);
         }
     }
 

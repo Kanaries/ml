@@ -1,5 +1,6 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { warnNotConverged } from '../base/warnings';
 import { createRandomGenerator } from '../utils/random';
 import {
     ClassificationLossName,
@@ -8,9 +9,9 @@ import {
     getClassificationLoss,
     plainSGD,
     validatePenalty,
-    validateSGDData,
     validateSchedule,
 } from './sgdBase';
+import { LinearClassifierBase } from './linearModel';
 
 export interface SGDClassifierProps {
     loss?: ClassificationLossName;
@@ -37,7 +38,7 @@ export interface SGDClassifierProps {
  * values). `predictProba` is available only for `loss='logLoss'` and
  * `loss='modifiedHuber'` (the sklearn rule); other losses throw.
  */
-export class SGDClassifier extends ClassifierBase {
+export class SGDClassifier extends LinearClassifierBase {
     protected loss: ClassificationLossName;
     protected penalty: SGDPenalty;
     protected alpha: number;
@@ -52,16 +53,12 @@ export class SGDClassifier extends ClassifierBase {
     protected powerT: number;
     protected nIterNoChange: number;
 
-    protected classes: number[];
-    /** One weight row per class (a single row for binary problems). */
-    protected coefState: number[][];
-    /** One intercept per weight row. */
-    protected intercept: number[];
     /** Epochs run by the slowest-converging binary problem. */
     protected nIter: number;
 
-    constructor(props: SGDClassifierProps = {}) {
+    constructor(props: ParamsInput<SGDClassifierProps> = {}) {
         super();
+        props = resolveProps(SGDClassifier, new.target, props);
         this.loss = props.loss ?? 'hinge';
         if (this.loss !== 'logLoss' && this.loss !== 'modifiedHuber') {
             // sklearn's available_if semantics: for margin losses the
@@ -88,9 +85,6 @@ export class SGDClassifier extends ClassifierBase {
         this.eta0 = props.eta0 ?? 0;
         this.powerT = props.powerT ?? 0.5;
         this.nIterNoChange = props.nIterNoChange ?? 5;
-        this.classes = [];
-        this.coefState = [];
-        this.intercept = [];
         this.nIter = 0;
     }
 
@@ -112,22 +106,16 @@ export class SGDClassifier extends ClassifierBase {
         };
     }
 
-    public fit(trainX: number[][], trainY: number[]): void {
-        validateSGDData(trainX, trainY);
+    public fit(trainX: number[][], trainY: number[], sampleWeight?: number[]): void {
         getClassificationLoss(this.loss); // validate the loss name up front
         validateSchedule(this.learningRate, this.eta0, this.alpha);
-        this.classes = Array.from(new Set(trainY)).sort((a, b) => a - b);
-        if (this.classes.length < 2) {
-            throw new Error(`SGDClassifier needs at least 2 classes, got ${this.classes.length}`);
-        }
+        const { classes, positives } = this.startFit(trainY);
         const rand = createRandomGenerator(this.randomState);
-        this.coefState = [];
-        this.intercept = [];
+        this.classes = classes;
+        this.weights = [];
+        this.biases = [];
         this.nIter = 0;
-        // Binary: one weight vector for the positive (larger) class.
-        // Multiclass: one-vs-rest, one weight vector per class.
-        const targets = this.classes.length === 2 ? [this.classes[1]] : this.classes;
-        for (const positive of targets) {
+        for (const positive of positives) {
             const yBin = trainY.map(v => (v === positive ? 1 : -1));
             const { weights, intercept, nIter } = plainSGD({
                 X: trainX,
@@ -145,55 +133,15 @@ export class SGDClassifier extends ClassifierBase {
                 eta0: this.eta0,
                 powerT: this.powerT,
                 nIterNoChange: this.nIterNoChange,
+                sampleWeight,
             });
-            this.coefState.push(weights);
-            this.intercept.push(intercept);
+            this.weights.push(weights);
+            this.biases.push(intercept);
             this.nIter = Math.max(this.nIter, nIter);
         }
-    }
-
-    private assertFitted(): void {
-        if (this.coefState.length === 0) {
-            throw new Error(`${this.constructor.name} must be fitted before calling predict`);
+        if (this.tol !== null && this.nIter === this.maxIter) {
+            warnNotConverged(this, this.maxIter, 'increase maxIter or tol, or scale the features.');
         }
-    }
-
-    private scoreRow(x: number[], k: number): number {
-        const w = this.coefState[k];
-        let s = this.intercept[k];
-        for (let j = 0; j < w.length; j++) s += w[j] * x[j];
-        return s;
-    }
-
-    /**
-     * Signed distances to the decision boundary. Returns a 1-D array for
-     * binary problems, an [nSamples][nClasses] array for multiclass.
-     */
-    public decisionFunction(testX: number[][]): number[] | number[][] {
-        this.assertFitted();
-        if (this.classes.length === 2) {
-            return testX.map(x => this.scoreRow(x, 0));
-        }
-        return testX.map(x => this.coefState.map((_, k) => this.scoreRow(x, k)));
-    }
-
-    public predict(testX: number[][]): number[] {
-        this.assertFitted();
-        if (this.classes.length === 2) {
-            return testX.map(x => (this.scoreRow(x, 0) > 0 ? this.classes[1] : this.classes[0]));
-        }
-        return testX.map(x => {
-            let best = 0;
-            let bestScore = -Infinity;
-            for (let k = 0; k < this.coefState.length; k++) {
-                const s = this.scoreRow(x, k);
-                if (s > bestScore) {
-                    bestScore = s;
-                    best = k;
-                }
-            }
-            return this.classes[best];
-        });
     }
 
     /**
@@ -204,7 +152,6 @@ export class SGDClassifier extends ClassifierBase {
      * zero) — the same rule scikit-learn applies.
      */
     public predictProba(testX: number[][]): number[][] {
-        this.assertFitted();
         if (this.loss !== 'logLoss' && this.loss !== 'modifiedHuber') {
             throw new Error('predictProba is only supported for loss=\'logLoss\' or loss=\'modifiedHuber\' ' +
                 `(got loss='${this.loss}')`);
@@ -212,40 +159,23 @@ export class SGDClassifier extends ClassifierBase {
         const toProb = this.loss === 'logLoss'
             ? (s: number) => 1 / (1 + Math.exp(-s))
             : (s: number) => (Math.min(1, Math.max(-1, s)) + 1) / 2;
-        if (this.classes.length === 2) {
-            return testX.map(x => {
-                const p = toProb(this.scoreRow(x, 0));
-                return [1 - p, p];
-            });
-        }
         const nClasses = this.classes.length;
-        return testX.map(x => {
-            const probs = this.coefState.map((_, k) => toProb(this.scoreRow(x, k)));
-            let sum = 0;
-            for (const p of probs) sum += p;
-            if (sum === 0) {
-                // every one-vs-rest vote is zero (possible with modifiedHuber)
-                return new Array<number>(nClasses).fill(1 / nClasses);
-            }
-            return probs.map(p => p / sum);
+        return this.decisionFunction(testX).map(score => {
+            if (!Array.isArray(score)) return [1 - toProb(score), toProb(score)];
+            const probs = score.map(toProb);
+            const sum = probs.reduce((total, p) => total + p, 0);
+            // every one-vs-rest vote can be zero with modifiedHuber
+            return sum === 0 ? new Array<number>(nClasses).fill(1 / nClasses) : probs.map(p => p / sum);
         });
-    }
-
-    public getClasses(): number[] {
-        return this.classes.slice();
     }
 
     /** Fitted weights, one row per class (a single row for binary problems). */
     public getCoef(): number[][] {
-        return this.coefState.map(row => row.slice());
-    }
-
-    public get coef(): number[][] {
-        return this.getCoef();
+        return this.weights.map(row => row.slice());
     }
 
     public getIntercept(): number[] {
-        return this.intercept.slice();
+        return this.biases.slice();
     }
 
     /** Epochs run by the slowest-converging one-vs-rest problem. */

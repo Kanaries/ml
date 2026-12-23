@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { FeatureSelectingEstimator, estimatorImportances, selectColumns, validateSelectionInput } from './common';
 
 export interface SelectFromModelProps {
@@ -16,15 +18,16 @@ export class SelectFromModel extends TransformerBase<number[][], number[][]> {
     private nFeatures = 0;
     private fittedEstimatorState?: FeatureSelectingEstimator;
 
-    constructor(props: SelectFromModelProps) {
+    constructor(props: ParamsInput<SelectFromModelProps>) {
         super();
-        if (!props?.estimator) throw new Error('SelectFromModel requires an estimator');
+        props = resolveProps(SelectFromModel, new.target, props);
+        if (!props?.estimator) throw new InvalidParameterError('SelectFromModel requires an estimator');
         this.estimator = props.estimator;
         // sklearn treats threshold=None + max_features as pure top-k.
         this.threshold = props.threshold ?? (props.maxFeatures === undefined ? 'mean' : -Infinity);
         this.maxFeatures = props.maxFeatures;
         if (this.maxFeatures !== undefined && (!Number.isInteger(this.maxFeatures) || this.maxFeatures < 1)) {
-            throw new Error('maxFeatures must be a positive integer');
+            throw new InvalidParameterError('maxFeatures must be a positive integer');
         }
     }
 
@@ -33,7 +36,7 @@ export class SelectFromModel extends TransformerBase<number[][], number[][]> {
     }
 
     public fit(X: number[][], y?: number[]): void {
-        if (!y) throw new Error('SelectFromModel requires y');
+        if (!y) throw new InvalidInputError('SelectFromModel requires y');
         this.nFeatures = validateSelectionInput(X, y);
         const fitted = this.estimator.clone() as FeatureSelectingEstimator;
         fitted.fit(X, y);
@@ -60,7 +63,8 @@ export class SelectFromModel extends TransformerBase<number[][], number[][]> {
 
     public transform(X: number[][]): number[][] {
         if (this.nFeatures === 0) throw new Error('SelectFromModel is not fitted');
-        if (X.some(row => row.length !== this.nFeatures)) throw new Error('input feature size does not match fitted selector');
+        validateSelectionInput(X);
+        if (X[0].length !== this.nFeatures) throw new InvalidInputError('input feature size does not match fitted selector');
         return selectColumns(X, this.supportIndices);
     }
 
@@ -74,4 +78,4 @@ export class SelectFromModel extends TransformerBase<number[][], number[][]> {
         return this.fittedEstimatorState;
     }
 }
-registerEstimator('SelectFromModel', SelectFromModel);
+registerEstimator('SelectFromModel', SelectFromModel, { input: 'any' });

@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { KMeans } from './kmeans';
 
 /**
@@ -122,10 +124,10 @@ export class SpectralClustering extends ClusterBase {
     private randomState?: number;
     private nInit: number;
     private assignLabels: 'kmeans';
-    private labels: number[] = [];
 
-    constructor(props: SpectralClusteringProps = {}) {
+    constructor(props: ParamsInput<SpectralClusteringProps> = {}) {
         super();
+        props = resolveProps(SpectralClustering, new.target, props);
         const {
             nClusters = 8,
             affinity = 'rbf',
@@ -136,10 +138,10 @@ export class SpectralClustering extends ClusterBase {
             assignLabels = 'kmeans',
         } = props;
         if (affinity !== 'rbf' && affinity !== 'nearestNeighbors') {
-            throw new Error(`Unknown affinity "${affinity}"; expected 'rbf' or 'nearestNeighbors'`);
+            throw new InvalidParameterError(`Unknown affinity "${affinity}"; expected 'rbf' or 'nearestNeighbors'`);
         }
         if (assignLabels !== 'kmeans') {
-            throw new Error(`assignLabels="${assignLabels}" is not supported; only 'kmeans' is implemented`);
+            throw new InvalidParameterError(`assignLabels="${assignLabels}" is not supported; only 'kmeans' is implemented`);
         }
         this.nClusters = nClusters;
         this.affinity = affinity;
@@ -162,10 +164,8 @@ export class SpectralClustering extends ClusterBase {
         };
     }
 
-    public fitPredict(samplesX: number[][]): number[] {
+    public fit(samplesX: number[][]): void {
         const n = samplesX.length;
-        this.labels = [];
-        if (n === 0) return [];
         if (this.nClusters > n) {
             throw new Error(`Cannot extract ${this.nClusters} clusters from ${n} samples`);
         }
@@ -209,17 +209,11 @@ export class SpectralClustering extends ClusterBase {
         }
 
         const kmeans = new KMeans({
-            n_clusters: k,
-            random_state: this.randomState,
-            n_init: this.nInit,
-            max_iter: 300,
+            nClusters: k,
+            randomState: this.randomState,
+            nInit: this.nInit,
         });
-        this.labels = kmeans.fitPredict(embedding);
-        return this.labels;
-    }
-
-    public getLabels(): number[] {
-        return this.labels;
+        this.labelsState = kmeans.fitPredict(embedding);
     }
 
     private affinityMatrix(samplesX: number[][]): number[][] {

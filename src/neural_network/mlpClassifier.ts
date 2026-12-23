@@ -1,5 +1,6 @@
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import {
     MLPParams,
     MLPProps,
@@ -36,8 +37,9 @@ export class MLPClassifier extends ClassifierBase {
     private lossCurveState: number[];
     private nIterState: number;
 
-    constructor(props: MLPClassifierProps = {}) {
+    constructor(props: ParamsInput<MLPClassifierProps> = {}) {
         super();
+        props = resolveProps(MLPClassifier, new.target, props);
         this.params = resolveMLPProps(props);
         this.fitted = false;
         this.classesList = [];

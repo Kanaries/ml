@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix, NumericMatrix, matrixRow, matrixShape } from '../data';
 import { createRandomGenerator } from '../utils/random';
 import { normalRandom } from '../utils/numerics';
@@ -10,9 +12,10 @@ function digamma(x: number): number { let result = 0; while (x < 7) { result -= 
 function expDirichlet(row: number[]): number[] { const denominator = digamma(row.reduce((a, b) => a + b, 0)); return row.map(value => Math.exp(digamma(value) - denominator)); }
 
 export class LatentDirichletAllocation extends TransformerBase<any, any> {
+    public readonly acceptedInputKinds = ['dense', 'csr'] as const;
     private nComponents: number; private docTopicPrior: number | null; private topicWordPrior: number | null; private maxIter: number; private maxDocUpdateIter: number; private meanChangeTol: number; private randomState?: number;
     private componentsState: number[][] = []; private nIterState = 0; private nFeaturesState = 0;
-    constructor(props: LatentDirichletAllocationProps = {}) { super(); const { nComponents = 10, docTopicPrior = null, topicWordPrior = null, maxIter = 10, maxDocUpdateIter = 100, meanChangeTol = 1e-3, randomState } = props; if (!Number.isInteger(nComponents) || nComponents < 1 || docTopicPrior !== null && (!Number.isFinite(docTopicPrior) || docTopicPrior <= 0) || topicWordPrior !== null && (!Number.isFinite(topicWordPrior) || topicWordPrior <= 0) || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isInteger(maxDocUpdateIter) || maxDocUpdateIter < 1 || !Number.isFinite(meanChangeTol) || meanChangeTol <= 0) throw new Error('invalid LatentDirichletAllocation parameters'); this.nComponents = nComponents; this.docTopicPrior = docTopicPrior; this.topicWordPrior = topicWordPrior; this.maxIter = maxIter; this.maxDocUpdateIter = maxDocUpdateIter; this.meanChangeTol = meanChangeTol; this.randomState = randomState; }
+    constructor(props: ParamsInput<LatentDirichletAllocationProps> = {}) { super(); props = resolveProps(LatentDirichletAllocation, new.target, props); const { nComponents = 10, docTopicPrior = null, topicWordPrior = null, maxIter = 10, maxDocUpdateIter = 100, meanChangeTol = 1e-3, randomState } = props; if (!Number.isInteger(nComponents) || nComponents < 1 || docTopicPrior !== null && (!Number.isFinite(docTopicPrior) || docTopicPrior <= 0) || topicWordPrior !== null && (!Number.isFinite(topicWordPrior) || topicWordPrior <= 0) || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isInteger(maxDocUpdateIter) || maxDocUpdateIter < 1 || !Number.isFinite(meanChangeTol) || meanChangeTol <= 0) throw new InvalidParameterError('invalid LatentDirichletAllocation parameters'); this.nComponents = nComponents; this.docTopicPrior = docTopicPrior; this.topicWordPrior = topicWordPrior; this.maxIter = maxIter; this.maxDocUpdateIter = maxDocUpdateIter; this.meanChangeTol = meanChangeTol; this.randomState = randomState; }
     public getParams(): Params { return { nComponents: this.nComponents, docTopicPrior: this.docTopicPrior, topicWordPrior: this.topicWordPrior, maxIter: this.maxIter, maxDocUpdateIter: this.maxDocUpdateIter, meanChangeTol: this.meanChangeTol, randomState: this.randomState }; }
     private validate(X: NumericMatrix): [number, number] { const [n, p] = matrixShape(X); if (n === 0 || p === 0) throw new Error('LDA requires a non-empty count matrix'); for (let i = 0; i < n; i++) if (matrixRow(X, i).some(value => !Number.isFinite(value) || value < 0)) throw new Error('LDA counts must be finite and non-negative'); return [n, p]; }
     private eStep(X: NumericMatrix, collect: boolean): { gamma: number[][]; sufficient: number[][] } {

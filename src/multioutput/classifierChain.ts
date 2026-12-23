@@ -1,4 +1,7 @@
-import { BaseEstimator, Params, registerEstimator } from '../base';
+import { InvalidParameterError } from '../base/errors';
+import { estimatorName } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps } from '../base';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 import { crossValPredict } from '../utils/modelSelection';
 import { SingleOutputEstimator, splitEstimatorParams, validateMultiOutputTargets, validateSingleOutputEstimator } from './common';
@@ -11,14 +14,15 @@ export class ClassifierChain extends BaseEstimator {
     private randomState?: number;
     private orderState: number[] = [];
     private estimatorsState: SingleOutputEstimator[] = [];
-    constructor(props: ClassifierChainProps) {
-        super(); const { estimator, order = [], cv = null, randomState } = props ?? {} as ClassifierChainProps;
-        if (order !== 'random' && !Array.isArray(order)) throw new Error('order must be an array or "random"');
-        if (cv !== null && (!Number.isInteger(cv) || cv < 2)) throw new Error('cv must be null or an integer >= 2');
+    constructor(props: ParamsInput<ClassifierChainProps>) {
+        super();
+        props = resolveProps(ClassifierChain, new.target, props); const { estimator, order = [], cv = null, randomState } = props ?? {} as ClassifierChainProps;
+        if (order !== 'random' && !Array.isArray(order)) throw new InvalidParameterError('order must be an array or "random"');
+        if (cv !== null && (!Number.isInteger(cv) || cv < 2)) throw new InvalidParameterError('cv must be null or an integer >= 2');
         this.estimator = validateSingleOutputEstimator(estimator, 'ClassifierChain'); this.order = order; this.cv = cv; this.randomState = randomState;
     }
     public getParams(): Params { return { estimator: this.estimator, order: Array.isArray(this.order) ? this.order.slice() : this.order, cv: this.cv, randomState: this.randomState }; }
-    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, this.constructor.name); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
+    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, estimatorName(this)); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
     private resolveOrder(outputs: number): number[] {
         if (this.order === 'random') { const result = Array.from({ length: outputs }, (_, i) => i), random = createRandomGenerator(this.randomState); for (let i = outputs - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
         if (this.order.length === 0) return Array.from({ length: outputs }, (_, i) => i);
@@ -62,4 +66,4 @@ export class ClassifierChain extends BaseEstimator {
     public get chainOrder(): number[] { return this.orderState.slice(); }
     public get estimators(): SingleOutputEstimator[] { return this.estimatorsState.slice(); }
 }
-registerEstimator('ClassifierChain', ClassifierChain);
+registerEstimator('ClassifierChain', ClassifierChain, { input: 'any' });

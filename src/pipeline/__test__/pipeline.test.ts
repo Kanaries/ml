@@ -44,14 +44,14 @@ describe('Pipeline', () => {
         const pipe = new Pipeline({
             steps: [
                 ['scale', new ScaleBy({ factor: 0.5 })],
-                ['clf', new LogisticRegression({ learningRate: 0.2, maxIter: 300 })],
+                ['clf', new LogisticRegression()],
             ],
         });
         pipe.fit(X, y);
         const preds = pipe.predict(X);
         expect(preds).toHaveLength(X.length);
         // must equal manually chaining the same transform
-        const manual = new LogisticRegression({ learningRate: 0.2, maxIter: 300 });
+        const manual = new LogisticRegression();
         const Xs = X.map((row) => row.map((v) => v * 0.5));
         manual.fit(Xs, y);
         expect(preds).toEqual(manual.predict(Xs));
@@ -82,7 +82,7 @@ describe('Pipeline', () => {
         const pipe = new Pipeline({
             steps: [
                 ['scale', new ScaleBy({ factor: 0.5 })],
-                ['clf', new LogisticRegression({ learningRate: 0.2, maxIter: 300 })],
+                ['clf', new LogisticRegression()],
             ],
         });
         pipe.fit(X, y);
@@ -133,6 +133,7 @@ describe('FeatureUnion', () => {
     it('rejects a row-dropping transformer before combining feature blocks', () => {
         const dropping = new ScaleBy();
         const union = new FeatureUnion({ transformerList: [['keep', new ScaleBy()], ['drop', dropping]] });
+        union.fit([[1], [2]]);
         jest.spyOn(dropping, 'transform').mockReturnValueOnce([[42]]);
         expect(() => union.fitTransform([[1], [2]])).toThrow(/1 rows, expected 2/);
         expect(union.transform([[1], [2]])).toEqual([[2, 2], [4, 4]]);

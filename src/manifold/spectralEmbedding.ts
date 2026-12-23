@@ -1,4 +1,6 @@
-import { BaseEstimator, registerEstimator, Params } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { BaseEstimator, registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 import { validateMatrix } from '../utils/numerics';
 
@@ -15,10 +17,11 @@ export class SpectralEmbedding extends BaseEstimator {
     private randomState?: number;
     private embedding: number[][];
 
-    constructor(props: SpectralEmbeddingProps = {}) {
+    constructor(props: ParamsInput<SpectralEmbeddingProps> = {}) {
         super();
+        props = resolveProps(SpectralEmbedding, new.target, props);
         const { nComponents = 2, nNeighbors = 10, randomState } = props;
-        if (!Number.isInteger(nComponents) || nComponents < 1 || !Number.isInteger(nNeighbors) || nNeighbors < 1) throw new Error('nComponents and nNeighbors must be positive integers');
+        if (!Number.isInteger(nComponents) || nComponents < 1 || !Number.isInteger(nNeighbors) || nNeighbors < 1) throw new InvalidParameterError('nComponents and nNeighbors must be positive integers');
         this.nComponents = nComponents;
         this.nNeighbors = nNeighbors;
         this.randomState = randomState;

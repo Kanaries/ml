@@ -18,15 +18,15 @@ test('predict before fit throws', () => {
 
 test('fit validates inputs', () => {
     const knn = new KNearestNeighbors(1);
-    expect(() => knn.fit([], [])).toThrow('X and Y must be non-empty');
-    expect(() => knn.fit([[0], [1]], [0])).toThrow('X and Y must have the same length');
+    expect(() => knn.fit([], [])).toThrow('X must be non-empty');
+    expect(() => knn.fit([[0], [1]], [0])).toThrow('X and y must have the same length');
     expect(() => knn.fit([[0, 1], [2]], [0, 1])).toThrow('all rows in X must have the same length');
 });
 
 test('predict validates feature dimensions', () => {
     const knn = new KNearestNeighbors(1);
     knn.fit([[0, 0], [1, 1]], [0, 1]);
-    expect(() => knn.predict([[0]])).toThrow('input feature size does not match fitted model');
+    expect(() => knn.predict([[0]])).toThrow('X has 1 feature, but the model was fitted with 2');
 });
 
 test('kNeighbors larger than the training set falls back to all samples', () => {

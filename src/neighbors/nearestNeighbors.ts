@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 import { defineHiddenField } from '../tree/utils';
 import { BallTree } from './ballTree';
@@ -28,14 +30,15 @@ export class NearestNeighbors extends BaseEstimator {
     private nFeaturesState = 0;
     private searchTree: KDTree | BallTree | null;
 
-    constructor(props: NearestNeighborsProps = {}) {
+    constructor(props: ParamsInput<NearestNeighborsProps> = {}) {
         super();
+        props = resolveProps(NearestNeighbors, new.target, props);
         const { nNeighbors = 5, radius = 1, algorithm = 'auto', leafSize = 30, metric = 'minkowski', p = 2 } = props;
-        if (!Number.isInteger(nNeighbors) || nNeighbors <= 0) throw new Error('nNeighbors must be a positive integer');
-        if (!Number.isFinite(radius) || radius < 0) throw new Error('radius must be non-negative');
-        if (!['auto', 'ballTree', 'kdTree', 'brute'].includes(algorithm)) throw new Error('invalid neighbors algorithm');
-        if (!Number.isInteger(leafSize) || leafSize <= 0) throw new Error('leafSize must be a positive integer');
-        if (!Number.isFinite(p) || p < 1) throw new Error('p must be at least 1 for a valid Minkowski metric');
+        if (!Number.isInteger(nNeighbors) || nNeighbors <= 0) throw new InvalidParameterError('nNeighbors must be a positive integer');
+        if (!Number.isFinite(radius) || radius < 0) throw new InvalidParameterError('radius must be non-negative');
+        if (!['auto', 'ballTree', 'kdTree', 'brute'].includes(algorithm)) throw new InvalidParameterError('invalid neighbors algorithm');
+        if (!Number.isInteger(leafSize) || leafSize <= 0) throw new InvalidParameterError('leafSize must be a positive integer');
+        if (!Number.isFinite(p) || p < 1) throw new InvalidParameterError('p must be at least 1 for a valid Minkowski metric');
         Distance.useDistance(metric);
         this.nNeighbors = nNeighbors; this.radius = radius; this.algorithm = algorithm;
         this.leafSize = leafSize; this.metric = metric; this.p = p;
@@ -49,7 +52,7 @@ export class NearestNeighbors extends BaseEstimator {
 
     public fit(X: number[][]): void {
         if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(v => !Number.isFinite(v)))) {
-            throw new Error('X must be a non-empty finite rectangular matrix');
+            throw new InvalidInputError('X must be a non-empty finite rectangular matrix');
         }
         this.trainingState = X.map(row => row.slice());
         this.nFeaturesState = X[0].length;

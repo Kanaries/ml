@@ -1,9 +1,11 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator, TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from './random';
 
 function validateNumericMatrix(X: number[][]): number {
-    if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(v => !Number.isFinite(v)))) throw new Error('X must be a non-empty finite rectangular matrix');
+    if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(v => !Number.isFinite(v)))) throw new InvalidInputError('X must be a non-empty finite rectangular matrix');
     return X[0].length;
 }
 function quantileSorted(values: number[], q: number): number {
@@ -24,13 +26,14 @@ export class SplineTransformer extends TransformerBase {
     private nKnots: number; private degree: number; private knots: SplineKnots;
     private extrapolation: SplineExtrapolation; private includeBias: boolean;
     private knotVectorsState: number[][] = []; private boundariesState: Array<[number, number]> = []; private nFeaturesState = 0;
-    constructor(props: SplineTransformerProps = {}) {
+    constructor(props: ParamsInput<SplineTransformerProps> = {}) {
         super();
+        props = resolveProps(SplineTransformer, new.target, props);
         const { nKnots = 5, degree = 3, knots = 'uniform', extrapolation = 'constant', includeBias = true } = props;
-        if (!Number.isInteger(nKnots) || nKnots < 2 || !Number.isInteger(degree) || degree < 0) throw new Error('nKnots must be >= 2 and degree must be a non-negative integer');
-        if (!['uniform', 'quantile'].includes(knots as string) && !Array.isArray(knots)) throw new Error('invalid knots');
-        if (!['error', 'constant', 'linear', 'continue', 'periodic'].includes(extrapolation)) throw new Error('invalid extrapolation');
-        if (extrapolation === 'periodic' && !Array.isArray(knots) && nKnots <= degree) throw new Error('periodic splines require more knots than degree');
+        if (!Number.isInteger(nKnots) || nKnots < 2 || !Number.isInteger(degree) || degree < 0) throw new InvalidParameterError('nKnots must be >= 2 and degree must be a non-negative integer');
+        if (!['uniform', 'quantile'].includes(knots as string) && !Array.isArray(knots)) throw new InvalidParameterError('invalid knots');
+        if (!['error', 'constant', 'linear', 'continue', 'periodic'].includes(extrapolation)) throw new InvalidParameterError('invalid extrapolation');
+        if (extrapolation === 'periodic' && !Array.isArray(knots) && nKnots <= degree) throw new InvalidParameterError('periodic splines require more knots than degree');
         this.nKnots = nKnots; this.degree = degree; this.knots = Array.isArray(knots) ? knots.map(row => row.slice()) : knots;
         this.extrapolation = extrapolation; this.includeBias = includeBias;
     }
@@ -95,7 +98,7 @@ export class SplineTransformer extends TransformerBase {
     }
     private featureBasis(value: number, feature: number): number[] {
         const [lo, hi] = this.boundariesState[feature], knots = this.knotVectorsState[feature];
-        if (this.extrapolation === 'error' && (value < lo || value > hi)) throw new Error('X contains values outside the fitted spline range');
+        if (this.extrapolation === 'error' && (value < lo || value > hi)) throw new InvalidInputError('X contains values outside the fitted spline range');
         if (this.extrapolation === 'periodic') {
             const period = hi - lo; value = lo + ((((value - lo) % period) + period) % period);
             const raw = this.basis(value, knots), count = raw.length - this.degree, output = raw.slice(0, count);
@@ -112,7 +115,7 @@ export class SplineTransformer extends TransformerBase {
     }
     public transform(X: number[][]): number[][] {
         if (this.knotVectorsState.length === 0) throw new Error('SplineTransformer is not fitted');
-        if (validateNumericMatrix(X) !== this.nFeaturesState) throw new Error('feature count does not match fitted data');
+        if (validateNumericMatrix(X) !== this.nFeaturesState) throw new InvalidInputError('feature count does not match fitted data');
         return X.map(row => row.flatMap((value, feature) => {
             const basis = this.featureBasis(value, feature);
             return this.includeBias ? basis : basis.slice(0, -1);
@@ -130,18 +133,19 @@ interface EncodingStats { global: number[]; maps: Array<Map<Category, number[]>>
 export class TargetEncoder extends BaseEstimator {
     private categories: 'auto' | Category[][]; private targetType: 'auto' | 'continuous' | 'binary' | 'multiclass'; private smooth: 'auto' | number;
     private cv: number; private shuffle: boolean; private randomState?: number; private statsState?: EncodingStats;
-    constructor(props: TargetEncoderProps = {}) {
+    constructor(props: ParamsInput<TargetEncoderProps> = {}) {
         super();
+        props = resolveProps(TargetEncoder, new.target, props);
         const { categories = 'auto', targetType = 'auto', smooth = 'auto', cv = 5, shuffle = true, randomState } = props;
-        if (smooth !== 'auto' && (!Number.isFinite(smooth) || smooth < 0)) throw new Error('smooth must be auto or non-negative');
-        if (!Number.isInteger(cv) || cv < 2) throw new Error('cv must be at least 2');
+        if (smooth !== 'auto' && (!Number.isFinite(smooth) || smooth < 0)) throw new InvalidParameterError('smooth must be auto or non-negative');
+        if (!Number.isInteger(cv) || cv < 2) throw new InvalidParameterError('cv must be at least 2');
         this.categories = Array.isArray(categories) ? categories.map(row => row.slice()) : categories;
         this.targetType = targetType; this.smooth = smooth; this.cv = cv; this.shuffle = shuffle; this.randomState = randomState;
     }
     public getParams(): Params { return { categories: Array.isArray(this.categories) ? this.categories.map(row => row.slice()) : this.categories, targetType: this.targetType, smooth: this.smooth, cv: this.cv, shuffle: this.shuffle, randomState: this.randomState }; }
     private validate(X: Category[][], y?: TargetLabel[]): number {
-        if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new Error('X must be a non-empty rectangular categorical matrix');
-        if (y && (y.length !== X.length || y.some(value => typeof value === 'number' && !Number.isFinite(value)))) throw new Error('X and y must be aligned and finite');
+        if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new InvalidInputError('TargetEncoder: X must be a non-empty rectangular categorical matrix');
+        if (y && (y.length !== X.length || y.some(value => typeof value === 'number' && !Number.isFinite(value)))) throw new InvalidInputError('TargetEncoder: X and y must be aligned and finite');
         return X[0].length;
     }
     private prepareTargets(y: TargetLabel[]): { values: number[][]; type: 'continuous' | 'binary' | 'multiclass'; classes: TargetLabel[] } {
@@ -189,7 +193,7 @@ export class TargetEncoder extends BaseEstimator {
     }
     public fit(X: Category[][], y: TargetLabel[]): void { this.validate(X, y); const prepared = this.prepareTargets(y); this.statsState = this.compute(X, prepared.values, prepared.type, prepared.classes); }
     private encode(X: Category[][], stats: EncodingStats): number[][] {
-        if (this.validate(X) !== stats.maps.length) throw new Error('feature count does not match fitted data');
+        if (this.validate(X) !== stats.maps.length) throw new InvalidInputError('TargetEncoder: feature count does not match fitted data');
         return X.map(row => row.flatMap((category, j) => stats.maps[j].get(category) ?? stats.global));
     }
     public transform(X: Category[][]): number[][] { if (!this.statsState) throw new Error('TargetEncoder is not fitted'); return this.encode(X, this.statsState); }
@@ -222,4 +226,4 @@ export class TargetEncoder extends BaseEstimator {
         return result;
     }
 }
-registerEstimator('TargetEncoder', TargetEncoder);
+registerEstimator('TargetEncoder', TargetEncoder, { input: 'any' });

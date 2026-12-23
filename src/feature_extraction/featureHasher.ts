@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix } from '../data';
 import { hashedRows } from './hashing';
 
@@ -8,7 +10,7 @@ export interface FeatureHasherProps { nFeatures?: number; inputType?: HasherInpu
 
 export class FeatureHasher extends TransformerBase<any, any> {
     private nFeatures: number; private inputType: HasherInput; private alternateSign: boolean;
-    constructor(props: FeatureHasherProps = {}) { super(); const { nFeatures = 2 ** 20, inputType = 'dict', alternateSign = true } = props; if (!Number.isInteger(nFeatures) || nFeatures < 1 || !['dict', 'pair', 'string'].includes(inputType)) throw new Error('invalid FeatureHasher parameters'); this.nFeatures = nFeatures; this.inputType = inputType; this.alternateSign = alternateSign; }
+    constructor(props: ParamsInput<FeatureHasherProps> = {}) { super(); props = resolveProps(FeatureHasher, new.target, props); const { nFeatures = 2 ** 20, inputType = 'dict', alternateSign = true } = props; if (!Number.isInteger(nFeatures) || nFeatures < 1 || !['dict', 'pair', 'string'].includes(inputType)) throw new InvalidParameterError('invalid FeatureHasher parameters'); this.nFeatures = nFeatures; this.inputType = inputType; this.alternateSign = alternateSign; }
     public getParams(): Params { return { nFeatures: this.nFeatures, inputType: this.inputType, alternateSign: this.alternateSign }; }
     public fit(_X: any[]): void {}
     public transform(X: any[]): CSRMatrix {
@@ -28,4 +30,4 @@ export class FeatureHasher extends TransformerBase<any, any> {
         return hashedRows(rows, this.nFeatures, this.alternateSign);
     }
 }
-registerEstimator('FeatureHasher', FeatureHasher);
+registerEstimator('FeatureHasher', FeatureHasher, { input: 'any', stateless: true });

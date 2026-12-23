@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { ClassifierBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { KernelConfig, KernelMatrix, KernelType, SMOSolution, kernelFunction, resolveGammaValue, solveCSVC } from './smo';
 
 export interface SVCProps {
@@ -46,8 +48,9 @@ export class SVC extends ClassifierBase {
     protected classes: number[];
     protected models: BinaryModel[];
 
-    constructor(props: SVCProps = {}) {
+    constructor(props: ParamsInput<SVCProps> = {}) {
         super();
+        props = resolveProps(SVC, new.target, props);
         const {
             C = 1,
             kernel = 'rbf',
@@ -58,7 +61,7 @@ export class SVC extends ClassifierBase {
             maxIter = -1,
         } = props;
         if (!Number.isFinite(C) || C <= 0) {
-            throw new Error('C must be a finite number > 0');
+            throw new InvalidParameterError('C must be a finite number > 0');
         }
         this.C = C;
         this.kernel = kernel;
@@ -102,10 +105,10 @@ export class SVC extends ClassifierBase {
 
     public fit(trainX: number[][], trainY: number[]): void {
         if (trainX.length === 0 || trainY.length === 0) {
-            throw new Error('X and y must be non-empty');
+            throw new InvalidInputError('X and y must be non-empty');
         }
         if (trainX.length !== trainY.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
         // deep copy: predictions must not silently move when the caller
         // mutates the array it passed to fit
@@ -150,7 +153,7 @@ export class SVC extends ClassifierBase {
 
     protected checkFitted(): void {
         if (this.models.length === 0) {
-            throw new Error(`${this.constructor.name} must be fitted before calling predict`);
+            throw new Error(`${estimatorName(this)} must be fitted before calling predict`);
         }
     }
 

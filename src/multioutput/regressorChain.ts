@@ -1,4 +1,7 @@
-import { BaseEstimator, Params, registerEstimator } from '../base';
+import { InvalidParameterError } from '../base/errors';
+import { estimatorName } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps } from '../base';
+import type { ParamsInput } from '../base/params';
 import { r2Score } from '../metrics';
 import { createRandomGenerator } from '../utils/random';
 import { crossValPredict } from '../utils/modelSelection';
@@ -8,9 +11,9 @@ export interface RegressorChainProps { estimator: BaseEstimator; order?: number[
 export class RegressorChain extends BaseEstimator {
     private estimator: SingleOutputEstimator; private order: number[] | 'random'; private cv: number | null; private randomState?: number;
     private orderState: number[] = []; private estimatorsState: SingleOutputEstimator[] = [];
-    constructor(props: RegressorChainProps) { super(); const { estimator, order = [], cv = null, randomState } = props ?? {} as RegressorChainProps; if (order !== 'random' && !Array.isArray(order)) throw new Error('order must be an array or "random"'); if (cv !== null && (!Number.isInteger(cv) || cv < 2)) throw new Error('cv must be null or an integer >= 2'); this.estimator = validateSingleOutputEstimator(estimator, 'RegressorChain'); this.order = order; this.cv = cv; this.randomState = randomState; }
+    constructor(props: ParamsInput<RegressorChainProps>) { super(); props = resolveProps(RegressorChain, new.target, props); const { estimator, order = [], cv = null, randomState } = props ?? {} as RegressorChainProps; if (order !== 'random' && !Array.isArray(order)) throw new InvalidParameterError('order must be an array or "random"'); if (cv !== null && (!Number.isInteger(cv) || cv < 2)) throw new InvalidParameterError('cv must be null or an integer >= 2'); this.estimator = validateSingleOutputEstimator(estimator, 'RegressorChain'); this.order = order; this.cv = cv; this.randomState = randomState; }
     public getParams(): Params { return { estimator: this.estimator, order: Array.isArray(this.order) ? this.order.slice() : this.order, cv: this.cv, randomState: this.randomState }; }
-    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, this.constructor.name); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
+    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, estimatorName(this)); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
     private resolveOrder(outputs: number): number[] { if (this.order === 'random') { const result = Array.from({ length: outputs }, (_, i) => i), random = createRandomGenerator(this.randomState); for (let i = outputs - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; } if (this.order.length === 0) return Array.from({ length: outputs }, (_, i) => i); if (this.order.length !== outputs || new Set(this.order).size !== outputs || this.order.some(i => !Number.isInteger(i) || i < 0 || i >= outputs)) throw new Error('order must be a permutation of output indices'); return this.order.slice(); }
     public fit(X: number[][], Y: number[][]): void { validateMultiOutputTargets(X, Y, 'RegressorChain'); this.orderState = this.resolveOrder(Y[0].length); this.estimatorsState = []; let augmented = X.map(row => row.slice()); for (const output of this.orderState) { const target = Y.map(row => row[output]); const member = this.estimator.clone() as SingleOutputEstimator; member.fit(augmented, target); this.estimatorsState.push(member); const extension = this.cv === null ? target : crossValPredict(() => this.estimator.clone() as SingleOutputEstimator, augmented, target, { cv: this.cv }); augmented = augmented.map((row, i) => [...row, extension[i]]); } }
     public predict(X: number[][]): number[][] { if (this.estimatorsState.length === 0) throw new Error('RegressorChain is not fitted'); const result = X.map(() => new Array(this.orderState.length).fill(0)); let augmented = X.map(row => row.slice()); for (let chain = 0; chain < this.orderState.length; chain++) { const prediction = this.estimatorsState[chain].predict(augmented), output = this.orderState[chain]; for (let i = 0; i < X.length; i++) result[i][output] = prediction[i]; augmented = augmented.map((row, i) => [...row, prediction[i]]); } return result; }
@@ -18,4 +21,4 @@ export class RegressorChain extends BaseEstimator {
     public get chainOrder(): number[] { return this.orderState.slice(); }
     public get estimators(): SingleOutputEstimator[] { return this.estimatorsState.slice(); }
 }
-registerEstimator('RegressorChain', RegressorChain);
+registerEstimator('RegressorChain', RegressorChain, { input: 'any' });

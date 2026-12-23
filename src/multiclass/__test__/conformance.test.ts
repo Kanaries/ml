@@ -8,12 +8,12 @@ runEstimatorConformance([
         name: 'OneVsRestClassifier',
         kind: 'classifier',
         dataset: 'multiclass',
-        create: () => new OneVsRestClassifier({ estimator: new LogisticRegression({ learningRate: 0.1, maxIter: 200 }) }),
+        create: () => new OneVsRestClassifier({ estimator: new LogisticRegression() }),
     },
     {
         name: 'OneVsOneClassifier',
         kind: 'classifier',
         dataset: 'multiclass',
-        create: () => new OneVsOneClassifier({ estimator: new LogisticRegression({ learningRate: 0.1, maxIter: 200 }) }),
+        create: () => new OneVsOneClassifier({ estimator: new LogisticRegression() }),
     },
 ]);

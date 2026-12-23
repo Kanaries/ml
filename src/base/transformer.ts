@@ -1,4 +1,4 @@
-import { BaseEstimator } from "./estimator";
+import { BaseEstimator, type EstimatorType } from "./estimator";
 import type { FeatureData, FeatureDataKind } from '../data';
 
 /**
@@ -7,6 +7,9 @@ import type { FeatureData, FeatureDataKind } from '../data';
  * used only by supervised transformers.
  */
 export abstract class TransformerBase<TInput extends FeatureData = number[][], TOutput extends FeatureData = number[][]> extends BaseEstimator {
+    public get estimatorType(): EstimatorType {
+        return 'transformer';
+    }
     /** Runtime companion to the generic input type (which is erased in JS). */
     public readonly acceptedInputKinds: readonly FeatureDataKind[] = ['dense'];
     public abstract fit(X: TInput, y?: number[]): void;

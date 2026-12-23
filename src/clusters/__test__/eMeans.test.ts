@@ -46,7 +46,6 @@ test('public training reproduces seeded CPU readout and preserves state across J
     const copy = loadModel(JSON.stringify(model)) as Clusters.EMeans;
     expect(copy.predict(t.x)).toEqual(model.getLabels());
     expect(copy.getInertia()).toBe(model.getInertia());
-    expect(model.fitPredict(t.x, t.x.map(() => 1))).toEqual(t.labels);
     model.setParams({ batchSize: 1 });
     expect(model.getCentroids()).toBeNull();
 });
@@ -58,7 +57,6 @@ test('exact final assignment even when last-pass assignments differ', () => {
     const distance = X.map(([x]) => centers.map(c => (x - c) ** 2));
     expect(model.getLabels()).toEqual(distance.map(row => row.indexOf(Math.min(...row))));
     expect(model.getInertia()).toBeCloseTo(distance.reduce((total, row) => total + Math.min(...row), 0), 10);
-    expect(model.predict([])).toEqual([]);
 });
 
 test('single cluster closes at the sample mean; duplicates and tied assignments stay finite', () => {
@@ -85,8 +83,8 @@ test('reject invalid params, rows, weights and incompatible prediction before ch
     for (const X of [[], [[1]], [[], []], [[1], [1, 2]], [[1], [NaN]], [[Infinity], [2]]]) {
         expect(() => model.fit(X)).toThrow();
     }
-    for (const w of [[], [0, 1], [1, NaN]]) expect(() => model.fit([[0], [10]], w)).toThrow(/unit/);
-    expect(() => model.predict([[0, 1]])).toThrow(/dimension/);
+    expect(() => model.fitPredict([[0], [10]], [1, 1])).toThrow(/does not support sampleWeight/);
+    expect(() => model.predict([[0, 1]])).toThrow(/2 features/);
     expect(() => model.predict([[Number.MAX_VALUE]])).toThrow(/numeric range/);
     expect(model.predict([[0], [10]])).toEqual([0, 1]);
 });

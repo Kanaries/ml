@@ -10,7 +10,7 @@ test('example', () => {
     const X = [[-1.1], [0.3], [0.5], [100]];
     iForest.fit(X);
     const result = iForest.predict([[0.1], [0], [90]]);
-    expect(result).toEqual([0, 0, 1]);
+    expect(result).toEqual([1, 1, -1]);
 });
 
 test('toy data', () => {
@@ -34,7 +34,7 @@ test('toy data', () => {
     iForest.fit(X);
     const result = iForest.predict(X);
     Math.random = originalRandom;
-    expect(result).toEqual([0, 0, 0, 0, 0, 0, 1, 1]);
+    expect(result).toEqual([1, 1, 1, 1, 1, 1, -1, -1]);
 })
 
 test('predict before fit throws', () => {
@@ -74,7 +74,7 @@ test('refit resets the forest: fit(A) then fit(B) equals a fresh fit(B)', () => 
     expect(refitted.predict(testX)).toEqual(fresh.predict(testX));
 });
 
-test('subsampling_size is not overwritten by fitting a small dataset', () => {
+test('maxSamples is not overwritten by fitting a small dataset', () => {
     const small = [[0], [1], [2]];
     const large: number[][] = [];
     for (let i = 0; i < 32; i++) {

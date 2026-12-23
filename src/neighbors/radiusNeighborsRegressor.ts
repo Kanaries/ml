@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 import { getRadiusHits, resolveDistanceWeights, validateFitData, validatePredictData, weightedAverage } from './utils';
 
@@ -19,11 +21,12 @@ export class RadiusNeighborsRegressor extends RegressorBase {
     private trainY: number[];
     private fitted: boolean;
 
-    constructor(props: RadiusNeighborsRegressorProps = {}) {
+    constructor(props: ParamsInput<RadiusNeighborsRegressorProps> = {}) {
         super();
+        props = resolveProps(RadiusNeighborsRegressor, new.target, props);
         const { radius = 1, weights = 'uniform', metric = 'euclidean', p = 2 } = props;
         if (!Number.isFinite(radius) || radius < 0) {
-            throw new Error('radius must be a finite number >= 0');
+            throw new InvalidParameterError('radius must be a finite number >= 0');
         }
         this.radius = radius;
         this.weights = weights;

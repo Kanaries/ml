@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
 export type KernelPCAKernel = 'linear' | 'poly' | 'rbf' | 'sigmoid' | 'cosine';
@@ -50,11 +52,12 @@ export class KernelPCA extends TransformerBase {
     private transformedFit: number[][] = [];
     private inverseDual: number[][] = [];
 
-    constructor(props: KernelPCAProps = {}) {
+    constructor(props: ParamsInput<KernelPCAProps> = {}) {
         super();
+        props = resolveProps(KernelPCA, new.target, props);
         const { nComponents = null, kernel = 'linear', gamma, degree = 3, coef0 = 1, alpha = 1, fitInverseTransform = false, randomState } = props;
-        if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 1)) throw new Error('nComponents must be null or a positive integer');
-        if (!['linear', 'poly', 'rbf', 'sigmoid', 'cosine'].includes(kernel) || (gamma !== undefined && (!Number.isFinite(gamma) || gamma <= 0)) || !Number.isInteger(degree) || degree < 1 || !Number.isFinite(coef0) || !Number.isFinite(alpha) || alpha < 0) throw new Error('invalid KernelPCA parameters');
+        if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 1)) throw new InvalidParameterError('nComponents must be null or a positive integer');
+        if (!['linear', 'poly', 'rbf', 'sigmoid', 'cosine'].includes(kernel) || (gamma !== undefined && (!Number.isFinite(gamma) || gamma <= 0)) || !Number.isInteger(degree) || degree < 1 || !Number.isFinite(coef0) || !Number.isFinite(alpha) || alpha < 0) throw new InvalidParameterError('invalid KernelPCA parameters');
         this.nComponents = nComponents; this.kernel = kernel; this.gamma = gamma; this.degree = degree;
         this.coef0 = coef0; this.alpha = alpha; this.fitInverseTransform = fitInverseTransform; this.randomState = randomState;
     }
@@ -70,7 +73,7 @@ export class KernelPCA extends TransformerBase {
     }
     private matrix(X: number[][], Y: number[][]): number[][] { return X.map(x => Y.map(y => this.pair(x, y))); }
     public fit(X: number[][]): void {
-        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) throw new Error('X must be a finite rectangular matrix with at least two samples');
+        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) throw new InvalidInputError('X must be a finite rectangular matrix with at least two samples');
         this.fitX = X.map(row => row.slice());
         this.resolvedGamma = this.gamma ?? 1 / X[0].length;
         const K = this.matrix(X, X), n = X.length;

@@ -52,8 +52,7 @@ describe('end-to-end sklearn-style workflow', () => {
                 ],
             }),
             paramGrid: {
-                clf__learningRate: [0.01, 0.3],
-                clf__maxIter: [50, 400],
+                clf__C: [0.1, 1, 10],
             },
             cv: new StratifiedKFold({ nSplits: 3 }),
             scoring: 'accuracyScore',

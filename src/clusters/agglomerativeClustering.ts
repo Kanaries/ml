@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 
 /**
@@ -92,7 +94,6 @@ export class AgglomerativeClustering extends ClusterBase {
     private linkage: AgglomerativeLinkage;
     private metric: Distance.IDistanceType;
     private distanceThreshold: number | null;
-    private labels: number[] = [];
     /** merge tree, shape [n-1][2] (sklearn's children_) */
     private children: number[][] = [];
     /** merge distance per row of `children` (sklearn's distances_) */
@@ -100,8 +101,9 @@ export class AgglomerativeClustering extends ClusterBase {
     /** number of flat clusters found by the last fit (sklearn's n_clusters_) */
     private nClustersFitted: number = 0;
 
-    constructor(props: AgglomerativeClusteringProps = {}) {
+    constructor(props: ParamsInput<AgglomerativeClusteringProps> = {}) {
         super();
+        props = resolveProps(AgglomerativeClustering, new.target, props);
         const {
             nClusters = 2,
             linkage = 'ward',
@@ -109,16 +111,16 @@ export class AgglomerativeClustering extends ClusterBase {
             distanceThreshold = null,
         } = props;
         if (linkage !== 'ward' && linkage !== 'complete' && linkage !== 'average' && linkage !== 'single') {
-            throw new Error(`Unknown linkage "${linkage}"; expected 'ward', 'complete', 'average' or 'single'`);
+            throw new InvalidParameterError(`Unknown linkage "${linkage}"; expected 'ward', 'complete', 'average' or 'single'`);
         }
         if (linkage === 'ward' && metric !== 'euclidean' && metric !== '2-norm') {
-            throw new Error(`"${metric}" was provided as metric. Ward can only work with euclidean distances.`);
+            throw new InvalidParameterError(`"${metric}" was provided as metric. Ward can only work with euclidean distances.`);
         }
         if (distanceThreshold !== null && nClusters !== null) {
-            throw new Error('Exactly one of nClusters and distanceThreshold has to be set, and the other needs to be null.');
+            throw new InvalidParameterError('Exactly one of nClusters and distanceThreshold has to be set, and the other needs to be null.');
         }
         if (distanceThreshold === null && nClusters === null) {
-            throw new Error('Exactly one of nClusters and distanceThreshold has to be set, and the other needs to be null.');
+            throw new InvalidParameterError('Exactly one of nClusters and distanceThreshold has to be set, and the other needs to be null.');
         }
         Distance.useDistance(metric); // validate the metric name eagerly
         this.nClusters = nClusters;
@@ -141,20 +143,17 @@ export class AgglomerativeClustering extends ClusterBase {
         return Distance.useDistance(this.metric);
     }
 
-    public fitPredict(samplesX: number[][]): number[] {
+    public fit(samplesX: number[][]): void {
         const n = samplesX.length;
-        this.labels = [];
-        this.children = [];
-        this.distances = [];
-        this.nClustersFitted = 0;
-        if (n === 0) return [];
         if (this.nClusters !== null && (this.nClusters < 1 || this.nClusters > n)) {
             throw new Error(`Cannot extract ${this.nClusters} clusters from ${n} samples`);
         }
         if (n === 1) {
-            this.labels = [0];
+            this.labelsState = [0];
+            this.children = [];
+            this.distances = [];
             this.nClustersFitted = 1;
-            return this.labels;
+            return;
         }
 
         const dist = this.pairwiseDistances(samplesX);
@@ -185,12 +184,7 @@ export class AgglomerativeClustering extends ClusterBase {
             ? this.distances.filter((d) => d >= (this.distanceThreshold as number)).length + 1
             : (this.nClusters as number);
         this.nClustersFitted = nClusters;
-        this.labels = this.cutTree(n, nClusters);
-        return this.labels;
-    }
-
-    public getLabels(): number[] {
-        return this.labels;
+        this.labelsState = this.cutTree(n, nClusters);
     }
 
     /** merge tree from the last fit, shape [n-1][2] (sklearn's children_) */

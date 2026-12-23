@@ -98,7 +98,7 @@ test('MinMaxScaler inverseTransform recovers original data', () => {
 
 test('scalers validate fit and options', () => {
     const stdScaler = new StandardScaler();
-    expect(() => stdScaler.transform([[1, 2]])).toThrow('StandardScaler must be fitted before calling transform');
+    expect(() => stdScaler.transform([[1, 2]])).toThrow('must be fitted with fit() before calling transform');
     expect(() => new MinMaxScaler({ featureRange: [1, 1] })).toThrow('featureRange min must be less than max');
 });
 

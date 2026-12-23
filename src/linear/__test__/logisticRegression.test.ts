@@ -9,7 +9,7 @@ test('init', () => {
 test('simple classification', () => {
     const X = [[0], [1], [2], [3]];
     const Y = [0, 0, 1, 1];
-    const lr = new LogisticRegression({ learningRate: 0.5, maxIter: 200 });
+    const lr = new LogisticRegression();
     lr.fit(X, Y);
     const pred = lr.predict(X);
     expect(pred).toEqual(Y);
@@ -18,8 +18,8 @@ test('simple classification', () => {
 test('C controls inverse L2 regularization strength', () => {
     const X = [[-3], [-2], [-1], [1], [2], [3]];
     const y = [0, 0, 0, 1, 1, 1];
-    const strong = new LogisticRegression({ learningRate: 0.2, maxIter: 1000, C: 0.01 });
-    const weak = new LogisticRegression({ learningRate: 0.2, maxIter: 1000, C: 100 });
+    const strong = new LogisticRegression({ C: 0.01 });
+    const weak = new LogisticRegression({ C: 100 });
     strong.fit(X, y);
     weak.fit(X, y);
     expect(Math.abs(strong.coef[0] as number)).toBeLessThan(Math.abs(weak.coef[0] as number));
@@ -31,13 +31,13 @@ describe('label handling (sklearn-style classes_ mapping)', () => {
     test('arbitrary binary labels are learned and returned as-is', () => {
         const X = [[0], [1], [2], [3], [10], [11], [12], [13]];
         const Y = [1, 1, 1, 1, 2, 2, 2, 2];
-        const m = new LogisticRegression({ learningRate: 0.1, maxIter: 2000 });
+        const m = new LogisticRegression();
         m.fit(X, Y);
         expect(m.predict([[0], [13]])).toEqual([1, 2]);
     });
 
     test('multiclass targets use multinomial scores and expose a coefficient row per class', () => {
-        const m = new LogisticRegression({ learningRate: 0.2, maxIter: 1000, C: 1 });
+        const m = new LogisticRegression({ C: 1 });
         const X = [[0, 0], [0, 1], [5, 0], [6, 0], [0, 5], [0, 6]];
         const y = [0, 0, 1, 1, 2, 2];
         m.fit(X, y);

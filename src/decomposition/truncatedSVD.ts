@@ -1,6 +1,7 @@
 import { dot, symmetricEigen } from '../algebra/eigen';
 import { TransformerBase } from '../base/transformer';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 export interface TruncatedSVDProps {
     /** number of singular vectors to keep */
@@ -14,12 +15,12 @@ export class TruncatedSVD extends TransformerBase {
     private explainedVariance: number[];
     private explainedVarianceRatio: number[];
 
-    constructor(props?: TruncatedSVDProps);
+    constructor(props?: ParamsInput<TruncatedSVDProps>);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(nComponents?: number);
     constructor(arg0: TruncatedSVDProps | number = {}) {
         super();
-        const props: TruncatedSVDProps = typeof arg0 === 'number' ? { nComponents: arg0 } : arg0;
+        const props: TruncatedSVDProps = typeof arg0 === 'number' ? { nComponents: arg0 } : resolveProps(TruncatedSVD, new.target, arg0);
         const { nComponents = 2 } = props;
         this.nComponents = nComponents;
         this.components = [];

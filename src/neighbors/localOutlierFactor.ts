@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { OutlierBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 export interface LocalOutlierFactorProps {
     nNeighbors?: number;
@@ -24,11 +26,12 @@ export class LocalOutlierFactor extends OutlierBase {
     private offsetState = -1.5;
     private effectiveNeighbors = 0;
 
-    constructor(props: LocalOutlierFactorProps = {}) {
+    constructor(props: ParamsInput<LocalOutlierFactorProps> = {}) {
         super();
+        props = resolveProps(LocalOutlierFactor, new.target, props);
         const { nNeighbors = 20, contamination = 'auto', novelty = false } = props;
-        if (!Number.isInteger(nNeighbors) || nNeighbors < 1) throw new Error('nNeighbors must be a positive integer');
-        if (contamination !== 'auto' && (!(contamination > 0) || contamination > 0.5)) throw new Error('contamination must be auto or in (0, 0.5]');
+        if (!Number.isInteger(nNeighbors) || nNeighbors < 1) throw new InvalidParameterError('nNeighbors must be a positive integer');
+        if (contamination !== 'auto' && (!(contamination > 0) || contamination > 0.5)) throw new InvalidParameterError('contamination must be auto or in (0, 0.5]');
         this.nNeighbors = nNeighbors;
         this.contamination = contamination;
         this.novelty = novelty;
@@ -43,7 +46,7 @@ export class LocalOutlierFactor extends OutlierBase {
     }
 
     public fit(X: number[][]): void {
-        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new Error('X must contain at least two rectangular samples');
+        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new InvalidInputError('X must contain at least two rectangular samples');
         this.trainX = X.map(row => row.slice());
         this.effectiveNeighbors = Math.min(this.nNeighbors, X.length - 1);
         const neighborRows = X.map((row, i) => this.neighbors(row, i));

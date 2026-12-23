@@ -1,5 +1,6 @@
 import { ClassifierBase } from '../base';
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import {
     ClassifierLike,
     argmax,
@@ -42,8 +43,9 @@ export class OneVsRestClassifier extends ClassifierBase {
     private classes_: number[];
     private estimators_: ClassifierLike[];
 
-    constructor(props: OneVsRestClassifierProps) {
+    constructor(props: ParamsInput<OneVsRestClassifierProps>) {
         super();
+        props = resolveProps(OneVsRestClassifier, new.target, props);
         const { estimator } = props ?? {};
         this.estimator = validateClassifierEstimator(estimator, 'OneVsRestClassifier');
         this.classes_ = [];
@@ -56,7 +58,7 @@ export class OneVsRestClassifier extends ClassifierBase {
 
     /** Supports own params plus nested `estimator__param` addressing. */
     public setParams(params: Params): this {
-        const { own, nested } = splitEstimatorParams(params, this.constructor.name);
+        const { own, nested } = splitEstimatorParams(params, estimatorName(this));
         if (Object.keys(own).length > 0) {
             super.setParams(own);
         }
@@ -140,4 +142,4 @@ export class OneVsRestClassifier extends ClassifierBase {
         return X.map((_, i) => cols.map((col) => col[i]));
     }
 }
-registerEstimator('OneVsRestClassifier', OneVsRestClassifier);
+registerEstimator('OneVsRestClassifier', OneVsRestClassifier, { input: 'any' });

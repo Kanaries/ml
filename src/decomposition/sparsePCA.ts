@@ -1,6 +1,7 @@
 import { PCA } from './pca';
 import { dot, matVecMul, normalizeOrNull, outer } from '../algebra/eigen';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 
 export interface SparsePCAProps {
@@ -15,7 +16,8 @@ export class SparsePCA extends PCA {
     private maxIter: number;
     private tol: number;
 
-    constructor(props: SparsePCAProps = {}) {
+    constructor(props: ParamsInput<SparsePCAProps> = {}) {
+        props = resolveProps(SparsePCA, new.target, props);
         const { nComponents = null, alpha = 1, maxIter = 100, tol = 1e-8 } = props;
         super({ nComponents });
         this.alpha = alpha;

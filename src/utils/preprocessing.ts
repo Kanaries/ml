@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator, TransformerBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 export { SplineTransformer, TargetEncoder } from './preprocessingAdvanced';
 export type { SplineTransformerProps, SplineKnots, SplineExtrapolation, TargetEncoderProps, Category, TargetLabel } from './preprocessingAdvanced';
@@ -51,15 +53,15 @@ export interface OneHotEncoderProps {
 
 function validateMatrix(X: number[][]): void {
     if (X.length === 0) {
-        throw new Error('X must be non-empty');
+        throw new InvalidInputError('X must be non-empty');
     }
     const nFeatures = X[0].length;
     if (nFeatures === 0) {
-        throw new Error('X must contain at least one feature');
+        throw new InvalidInputError('X must contain at least one feature');
     }
     for (let i = 1; i < X.length; i++) {
         if (X[i].length !== nFeatures) {
-            throw new Error('X must be a rectangular matrix');
+            throw new InvalidInputError('X must be a rectangular matrix');
         }
     }
 }
@@ -75,15 +77,15 @@ function compareCategories(a: CategoricalValue, b: CategoricalValue): number {
 
 function validateCategoricalMatrix(X: CategoricalValue[][]): void {
     if (X.length === 0) {
-        throw new Error('X must be non-empty');
+        throw new InvalidInputError('X must be non-empty');
     }
     const nFeatures = X[0].length;
     if (nFeatures === 0) {
-        throw new Error('X must contain at least one feature');
+        throw new InvalidInputError('X must contain at least one feature');
     }
     for (let i = 1; i < X.length; i++) {
         if (X[i].length !== nFeatures) {
-            throw new Error('X must be a rectangular matrix');
+            throw new InvalidInputError('X must be a rectangular matrix');
         }
     }
 }
@@ -102,8 +104,9 @@ export class StandardScaler extends TransformerBase {
     private scales: number[];
     private fitted: boolean;
 
-    constructor(props: StandardScalerProps = {}) {
+    constructor(props: ParamsInput<StandardScalerProps> = {}) {
         super();
+        props = resolveProps(StandardScaler, new.target, props);
         const { withMean = true, withStd = true } = props;
         this.withMean = withMean;
         this.withStd = withStd;
@@ -149,7 +152,7 @@ export class StandardScaler extends TransformerBase {
         }
         validateMatrix(X);
         if (X[0].length !== this.means.length) {
-            throw new Error('X has different number of features than fitted data');
+            throw new InvalidInputError('X has different number of features than fitted data');
         }
     }
 
@@ -199,11 +202,12 @@ export class MinMaxScaler extends TransformerBase {
     private offsets: number[];
     private fitted: boolean;
 
-    constructor(props: MinMaxScalerProps = {}) {
+    constructor(props: ParamsInput<MinMaxScalerProps> = {}) {
         super();
+        props = resolveProps(MinMaxScaler, new.target, props);
         const { featureRange = [0, 1] } = props;
         if (featureRange[0] >= featureRange[1]) {
-            throw new Error('featureRange min must be less than max');
+            throw new InvalidParameterError('featureRange min must be less than max');
         }
         this.featureRange = [featureRange[0], featureRange[1]];
         this.dataMin = [];
@@ -254,7 +258,7 @@ export class MinMaxScaler extends TransformerBase {
         }
         validateMatrix(X);
         if (X[0].length !== this.dataMin.length) {
-            throw new Error('X has different number of features than fitted data');
+            throw new InvalidInputError('X has different number of features than fitted data');
         }
     }
 
@@ -291,6 +295,7 @@ export class MaxAbsScaler extends TransformerBase {
 
     constructor(_props: Record<string, never> = {}) {
         super();
+        _props = resolveProps(MaxAbsScaler, new.target, _props);
         this.maxAbs = [];
         this.fitted = false;
     }
@@ -339,8 +344,9 @@ registerEstimator('MaxAbsScaler', MaxAbsScaler);
 export class Normalizer extends TransformerBase {
     private norm: 'l1' | 'l2' | 'max';
 
-    constructor(props: NormalizerProps = {}) {
+    constructor(props: ParamsInput<NormalizerProps> = {}) {
         super();
+        props = resolveProps(Normalizer, new.target, props);
         this.norm = props.norm || 'l2';
     }
 
@@ -373,7 +379,7 @@ export class Normalizer extends TransformerBase {
         return this.transform(X);
     }
 }
-registerEstimator('Normalizer', Normalizer);
+registerEstimator('Normalizer', Normalizer, { stateless: true });
 
 /**
  * Operates on 1-D label arrays rather than X matrices, so it extends
@@ -386,6 +392,7 @@ export class LabelEncoder extends BaseEstimator {
 
     constructor(_props: Record<string, never> = {}) {
         super();
+        _props = resolveProps(LabelEncoder, new.target, _props);
     }
 
     public getParams(): Params {
@@ -394,7 +401,7 @@ export class LabelEncoder extends BaseEstimator {
 
     public fit(y: number[]): void {
         if (y.length === 0) {
-            throw new Error('y must be non-empty');
+            throw new InvalidInputError('y must be non-empty');
         }
         this.classes = Array.from(new Set(y)).sort((a, b) => a - b);
         this.fitted = true;
@@ -432,13 +439,14 @@ export class LabelEncoder extends BaseEstimator {
         });
     }
 }
-registerEstimator('LabelEncoder', LabelEncoder);
+registerEstimator('LabelEncoder', LabelEncoder, { input: 'any' });
 
 export class Binarizer extends TransformerBase {
     private threshold: number;
 
-    constructor(props: BinarizerProps = {}) {
+    constructor(props: ParamsInput<BinarizerProps> = {}) {
         super();
+        props = resolveProps(Binarizer, new.target, props);
         this.threshold = props.threshold ?? 0;
     }
 
@@ -458,7 +466,7 @@ export class Binarizer extends TransformerBase {
         return this.transform(X);
     }
 }
-registerEstimator('Binarizer', Binarizer);
+registerEstimator('Binarizer', Binarizer, { stateless: true });
 
 /**
  * Operates on categorical matrices (`CategoricalValue[][]`) and its
@@ -472,6 +480,7 @@ export class OrdinalEncoder extends BaseEstimator {
 
     constructor(_props: Record<string, never> = {}) {
         super();
+        _props = resolveProps(OrdinalEncoder, new.target, _props);
         this.categories = [];
         this.fitted = false;
     }
@@ -498,7 +507,7 @@ export class OrdinalEncoder extends BaseEstimator {
         }
         validateCategoricalMatrix(X);
         if (X[0].length !== this.categories.length) {
-            throw new Error('X has different number of features than fitted data');
+            throw new InvalidInputError('X has different number of features than fitted data');
         }
         return X.map(row =>
             row.map((value, j) => {
@@ -531,7 +540,7 @@ export class OrdinalEncoder extends BaseEstimator {
         );
     }
 }
-registerEstimator('OrdinalEncoder', OrdinalEncoder);
+registerEstimator('OrdinalEncoder', OrdinalEncoder, { input: 'any' });
 
 /**
  * Operates on categorical matrices; extends BaseEstimator directly for the
@@ -543,8 +552,9 @@ export class OneHotEncoder extends BaseEstimator {
     private retainedCategories: CategoricalValue[][];
     private fitted: boolean;
 
-    constructor(props: OneHotEncoderProps = {}) {
+    constructor(props: ParamsInput<OneHotEncoderProps> = {}) {
         super();
+        props = resolveProps(OneHotEncoder, new.target, props);
         this.drop = props.drop ?? 'none';
         this.categories = [];
         this.retainedCategories = [];
@@ -585,7 +595,7 @@ export class OneHotEncoder extends BaseEstimator {
         }
         validateCategoricalMatrix(X);
         if (X[0].length !== this.categories.length) {
-            throw new Error('X has different number of features than fitted data');
+            throw new InvalidInputError('X has different number of features than fitted data');
         }
         return X.map(row => {
             const encoded: number[] = [];
@@ -614,7 +624,7 @@ export class OneHotEncoder extends BaseEstimator {
         validateMatrix(X);
         const expectedWidth = this.retainedCategories.reduce((sum, values) => sum + values.length, 0);
         if (X[0].length !== expectedWidth) {
-            throw new Error('X has different number of encoded features than fitted data');
+            throw new InvalidInputError('X has different number of encoded features than fitted data');
         }
 
         return X.map(row => {
@@ -644,7 +654,7 @@ export class OneHotEncoder extends BaseEstimator {
         });
     }
 }
-registerEstimator('OneHotEncoder', OneHotEncoder);
+registerEstimator('OneHotEncoder', OneHotEncoder, { input: 'any' });
 
 function isMissingValue(value: number, missingValues: number | null): boolean {
     if (missingValues === null) {
@@ -684,8 +694,9 @@ export class SimpleImputer extends TransformerBase {
     private statistics: number[];
     private fitted: boolean;
 
-    constructor(props: SimpleImputerProps = {}) {
+    constructor(props: ParamsInput<SimpleImputerProps> = {}) {
         super();
+        props = resolveProps(SimpleImputer, new.target, props);
         const { strategy = 'mean', fillValue = 0, missingValues = Number.NaN } = props;
         this.strategy = strategy;
         this.fillValue = fillValue;
@@ -749,15 +760,16 @@ export class SimpleImputer extends TransformerBase {
         return this.transform(X);
     }
 }
-registerEstimator('SimpleImputer', SimpleImputer);
+registerEstimator('SimpleImputer', SimpleImputer, { input: 'any' });
 
 export class VarianceThreshold extends TransformerBase {
     private threshold: number;
     private selectedIndices: number[];
     private fitted: boolean;
 
-    constructor(props: VarianceThresholdProps = {}) {
+    constructor(props: ParamsInput<VarianceThresholdProps> = {}) {
         super();
+        props = resolveProps(VarianceThreshold, new.target, props);
         this.threshold = props.threshold ?? 0;
         this.selectedIndices = [];
         this.fitted = false;
@@ -812,7 +824,7 @@ registerEstimator('VarianceThreshold', VarianceThreshold);
 export function fRegression(X: number[][], y: number[]): number[] {
     validateMatrix(X);
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
     const nSamples = X.length;
     const nFeatures = X[0].length;
@@ -861,8 +873,9 @@ export class SelectKBest extends TransformerBase {
     private selectedIndices: number[];
     private fitted: boolean;
 
-    constructor(props: SelectKBestProps = {}) {
+    constructor(props: ParamsInput<SelectKBestProps> = {}) {
         super();
+        props = resolveProps(SelectKBest, new.target, props);
         this.k = props.k ?? 10;
         // stored as passed (string name or raw function); resolved lazily at
         // fit time so string-configured instances stay serializable.
@@ -890,7 +903,7 @@ export class SelectKBest extends TransformerBase {
     public fit(X: number[][], y: number[]): void {
         validateMatrix(X);
         if (X.length !== y.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
         const nFeatures = X[0].length;
         if (!Number.isInteger(this.k) || this.k <= 0 || this.k > nFeatures) {

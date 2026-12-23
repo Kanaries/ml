@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
 export interface IsomapProps {
@@ -61,11 +63,12 @@ export class Isomap extends TransformerBase<number[][], number[][]> {
     private squaredTotalMean = 0;
     private embeddingState: number[][] = [];
 
-    constructor(props: IsomapProps = {}) {
+    constructor(props: ParamsInput<IsomapProps> = {}) {
         super();
+        props = resolveProps(Isomap, new.target, props);
         const { nNeighbors = 5, nComponents = 2 } = props;
-        if (!Number.isInteger(nNeighbors) || nNeighbors < 1) throw new Error('nNeighbors must be a positive integer');
-        if (!Number.isInteger(nComponents) || nComponents < 1) throw new Error('nComponents must be a positive integer');
+        if (!Number.isInteger(nNeighbors) || nNeighbors < 1) throw new InvalidParameterError('nNeighbors must be a positive integer');
+        if (!Number.isInteger(nComponents) || nComponents < 1) throw new InvalidParameterError('nComponents must be a positive integer');
         this.nNeighbors = nNeighbors;
         this.nComponents = nComponents;
     }
@@ -73,7 +76,7 @@ export class Isomap extends TransformerBase<number[][], number[][]> {
     public getParams(): Params { return { nNeighbors: this.nNeighbors, nComponents: this.nComponents }; }
 
     public fit(X: number[][]): void {
-        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new Error('X must contain at least two rectangular samples');
+        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new InvalidInputError('X must contain at least two rectangular samples');
         this.trainX = X.map(row => row.slice());
         const n = X.length;
         if (this.nComponents > n) throw new Error('nComponents cannot exceed the number of samples');

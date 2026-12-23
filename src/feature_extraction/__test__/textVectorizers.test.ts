@@ -43,7 +43,7 @@ test('TfidfTransformer matches sklearn smooth idf and returns normalized CSR', (
 
 test('TfidfTransformer rejects ragged, negative, and non-finite counts', () => {
     const transformer = new TfidfTransformer();
-    expect(() => transformer.fit([[1, 0], [1]])).toThrow('rectangular');
+    expect(() => transformer.fit([[1, 0], [1]])).toThrow('same length');
     expect(() => transformer.fit([[1, -1]])).toThrow('non-negative');
     expect(() => transformer.fit([[1, Infinity]])).toThrow('finite');
 });

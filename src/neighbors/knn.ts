@@ -1,86 +1,73 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
-import { getNeighborHits, IWeightType, resolveDistanceWeights, validateFitData, validatePredictData, weightedMode } from './utils';
+import { NeighborVoteClassifier } from './neighborVotes';
+import { getNeighborHits, IWeightType, type NeighborHit } from './utils';
 
 export interface KNearestNeighborsProps {
-    kNeighbors?: number;
-    weightType?: IWeightType;
-    distanceType?: Distance.IDistanceType;
-    pNorm?: number;
+    nNeighbors?: number;
+    weights?: IWeightType;
+    metric?: Distance.IDistanceType;
+    p?: number;
 }
 
-export class KNearestNeighbors extends ClassifierBase {
-    private trainX: number[][];
-    private trainY: number[];
+export class KNearestNeighbors extends NeighborVoteClassifier {
     private metric: Distance.IDistanceType;
-    private kNeighbors: number;
-    private weightType: IWeightType;
-    private pNorm: number;
-    private fitted: boolean;
-    public constructor(props?: KNearestNeighborsProps);
+    private nNeighbors: number;
+    protected weights: IWeightType;
+    private p: number;
+    public constructor(props?: ParamsInput<KNearestNeighborsProps>);
     /** @deprecated positional form; prefer the props-object constructor */
-    public constructor(kNeighbors?: number, weightType?: IWeightType, distanceType?: Distance.IDistanceType, pNorm?: number);
+    public constructor(nNeighbors?: number, weights?: IWeightType, metric?: Distance.IDistanceType, p?: number);
     public constructor(
         arg0: KNearestNeighborsProps | number = {},
-        weightTypeArg: IWeightType = 'uniform',
-        distanceTypeArg: Distance.IDistanceType = 'euclidean',
-        pNormArg: number = 2
+        weightsArg: IWeightType = 'uniform',
+        metricArg: Distance.IDistanceType = 'euclidean',
+        pArg: number = 2
     ) {
         super();
         const props: KNearestNeighborsProps = typeof arg0 === 'number'
-            ? { kNeighbors: arg0, weightType: weightTypeArg, distanceType: distanceTypeArg, pNorm: pNormArg }
-            : arg0;
+            ? { nNeighbors: arg0, weights: weightsArg, metric: metricArg, p: pArg }
+            : resolveProps(KNearestNeighbors, new.target, arg0);
         const {
-            kNeighbors = 5,
-            weightType = 'uniform',
-            distanceType = 'euclidean',
-            pNorm = 2,
+            nNeighbors = 5,
+            weights = 'uniform',
+            metric = 'euclidean',
+            p = 2,
         } = props;
-        if (!Number.isInteger(kNeighbors) || kNeighbors <= 0) {
-            throw new Error('kNeighbors must be an integer > 0');
+        if (!Number.isInteger(nNeighbors) || nNeighbors <= 0) {
+            throw new InvalidParameterError('nNeighbors must be an integer > 0');
         }
-        if (weightType !== 'uniform' && weightType !== 'distance') {
-            throw new Error(`Do not support weightType: ${weightType}. Use 'uniform' or 'distance' instead.`);
+        if (weights !== 'uniform' && weights !== 'distance') {
+            throw new InvalidParameterError(`Do not support weights: ${weights}. Use 'uniform' or 'distance' instead.`);
         }
-        this.trainX = [];
-        this.trainY = [];
-        this.metric = distanceType;
-        this.kNeighbors = kNeighbors;
-        this.weightType = weightType;
-        this.pNorm = pNorm;
-        this.fitted = false;
+        this.metric = metric;
+        this.nNeighbors = nNeighbors;
+        this.weights = weights;
+        this.p = p;
     }
     public getParams(): Params {
         return {
-            kNeighbors: this.kNeighbors,
-            weightType: this.weightType,
-            distanceType: this.metric,
-            pNorm: this.pNorm,
+            nNeighbors: this.nNeighbors,
+            weights: this.weights,
+            metric: this.metric,
+            p: this.p,
         };
     }
-    public fit(trainX: number[][], trainY: number[]): void {
-        validateFitData(trainX, trainY);
-        this.trainX = trainX;
-        this.trainY = trainY;
-        this.fitted = true;
+    protected voters(sample: number[]): NeighborHit[] {
+        return getNeighborHits(this.trainX, sample, this.metric, this.p).slice(0, this.nNeighbors);
     }
-    public predict(testX: number[][]): number[] {
-        if (!this.fitted) {
-            throw new Error('model is not fitted');
-        }
-        validatePredictData(testX, this.trainX[0].length);
-        return testX.map(sample => {
-            const hits = getNeighborHits(this.trainX, sample, this.metric, this.pNorm).slice(0, Math.min(this.kNeighbors, this.trainX.length));
-            const labels = hits.map(hit => this.trainY[hit.index]);
-            const weights = this.weightType === 'uniform'
-                ? new Array(labels.length).fill(1)
-                : resolveDistanceWeights(hits.map(hit => hit.distance));
-            return weightedMode(labels, weights);
-        });
+
+    protected labelWithoutVoters(): number {
+        throw new Error('there is always a nearest neighbor');
+    }
+
+    protected sharesWithoutVoters(): number[] {
+        throw new Error('there is always a nearest neighbor');
     }
 }
-registerEstimator('KNearestNeighbors', KNearestNeighbors);
+registerEstimator('KNearestNeighbors', KNearestNeighbors, { aliases: { kNeighbors: 'nNeighbors', weightType: 'weights', distanceType: 'metric', pNorm: 'p' } });
 
 /** @deprecated Use KNearestNeighbors instead. */
 export const KNearstNeighbors = KNearestNeighbors;

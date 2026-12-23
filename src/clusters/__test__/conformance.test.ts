@@ -85,7 +85,7 @@ describe('dependent-param resolution (raw props in getParams)', () => {
         expect(viaSetParams.getParams()).toEqual(new HDBScan({ min_cluster_size: 10 }).getParams());
         expect(viaSetParams.fitPredict(X)).toEqual(new HDBScan({ min_cluster_size: 10 }).fitPredict(X));
         // explicit min_samples still wins
-        expect(new HDBScan({ min_cluster_size: 10, min_samples: 3 }).getParams()).toMatchObject({ min_samples: 3 });
+        expect(new HDBScan({ min_cluster_size: 10, min_samples: 3 }).getParams()).toMatchObject({ minSamples: 3 });
     });
 
     it('OPTICS: setParams({eps}) rederives max_eps', () => {
@@ -93,6 +93,6 @@ describe('dependent-param resolution (raw props in getParams)', () => {
         viaSetParams.setParams({ eps: 2 });
         expect(viaSetParams.getParams()).toEqual(new OPTICS({ min_samples: 3, eps: 2 }).getParams());
         expect(viaSetParams.fitPredict(X)).toEqual(new OPTICS({ min_samples: 3, eps: 2 }).fitPredict(X));
-        expect(new OPTICS({ eps: 2, max_eps: 5 }).getParams()).toMatchObject({ max_eps: 5 });
+        expect(new OPTICS({ eps: 2, max_eps: 5 }).getParams()).toMatchObject({ maxEps: 5 });
     });
 });

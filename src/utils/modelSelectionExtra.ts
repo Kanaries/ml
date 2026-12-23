@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 /**
  * Extended model-selection utilities (sklearn-matching semantics):
  *  - splitters: ShuffleSplit, StratifiedShuffleSplit, GroupKFold,
@@ -50,10 +51,10 @@ function drawSeed(random: () => number): number {
 
 function validateXy(X: any[], y?: any[]): void {
     if (X.length < 2) {
-        throw new Error('X must contain at least 2 samples');
+        throw new InvalidInputError('X must contain at least 2 samples');
     }
     if (y && y.length !== X.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
 }
 
@@ -262,7 +263,7 @@ export class GroupKFold implements SplitterLike {
             throw new Error('GroupKFold requires a groups array');
         }
         if (groups.length !== X.length) {
-            throw new Error('X and groups must have the same length');
+            throw new InvalidInputError('X and groups must have the same length');
         }
         validateXy(X, y);
 
@@ -675,10 +676,10 @@ export function crossValidate(
         throw new Error('crossValidate requires a contract estimator (BaseEstimator with clone/setParams)');
     }
     if (X.length === 0 || y.length === 0) {
-        throw new Error('X and y must be non-empty');
+        throw new InvalidInputError('X and y must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
 
     const scorers = resolveMultiScoring(options.scoring);

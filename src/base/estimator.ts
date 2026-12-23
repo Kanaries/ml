@@ -5,8 +5,10 @@
  *  - accept a single props object in its constructor (positional overloads may
  *    be kept for backwards compatibility, but the props form is canonical);
  *  - implement `getParams()` returning exactly the props-object shape;
+ *  - pass its props through `resolveProps()`, which maps snake_case names and
+ *    rejects unknown ones;
  *  - be registered via `registerEstimator()` so it can be revived by
- *    `loadModel()`.
+ *    `loadModel()` and gets the shared input checks.
  *
  * `setParams`, `clone`, `toJSON` and `loadModel` are then provided generically
  * by `BaseEstimator`.
@@ -18,10 +20,16 @@
  * `registerSerializableClass()` (estimators are registered automatically).
  */
 
+import { InvalidInputError, InvalidParameterError, NotFittedError } from './errors';
+import { assertKnownParams, canonicalName, canonicalParams, type ParamAliases } from './params';
+import { assertFitShape, validateSampleWeight, validateX, validateY, type InputCheck } from './validation';
+
 export type Params = Record<string, unknown>;
 
 export const MODEL_FORMAT = '@kanaries/ml-model';
-export const MODEL_FORMAT_VERSION = 1;
+/** 2: camelCase parameter names and a recorded `nFeaturesIn`. */
+export const MODEL_FORMAT_VERSION = 2;
+const READABLE_FORMAT_VERSIONS = [1, 2];
 
 export interface SerializedModel {
     format: typeof MODEL_FORMAT;
@@ -46,13 +54,200 @@ export function registerSerializableClass(name: string, ctor: AnyCtor): void {
     serializableNames.set(ctor, name);
 }
 
-export function registerEstimator(name: string, ctor: AnyCtor): void {
+export interface EstimatorOptions {
+    /**
+     * How `X` is validated before the estimator's own code runs. Default:
+     * `dense`, or `any` when `acceptedInputKinds` lists no matrix.
+     */
+    input?: InputCheck;
+    /** Other names of parameters, `{ old: current }`, both in camelCase. */
+    aliases?: ParamAliases;
+    /** Parameters of an earlier version, with a sentence on what to do instead. */
+    removed?: Record<string, string>;
+    /** Can be used without `fit`, at least with some parameters. */
+    stateless?: boolean;
+    /** Parameter names, for a class that cannot list them without its required parameters. */
+    params?: readonly string[];
+}
+
+const estimatorOptions = new Map<AnyCtor, EstimatorOptions>();
+
+/**
+ * Make an estimator available to `loadModel()` and give it the checks every
+ * estimator shares: see `guardMethods()`.
+ */
+export function registerEstimator(name: string, ctor: AnyCtor, options: EstimatorOptions = {}): void {
     const existing = estimatorRegistry.get(name);
     if (existing && existing !== ctor) {
         throw new Error(`A different estimator is already registered as "${name}"`);
     }
     estimatorRegistry.set(name, ctor);
+    estimatorOptions.set(ctor, options);
     registerSerializableClass(name, ctor);
+    guardMethods(ctor);
+}
+
+/** The nearest registered class: the class itself, or the one a user extended. */
+function registeredClass(ctor: AnyCtor): AnyCtor | undefined {
+    for (let current: unknown = ctor; typeof current === 'function'; current = Object.getPrototypeOf(current)) {
+        if (estimatorOptions.has(current as AnyCtor)) return current as AnyCtor;
+    }
+    return undefined;
+}
+
+/**
+ * The name an estimator is registered under. Unlike `constructor.name`, it is
+ * still readable in the minified build.
+ */
+export function estimatorName(estimator: object | AnyCtor): string {
+    const ctor = (typeof estimator === 'function' ? estimator : estimator.constructor) as AnyCtor;
+    const registered = registeredClass(ctor);
+    return registered === undefined ? ctor.name : serializableNames.get(registered)!;
+}
+
+function optionsOf(ctor: AnyCtor): EstimatorOptions {
+    const registered = registeredClass(ctor);
+    return registered === undefined ? {} : estimatorOptions.get(registered)!;
+}
+
+// ---------------------------------------------------------------------------
+// Constructor parameters
+// ---------------------------------------------------------------------------
+
+const knownParams = new WeakMap<AnyCtor, string[]>();
+const resolvesOwnProps = new WeakSet<AnyCtor>();
+
+/** Parameter names of a class: the keys that `getParams()` returns. */
+function paramNames(ctor: AnyCtor): string[] {
+    let names = knownParams.get(ctor);
+    if (!names && optionsOf(ctor).params) names = [...optionsOf(ctor).params!];
+    if (!names) {
+        let model: BaseEstimator;
+        try {
+            model = new (ctor as new (props: object) => BaseEstimator)({});
+        } catch {
+            // has required parameters: read the names from an empty instance
+            model = Object.create(ctor.prototype) as BaseEstimator;
+        }
+        names = Object.keys(model.getParams());
+        knownParams.set(ctor, names);
+    }
+    return names;
+}
+
+/**
+ * Every constructor passes its props through here first:
+ * `props = resolveProps(KMeans, new.target, props)`. It rewrites snake_case and
+ * renamed keys to the current names, and throws for unknown ones.
+ */
+export function resolveProps<T extends object>(ctor: AnyCtor, target: AnyCtor, props: T): T {
+    if (props === null || typeof props !== 'object' || Array.isArray(props)) {
+        throw new InvalidParameterError(`${estimatorName(target)} takes its parameters as one object, for example { name: value }.`);
+    }
+    if (ctor === target) resolvesOwnProps.add(ctor);
+    // A subclass that already resolved the props may pass its parent more than
+    // its own parameters, e.g. Perceptron fixes the loss of SGDClassifier.
+    else if (resolvesOwnProps.has(target)) return props;
+    if (Object.keys(props).length === 0) return props;
+    const name = estimatorName(target);
+    const resolved = canonicalParams(name, props, optionsOf(target).aliases);
+    assertKnownParams(name, resolved, paramNames(target), optionsOf(target).removed);
+    return resolved as T;
+}
+
+// ---------------------------------------------------------------------------
+// Input checks shared by all estimators
+// ---------------------------------------------------------------------------
+
+const FIT_METHODS = ['fit', 'partialFit', 'fitPredict', 'fitTransform'];
+const FITTED_METHODS = [
+    'predict', 'predictProba', 'predictLogProba', 'predictStd', 'decisionFunction', 'scoreSamples',
+    'transform', 'mahalanobis', 'apply', 'kneighbors', 'radiusNeighbors',
+];
+const GUARDED = Symbol('guarded');
+
+type Method = ((this: BaseEstimator, ...args: unknown[]) => unknown) & { [GUARDED]?: true };
+
+/** Estimators whose guarded method is running; calls to their own methods pass. */
+const running = new WeakSet<BaseEstimator>();
+/** > 0 inside a call whose X was already scanned, so inner models need not repeat it. */
+let scanned = 0;
+
+function guard(method: string, original: Method): Method {
+    const fitting = FIT_METHODS.includes(method);
+    const guarded: Method = function (this: BaseEstimator, ...args: unknown[]) {
+        if (running.has(this)) return original.apply(this, args);
+        const { stateless = false, ...options } = optionsOf(this.constructor as AnyCtor);
+        const kinds = (this as { acceptedInputKinds?: readonly string[] }).acceptedInputKinds ?? ['dense'];
+        const input = options.input ?? (kinds.includes('dense') || kinds.includes('csr') ? 'dense' : 'any');
+        const caller = `${estimatorName(this)}.${method}`;
+        const X = args[0];
+        const isFitted = Object.prototype.hasOwnProperty.call(this, 'nFeaturesIn');
+        if (!fitting && !isFitted && !stateless) {
+            throw new NotFittedError(`${caller}: the model is not fitted; it must be fitted with fit() before calling ${method}().`);
+        }
+        let features: number | null = null;
+        const checksX = input !== 'any' && (fitting || X !== undefined);
+        if (checksX) {
+            const expected = fitting ? undefined : this.nFeaturesIn ?? undefined;
+            const shape = validateX(caller, X, input, { acceptsSparse: kinds.includes('csr'), expectedFeatures: expected, scan: scanned === 0 });
+            assertFitShape(caller, shape);
+            features = shape[1];
+        }
+        if (fitting) validateFitArguments(this, caller, original.length, args, input);
+        const scans = checksX && input === 'dense';
+        running.add(this);
+        if (scans) scanned++;
+        try {
+            const result = original.apply(this, args);
+            if (fitting) this.nFeaturesIn = features;
+            return result;
+        } finally {
+            running.delete(this);
+            if (scans) scanned--;
+        }
+    };
+    Object.defineProperty(guarded, 'length', { value: original.length, configurable: true });
+    Object.defineProperty(guarded, 'name', { value: method, configurable: true });
+    guarded[GUARDED] = true;
+    return guarded;
+}
+
+function validateFitArguments(model: BaseEstimator, caller: string, declared: number, args: unknown[], input: InputCheck): void {
+    const X = args[0] as { length?: number; shape?: readonly number[] } | null | undefined;
+    const rows = X?.shape?.[0] ?? X?.length ?? 0;
+    const type = model.estimatorType;
+    // fit(X, sampleWeight) for clusterers, fit(X, y, sampleWeight) otherwise
+    const weightIndex = type === 'cluster' ? 1 : 2;
+    const supervised = type === 'classifier' || type === 'regressor';
+    if (weightIndex === 2 && (supervised || (args[1] !== undefined && args[1] !== null && input !== 'any'))) {
+        validateY(caller, args[1], rows);
+    }
+    const sampleWeight = args[weightIndex];
+    if (sampleWeight === undefined || sampleWeight === null) return;
+    // the parameter list of fit() says whether the estimator uses weights
+    const { fit } = model as { fit?: Method };
+    if ((typeof fit === 'function' ? fit.length : declared) <= weightIndex) {
+        throw new InvalidInputError(`${caller}: ${estimatorName(model)} does not support sampleWeight.`);
+    }
+    validateSampleWeight(caller, sampleWeight, rows);
+}
+
+/**
+ * Wrap the fit and prediction methods of a class (and of the abstract classes
+ * it inherits them from) with the shared checks: X is a rectangular matrix of
+ * finite numbers, y and sampleWeight match it, sampleWeight is supported, the
+ * model is fitted, and X has as many features as it was fitted with.
+ */
+function guardMethods(ctor: AnyCtor): void {
+    for (let proto = ctor.prototype; proto && proto !== BaseEstimator.prototype && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+        for (const method of [...FIT_METHODS, ...FITTED_METHODS]) {
+            const descriptor = Object.getOwnPropertyDescriptor(proto, method);
+            const original = descriptor?.value as Method | undefined;
+            if (typeof original !== 'function' || original[GUARDED]) continue;
+            Object.defineProperty(proto, method, { ...descriptor, value: guard(method, original) });
+        }
+    }
 }
 
 export function getRegisteredEstimators(): ReadonlyMap<string, AnyCtor> {
@@ -213,7 +408,21 @@ export function decodeValue(value: unknown): unknown {
 // BaseEstimator
 // ---------------------------------------------------------------------------
 
+export type EstimatorType = 'classifier' | 'regressor' | 'cluster' | 'outlier' | 'transformer' | 'other';
+
 export abstract class BaseEstimator {
+    /**
+     * Number of features seen by `fit`; the property exists only on fitted
+     * models. `null` when X is not a numeric matrix, or for a model saved by
+     * version 1.x, which did not record it.
+     */
+    declare public nFeaturesIn?: number | null;
+
+    /** What kind of model this is, as in scikit-learn's `_estimator_type`. */
+    public get estimatorType(): EstimatorType {
+        return 'other';
+    }
+
     /**
      * Return the constructor parameters of this estimator, using exactly the
      * key names accepted by the props-object constructor. Must reflect current
@@ -228,14 +437,12 @@ export abstract class BaseEstimator {
      */
     public setParams(params: Params): this {
         const known = this.getParams();
-        for (const key of Object.keys(params)) {
-            if (!Object.prototype.hasOwnProperty.call(known, key)) {
-                throw new Error(`Invalid parameter "${key}" for estimator ${this.constructor.name}. ` +
-                    `Valid parameters are: ${Object.keys(known).join(', ')}.`);
-            }
-        }
-        const Ctor = this.constructor as new (props: Params) => this;
-        const fresh = new Ctor({ ...known, ...params });
+        const ctor = this.constructor as AnyCtor;
+        const name = estimatorName(this);
+        const changes = canonicalParams(name, params, optionsOf(ctor).aliases);
+        assertKnownParams(name, changes, Object.keys(known), optionsOf(ctor).removed);
+        const Ctor = ctor as unknown as new (props: Params) => this;
+        const fresh = new Ctor({ ...known, ...changes });
         // rebuild via property descriptors so non-enumerable hidden fields
         // (e.g. RNG closures) are replaced too, not silently kept
         for (const key of Object.getOwnPropertyNames(this)) {
@@ -281,7 +488,7 @@ export abstract class BaseEstimator {
     public static fromJSON<T extends BaseEstimator>(this: new (...args: never[]) => T, json: SerializedModel | string): T {
         const model = loadModel(json);
         if (!(model instanceof this)) {
-            throw new Error(`Serialized model is a ${model.constructor.name}, not a ${this.name}`);
+            throw new Error(`Serialized model is a ${estimatorName(model)}, not a ${estimatorName(this)}`);
         }
         return model;
     }
@@ -310,32 +517,85 @@ function cloneNestedEstimators(value: unknown): unknown {
 
 const LEGACY_STATE_KEYS: Record<string, Record<string, string>> = {
     LinearRegression: { coef: 'coefState' },
-    LogisticRegression: { weights: 'coefState' },
     RidgeRegression: { coef: 'coefState' },
     Ridge: { coef: 'coefState' },
     LassoRegression: { coef: 'coefState' },
     Lasso: { coef: 'coefState' },
     ElasticNet: { coef: 'coefState' },
-    SGDClassifier: { coef: 'coefState' },
-    Perceptron: { coef: 'coefState' },
+    SGDClassifier: { coef: 'weights', coefState: 'weights', intercept: 'biases' },
+    Perceptron: { coef: 'weights', coefState: 'weights', intercept: 'biases' },
+    KMeans: { centers: 'centersState', samplesY: 'labelsState', inertia: 'inertiaState' },
+    MiniBatchKMeans: { centers: 'centersState', labels: 'labelsState', inertia: 'inertiaState' },
+    EMeans: { centers: 'centersState', labels: 'labelsState', inertia: 'inertiaState' },
+    MeanShift: { centers: 'centersState' },
+    AgglomerativeClustering: { labels: 'labelsState' },
+    HDBScan: { labels: 'labelsState' },
+    SpectralClustering: { labels: 'labelsState' },
+    LinearSVR: { weights: 'coefState', bias: 'intercept' },
     SGDRegressor: { coef: 'coefState' },
     LinearDiscriminantAnalysis: { coef: 'coefState' },
     PolynomialRegression: { coef: 'polynomialCoef' },
+    DecisionTreeClassifier: { feature_number: 'featureNumber' },
+    DecisionTreeRegressor: { feature_number: 'featureNumber', min_sample_split: 'minSamplesSplit' },
+    ExtraTreeClassifier: { feature_number: 'featureNumber', max_features_prop: 'maxFeatures' },
+    ExtraTreeRegressor: { feature_number: 'featureNumber' },
+    AdaBoostRegressor: { estimator_weights: 'estimatorWeights' },
+    IsolationForest: { fitted_psi: 'fittedPsi' },
+    ColumnTransformer: { nFeaturesIn: 'nInputFeatures' },
+    KNNImputer: { nFeaturesIn: 'nInputFeatures' },
 };
 
-/** Preserve format-v1 models across private fitted-state field renames. */
-function migrateLegacyState(estimator: string, state: Record<string, unknown>): Record<string, unknown> {
-    const mapping = LEGACY_STATE_KEYS[estimator];
-    if (!mapping) return state;
-    const migrated = { ...state };
-    for (const [oldKey, newKey] of Object.entries(mapping)) {
-        if (Object.prototype.hasOwnProperty.call(migrated, oldKey)
-            && !Object.prototype.hasOwnProperty.call(migrated, newKey)) {
-            migrated[newKey] = migrated[oldKey];
-            delete migrated[oldKey];
+/** 1.x defaults that have changed, for payloads older than the parameter. */
+const LEGACY_PARAM_DEFAULTS: Record<string, Params> = {
+    LogisticRegression: { C: null },
+};
+
+/** 1.x models whose fitted state was laid out differently, not only named differently. */
+const LEGACY_STATE_UPDATES: Record<string, (state: Record<string, any>) => Record<string, unknown>> = {
+    LogisticRegression: ({ weights, coefState = weights, bias, coefMatrixState, biasState, classes }) => coefMatrixState?.length
+        ? { classes, weights: coefMatrixState, biases: biasState }
+        : { classes, weights: coefState?.length ? [coefState] : [], biases: [bias] },
+    // Two classes used to have one weight vector per class.
+    LinearSVC: ({ classes, weights, biases }) => classes.length === 2
+        ? { classes, weights: weights.slice(1), biases: biases.slice(1) }
+        : { classes, weights, biases },
+    RidgeClassifier: ({ classes, models }) => {
+        const kept = classes.length === 2 ? models.slice(1) : models;
+        return { classes, weights: kept.map((model: any) => model.coef), biases: kept.map((model: any) => model.intercept) };
+    },
+    // The threshold used to apply to anomalyScore, now to its negative.
+    IsolationForest: ({ offset, ...state }) => ({ ...state, offset: -offset }),
+    // `splitter` was a parameter without effect on a fitted tree.
+    ExtraTreeRegressor: ({ splitter, ...state }) => state,
+    // The pure L1 and L2 cases were delegated to another model.
+    ElasticNet: ({ edgeModel, ...state }) => edgeModel ? { ...state, intercept: edgeModel.intercept } : state,
+};
+
+/**
+ * Preserve format-v1 models across private field renames: the ones listed
+ * above, and the ones that only follow a renamed parameter.
+ */
+function migrateLegacyState(ctor: AnyCtor, estimator: string, state: Record<string, unknown>, model: object): Record<string, unknown> {
+    const renamed = LEGACY_STATE_KEYS[estimator] ?? {};
+    const has = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
+    state = LEGACY_STATE_UPDATES[estimator]?.(state) ?? state;
+    const migrated: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(state)) {
+        let name = has(renamed, key) ? renamed[key] : key;
+        if (name === key && !has(model, key)) {
+            const current = canonicalName(key, optionsOf(ctor).aliases);
+            if (has(model, current)) name = current;
         }
+        if (name === key || !has(state, name)) migrated[name] = value;
     }
     return migrated;
+}
+
+/** Parameters of a 1.x payload; ones that no longer exist had no effect on the fitted model. */
+function migrateLegacyParams(ctor: AnyCtor, estimator: string, params: object): object {
+    const known = paramNames(ctor);
+    const canonical = canonicalParams(estimator, { ...LEGACY_PARAM_DEFAULTS[estimator], ...params }, optionsOf(ctor).aliases);
+    return Object.fromEntries(Object.entries(canonical).filter(([key]) => known.includes(key)));
 }
 
 /** Revive any serialized estimator produced by `estimator.toJSON()`. */
@@ -344,22 +604,29 @@ export function loadModel(json: SerializedModel | string): BaseEstimator {
     if (model === null || typeof model !== 'object' || model.format !== MODEL_FORMAT) {
         throw new Error(`Not a ${MODEL_FORMAT} payload`);
     }
-    if (model.formatVersion !== MODEL_FORMAT_VERSION) {
-        throw new Error(`Unsupported model format version ${model.formatVersion} (supported: ${MODEL_FORMAT_VERSION})`);
+    if (!READABLE_FORMAT_VERSIONS.includes(model.formatVersion)) {
+        throw new Error(`Unsupported model format version ${model.formatVersion} (supported: ${READABLE_FORMAT_VERSIONS.join(', ')})`);
     }
     const Ctor = estimatorRegistry.get(model.estimator) as (new (props: unknown) => BaseEstimator) | undefined;
     if (!Ctor) {
         throw new Error(`Unknown estimator "${model.estimator}". ` +
             'Make sure the module defining it has been imported before calling loadModel().');
     }
-    const inst = new Ctor(decodeValue(model.params));
-    for (const key of Object.keys(inst)) {
-        delete (inst as unknown as Record<string, unknown>)[key];
-    }
-    const state = migrateLegacyState(model.estimator, model.state as Record<string, unknown>);
-    for (const key of Object.keys(state)) {
+    const legacy = model.formatVersion === 1;
+    const params = decodeValue(model.params) as object;
+    const inst = new Ctor(legacy ? migrateLegacyParams(Ctor, model.estimator, params) : params);
+    let state: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(model.state)) {
         assertSafeKey(key);
-        (inst as unknown as Record<string, unknown>)[key] = decodeValue(state[key]);
+        state[key] = decodeValue(value);
     }
+    if (legacy) {
+        state = migrateLegacyState(Ctor, model.estimator, state, inst);
+    } else {
+        for (const key of Object.keys(inst)) delete (inst as unknown as Record<string, unknown>)[key];
+    }
+    Object.assign(inst, state);
+    // 1.x did not record whether the model was fitted: leave it to its own checks
+    if (legacy && inst.nFeaturesIn === undefined) inst.nFeaturesIn = null;
     return inst;
 }

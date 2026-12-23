@@ -1,48 +1,48 @@
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 
 export interface MeanShiftProps {
     /** kernel bandwidth (neighborhood radius used when shifting points) */
     bandwidth?: number;
     /** maximum number of shifting iterations */
-    max_iter?: number;
+    maxIter?: number;
     /** distance metric name */
-    distanceType?: Distance.IDistanceType;
+    metric?: Distance.IDistanceType;
 }
 
 export class MeanShift extends ClusterBase {
     private bandwidth: number;
-    private centers: number[][];
-    private max_iter: number;
-    private distanceType: Distance.IDistanceType;
-    constructor(props?: MeanShiftProps);
+    private centersState: number[][] = [];
+    private maxIter: number;
+    private metric: Distance.IDistanceType;
+    constructor(props?: ParamsInput<MeanShiftProps>);
     /** @deprecated positional form; prefer the props-object constructor */
-    constructor(bandwidth?: number, max_iter?: number, distanceType?: Distance.IDistanceType);
-    constructor(arg0: MeanShiftProps | number = {}, maxIterArg: number = 300, distanceTypeArg: Distance.IDistanceType = 'euclidean') {
+    constructor(bandwidth?: number, maxIter?: number, metric?: Distance.IDistanceType);
+    constructor(arg0: MeanShiftProps | number = {}, maxIterArg: number = 300, metricArg: Distance.IDistanceType = 'euclidean') {
         super();
         const props: MeanShiftProps = typeof arg0 === 'number'
-            ? { bandwidth: arg0, max_iter: maxIterArg, distanceType: distanceTypeArg }
-            : arg0;
-        const { bandwidth = 1, max_iter = 300, distanceType = 'euclidean' } = props;
+            ? { bandwidth: arg0, maxIter: maxIterArg, metric: metricArg }
+            : resolveProps(MeanShift, new.target, arg0);
+        const { bandwidth = 1, maxIter = 300, metric = 'euclidean' } = props;
         this.bandwidth = bandwidth;
-        this.centers = [];
-        this.max_iter = max_iter;
-        this.distanceType = distanceType;
-        Distance.useDistance(distanceType); // validate the metric name eagerly
+        this.maxIter = maxIter;
+        this.metric = metric;
+        Distance.useDistance(metric); // validate the metric name eagerly
     }
 
     public getParams(): Params {
         return {
             bandwidth: this.bandwidth,
-            max_iter: this.max_iter,
-            distanceType: this.distanceType,
+            maxIter: this.maxIter,
+            metric: this.metric,
         };
     }
 
     /** resolved lazily from the metric name so instances stay JSON-serializable */
     private get distance(): Distance.IDistance {
-        return Distance.useDistance(this.distanceType);
+        return Distance.useDistance(this.metric);
     }
 
     private shiftPoint(point: number[], samplesX: number[][]): number[] {
@@ -62,9 +62,9 @@ export class MeanShift extends ClusterBase {
         return mean;
     }
 
-    public fitPredict(samplesX: number[][]): number[] {
+    public fit(samplesX: number[][]): void {
         let centers = samplesX.map(p => [...p]);
-        for (let iter = 0; iter < this.max_iter; iter++) {
+        for (let iter = 0; iter < this.maxIter; iter++) {
             let moved = false;
             for (let i = 0; i < centers.length; i++) {
                 const newCenter = this.shiftPoint(centers[i], samplesX);
@@ -77,40 +77,39 @@ export class MeanShift extends ClusterBase {
         }
         const distance = this.distance;
         const uniqueCenters: number[][] = [];
-        const labels = new Array(samplesX.length);
-        for (let i = 0; i < centers.length; i++) {
-            let label = -1;
-            for (let j = 0; j < uniqueCenters.length; j++) {
-                if (distance(centers[i], uniqueCenters[j]) <= this.bandwidth / 2) {
-                    label = j;
-                    break;
-                }
-            }
-            if (label === -1) {
-                label = uniqueCenters.length;
-                uniqueCenters.push(centers[i]);
-            }
-            labels[i] = label;
+        for (const center of centers) {
+            if (!uniqueCenters.some(other => distance(center, other) <= this.bandwidth / 2)) uniqueCenters.push(center);
         }
         // assign each original sample to nearest center
-        for (let i = 0; i < samplesX.length; i++) {
-            let nearest = 0;
-            let nearestDis = Infinity;
-            for (let j = 0; j < uniqueCenters.length; j++) {
-                const dis = distance(samplesX[i], uniqueCenters[j]);
-                if (dis < nearestDis) {
-                    nearestDis = dis;
-                    nearest = j;
-                }
-            }
-            labels[i] = nearest;
-        }
-        this.centers = uniqueCenters;
-        return labels;
+        this.centersState = uniqueCenters;
+        this.labelsState = this.predict(samplesX);
     }
 
-    public getCentroids() {
-        return this.centers;
+    /** Cluster with the closest center. */
+    public predict(X: number[][]): number[] {
+        const distance = this.distance;
+        return X.map(row => {
+            let nearest = 0;
+            let nearestDis = Infinity;
+            this.centersState.forEach((center, k) => {
+                const dis = distance(row, center);
+                if (dis < nearestDis) {
+                    nearestDis = dis;
+                    nearest = k;
+                }
+            });
+            return nearest;
+        });
+    }
+
+    /** One row per cluster. */
+    public get clusterCenters(): number[][] {
+        return this.centersState.map(row => row.slice());
+    }
+
+    /** @deprecated use `clusterCenters` */
+    public getCentroids(): number[][] {
+        return this.clusterCenters;
     }
 }
-registerEstimator('MeanShift', MeanShift);
+registerEstimator('MeanShift', MeanShift, { aliases: { distanceType: 'metric' } });

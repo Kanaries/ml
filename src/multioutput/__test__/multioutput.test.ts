@@ -1,6 +1,7 @@
 import { ClassifierBase } from '../../base';
 import { Params, getRegisteredEstimators, loadModel, registerEstimator } from '../../base/estimator';
 import { makeBlobs } from '../../datasets';
+import { RidgeClassifier } from '../../linear/ridgeClassifier';
 import { RidgeRegression } from '../../linear/ridgeRegression';
 import { DecisionTreeClassifier } from '../../tree/decisionTreeClassifier';
 import { accuracyScore, r2Score } from '../../metrics';
@@ -185,7 +186,7 @@ describe('MultiOutputClassifier', () => {
 
     it('predictProba throws when the members lack it', () => {
         const { X, Y } = blobData();
-        const moc = new MultiOutputClassifier({ estimator: makeDT() });
+        const moc = new MultiOutputClassifier({ estimator: new RidgeClassifier() });
         moc.fit(X, Y);
         expect(() => moc.predictProba(X)).toThrow(/predictProba/);
     });

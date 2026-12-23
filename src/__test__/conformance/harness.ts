@@ -6,6 +6,7 @@
  * the BaseEstimator contract: registration, getParams/setParams, clone,
  * deterministic refit, and serialize → revive → identical-behavior parity.
  */
+import { InvalidInputError, InvalidParameterError, NotFittedError } from '../../base/errors';
 import { BaseEstimator, getRegisteredEstimators, loadModel } from '../../base/estimator';
 import {
     coefficientImportances,
@@ -53,6 +54,14 @@ export interface EstimatorSpec {
      * has irreducible randomness). The serialization parity check still runs.
      */
     nonDeterministic?: boolean;
+    /** Input policy given to registerEstimator(); `any` accepts almost everything. */
+    input?: 'missing' | 'any';
+    /** Works without fit(), like Normalizer or the prior of a Gaussian process. */
+    stateless?: boolean;
+    /** Methods that exist but are refused with these parameters. */
+    unavailable?: string[];
+    /** predict() and predictProba() come from separate models, as in SVC. */
+    probabilitiesMayDisagree?: boolean;
 }
 
 const DATASETS: Record<DatasetName, () => Dataset> = {
@@ -126,10 +135,112 @@ function runFitted(est: BaseEstimator, kind: EstimatorKind, data: Dataset): unkn
     }
 }
 
+type Method = (...args: unknown[]) => unknown;
+const methodOf = (est: BaseEstimator, name: string): Method | undefined => {
+    const method = (est as unknown as Record<string, Method | undefined>)[name];
+    return typeof method === 'function' ? method.bind(est) : undefined;
+};
+
+/** The shared contract on parameters, input and output of docs/estimator-contract.md. */
+function checkContract(spec: EstimatorSpec, data: Dataset): void {
+    const supervised = spec.kind === 'classifier' || spec.kind === 'regressor';
+    const fitMethod = spec.kind === 'embedding' ? 'fitTransform' : 'fit';
+    const fit = (est: BaseEstimator, X: unknown, y: unknown = data.y, ...rest: unknown[]) =>
+        spec.kind === 'cluster' ? methodOf(est, 'fit')!(X, ...rest) : methodOf(est, fitMethod)!(X, y, ...rest);
+
+    it('rejects unknown constructor parameters', () => {
+        const Ctor = spec.create().constructor as new (props: object) => BaseEstimator;
+        expect(() => new Ctor({ ...spec.create().getParams(), definitelyNotAParam: 1 })).toThrow(InvalidParameterError);
+    });
+
+    it('reports camelCase parameters and accepts their snake_case names', () => {
+        const params = spec.create().getParams();
+        for (const [name, value] of Object.entries(params)) {
+            expect(name).not.toMatch(/_/);
+            const alias = name.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+            // capital abbreviations such as C, SVMType or L1 have no such alias
+            if (/^[a-z]+(?:[A-Z][a-z]+)+$/.test(name)) expect(spec.create().setParams({ [alias]: value }).getParams()).toEqual(params);
+        }
+    });
+
+    it('rejects bad training input with a named error', () => {
+        const withCell = (value: unknown) => data.X.map((row, i) => (i === 1 ? [value, ...row.slice(1)] : row));
+        const badInputs = spec.input === 'any' ? (spec.stateless ? [] : [[]]) : [
+            [], [[]], data.X[0], withCell(Infinity), withCell('1'), [data.X[0].slice(1), ...data.X.slice(1)],
+            ...(spec.input === 'missing' ? [] : [withCell(NaN)]),
+        ];
+        for (const X of badInputs) {
+            expect(() => fit(spec.create(), X)).toThrow(InvalidInputError);
+        }
+        if (!supervised) return;
+        for (const y of [undefined, [], data.y.slice(1), [NaN, ...data.y.slice(1)]]) {
+            const est = spec.create();
+            expect(() => methodOf(est, 'fit')!(data.X, y)).toThrow(InvalidInputError);
+        }
+    });
+
+    it('rejects prediction before fit and with another number of features', () => {
+        const fitted = spec.create();
+        fitAndRun(fitted, spec.kind, data);
+        for (const name of ['predict', 'predictProba', 'decisionFunction', 'scoreSamples', 'transform', 'mahalanobis']) {
+            if (!methodOf(fitted, name) || spec.unavailable?.includes(name)) continue;
+            const wrong = data.X.map(row => [...row, 0]);
+            if (spec.input !== 'any') {
+                expect(() => methodOf(fitted, name)!(wrong)).toThrow(InvalidInputError);
+                expect(() => methodOf(fitted, name)!([])).toThrow(InvalidInputError);
+            }
+            if (!spec.stateless) expect(() => methodOf(spec.create(), name)!(data.X)).toThrow(NotFittedError);
+        }
+    });
+
+    it('uses sampleWeight or refuses it', () => {
+        if (spec.kind === 'embedding' || spec.kind === 'transformer') return;
+        const weights = data.X.map((_, i) => 1 + (i % 3));
+        try {
+            fit(spec.create(), data.X, data.y, weights);
+        } catch (error) {
+            expect((error as Error).message).toMatch(/does not support sampleWeight/);
+            return;
+        }
+        for (const bad of [weights.slice(1), [-1, ...weights.slice(1)], weights.map(() => 0)]) {
+            expect(() => fit(spec.create(), data.X, data.y, bad)).toThrow(InvalidInputError);
+        }
+    });
+
+    if (spec.kind === 'classifier') it('returns probabilities that agree with predict', () => {
+        const est = spec.create();
+        const labels = fitAndRun(est, spec.kind, data) as number[];
+        const predictProba = methodOf(est, 'predictProba');
+        if (!predictProba || spec.unavailable?.includes('predictProba')) return;
+        const classes = Array.from(new Set(data.y)).sort((a, b) => a - b);
+        (predictProba(data.X) as number[][]).forEach((row, i) => {
+            expect(row).toHaveLength(classes.length);
+            expect(row.every(p => p >= 0 && p <= 1 + 1e-12)).toBe(true);
+            expect(row.reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 9);
+            if (!spec.probabilitiesMayDisagree) expect(row[classes.indexOf(labels[i])]).toBeCloseTo(Math.max(...row), 9);
+        });
+    });
+
+    if (spec.kind === 'cluster') it('has fit() and labels, equal to fitPredict()', () => {
+        const est = spec.create();
+        fit(est, data.X);
+        const labels = (est as unknown as { labels: number[] }).labels;
+        expect(labels).toHaveLength(data.X.length);
+        if (!spec.nonDeterministic) expect(methodOf(spec.create(), 'fitPredict')!(data.X)).toEqual(labels);
+    });
+
+    if (spec.kind === 'outlier') it('labels outliers -1 and inliers 1', () => {
+        const labels = fitAndRun(spec.create(), spec.kind, data) as number[];
+        expect(labels.every(label => label === 1 || label === -1)).toBe(true);
+    });
+}
+
 export function runEstimatorConformance(specs: EstimatorSpec[]): void {
     for (const spec of specs) {
         const data = DATASETS[spec.dataset ?? DEFAULT_DATASET[spec.kind]]();
         describe(`${spec.name} conformance`, () => {
+            checkContract(spec, data);
+
             it('is registered under its declared name', () => {
                 const est = spec.create();
                 expect(getRegisteredEstimators().get(spec.name)).toBe(est.constructor);

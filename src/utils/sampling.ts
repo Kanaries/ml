@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import { createRandomGenerator } from './random';
 
 export function std<T = any> (arr: T[], size: number, rng: () => number = Math.random): T[] {
@@ -181,10 +182,10 @@ export function trainTestSplit<X = any, Y = any>(
 ): TrainTestSplitResult<X, Y> {
     const sampleCount = X.length;
     if (sampleCount < 2) {
-        throw new Error('X must contain at least 2 samples');
+        throw new InvalidInputError('X must contain at least 2 samples');
     }
     if (y && y.length !== sampleCount) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
     if (options.stratify && options.stratify.length !== sampleCount) {
         throw new Error('stratify must have the same length as X');

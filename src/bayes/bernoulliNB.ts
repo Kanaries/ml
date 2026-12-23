@@ -1,7 +1,9 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { NaiveBayesBase } from './naiveBayes';
 import { forEachNonZeroInRow, matrixShape, type NumericMatrix } from '../data';
-import { ensureClassPrior, validateMatrix, validateXY } from './utils';
+import { classLogPriorFromCounts, ensureClassPrior } from './utils';
 
 export interface BernoulliNBProps {
     alpha?: number;
@@ -10,23 +12,25 @@ export interface BernoulliNBProps {
     classPrior?: number[] | null;
 }
 
-export class BernoulliNB extends ClassifierBase {
-    public readonly acceptedInputKinds = ['dense', 'csr'] as const;
+export class BernoulliNB extends NaiveBayesBase {
     private alpha: number;
     private binarize: number | null;
     private fitPrior: boolean;
     private classPrior: number[] | null;
 
-    private classes: number[] = [];
     private classCount: number[] = [];
     private featureCount: number[][] = [];
     private classLogPrior: number[] = [];
     private featureLogProb: number[][] = [];
     private negLogProb: number[][] = [];
 
-    constructor(props: BernoulliNBProps = {}) {
+    constructor(props: ParamsInput<BernoulliNBProps> = {}) {
         super();
+        props = resolveProps(BernoulliNB, new.target, props);
         const { alpha = 1.0, binarize = 0.0, fitPrior = true, classPrior = null } = props;
+        if (!Number.isFinite(alpha) || alpha < 0) {
+            throw new InvalidParameterError('alpha must be a finite number >= 0');
+        }
         this.alpha = alpha;
         this.binarize = binarize;
         this.fitPrior = fitPrior;
@@ -46,23 +50,15 @@ export class BernoulliNB extends ClassifierBase {
         return this.binarize === null ? value : (value > this.binarize ? 1 : 0);
     }
 
-    public fit(trainX: NumericMatrix, trainY: number[]): void {
-        validateXY(trainX, trainY);
-        this.classes = Array.from(new Set(trainY)).sort((a, b) => a - b);
+    public fit(trainX: NumericMatrix, trainY: number[], sampleWeight?: number[]): void {
+        const { classes, codes, weights, classCount } = this.encodeTargets(trainY, sampleWeight);
+        this.classes = classes;
         const nClasses = this.classes.length;
         const [nSamples, nFeatures] = matrixShape(trainX);
         const prior = ensureClassPrior(this.classPrior, nClasses, 'classPrior');
 
-        this.classCount = new Array(nClasses).fill(0);
+        this.classCount = classCount;
         this.featureCount = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
-
-        const classIndex = new Map<number, number>();
-        this.classes.forEach((c, i) => classIndex.set(c, i));
-
-        for (let i = 0; i < nSamples; i++) {
-            const idx = classIndex.get(trainY[i])!;
-            this.classCount[idx] += 1;
-        }
 
         // A negative threshold makes implicit sparse zeros active. In the
         // binarize=null case raw feature values are retained, matching
@@ -74,22 +70,14 @@ export class BernoulliNB extends ClassifierBase {
             }
         }
         for (let i = 0; i < nSamples; i++) {
-            const idx = classIndex.get(trainY[i])!;
+            const idx = codes[i];
             forEachNonZeroInRow(trainX, i, (j, value) => {
-                this.featureCount[idx][j] += this.transformedValue(value) - implicitValue;
+                this.featureCount[idx][j] += weights[i] * (this.transformedValue(value) - implicitValue);
             });
         }
 
         // class log prior
-        if (prior) {
-            this.classLogPrior = prior.map(p => Math.log(p));
-        } else if (this.fitPrior) {
-            // sklearn never smooths the class prior with alpha
-            const totalCount = this.classCount.reduce((a, b) => a + b, 0);
-            this.classLogPrior = this.classCount.map(c => Math.log(c / totalCount));
-        } else {
-            this.classLogPrior = new Array(nClasses).fill(Math.log(1 / nClasses));
-        }
+        this.classLogPrior = classLogPriorFromCounts(this.classCount, this.fitPrior, prior);
 
         // feature log prob
         this.featureLogProb = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
@@ -105,11 +93,8 @@ export class BernoulliNB extends ClassifierBase {
         }
     }
 
-    private jointLogLikelihood(X: NumericMatrix): number[][] {
+    protected jointLogLikelihood(X: NumericMatrix): number[][] {
         const [nSamples, nFeatures] = matrixShape(X);
-        if (nFeatures !== this.featureLogProb[0].length) {
-            throw new Error('input feature size does not match fitted model');
-        }
         const nClasses = this.classes.length;
         const jll: number[][] = Array.from({ length: nSamples }, () => new Array(nClasses).fill(0));
         const implicitValue = this.transformedValue(0);
@@ -132,27 +117,6 @@ export class BernoulliNB extends ClassifierBase {
             }
         }
         return jll;
-    }
-
-    public predict(testX: NumericMatrix): number[] {
-        if (this.classes.length === 0) throw new Error('BernoulliNB must be fitted before calling predict');
-        const [nSamples] = matrixShape(testX);
-        if (nSamples === 0) return [];
-        validateMatrix(testX);
-        const jll = this.jointLogLikelihood(testX);
-        const preds: number[] = [];
-        for (const row of jll) {
-            let best = 0;
-            let max = row[0];
-            for (let i = 1; i < row.length; i++) {
-                if (row[i] > max) {
-                    max = row[i];
-                    best = i;
-                }
-            }
-            preds.push(this.classes[best]);
-        }
-        return preds;
     }
 }
 registerEstimator('BernoulliNB', BernoulliNB);

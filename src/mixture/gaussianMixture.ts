@@ -1,3 +1,4 @@
+import { InvalidParameterError } from '../base/errors';
 /**
  * Gaussian Mixture Model fitted with full expectation-maximization,
  * mirroring sklearn.mixture.GaussianMixture (camelCase params).
@@ -9,7 +10,8 @@
  * the best of `nInit` runs (highest lower bound) is kept.
  */
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 import { logsumexp, spdInverse } from './math';
 import {
@@ -83,8 +85,9 @@ export class GaussianMixture extends ClusterBase {
     private lowerBound_: number;
     private lowerBoundHistory_: number[];
 
-    constructor(props: GaussianMixtureProps = {}) {
+    constructor(props: ParamsInput<GaussianMixtureProps> = {}) {
         super();
+        props = resolveProps(GaussianMixture, new.target, props);
         const {
             nComponents = 1,
             covarianceType = 'full',
@@ -99,23 +102,23 @@ export class GaussianMixture extends ClusterBase {
             precisionsInit,
         } = props;
         if (!Number.isInteger(nComponents) || nComponents < 1) {
-            throw new Error(`nComponents must be a positive integer (got ${nComponents})`);
+            throw new InvalidParameterError(`nComponents must be a positive integer (got ${nComponents})`);
         }
         if (!COVARIANCE_TYPES.includes(covarianceType)) {
-            throw new Error(`Invalid covarianceType "${covarianceType}". Valid types: ${COVARIANCE_TYPES.join(', ')}.`);
+            throw new InvalidParameterError(`Invalid covarianceType "${covarianceType}". Valid types: ${COVARIANCE_TYPES.join(', ')}.`);
         }
-        if (!(tol >= 0)) throw new Error(`tol must be non-negative (got ${tol})`);
-        if (!(regCovar >= 0)) throw new Error(`regCovar must be non-negative (got ${regCovar})`);
-        if (!Number.isInteger(maxIter) || maxIter < 1) throw new Error(`maxIter must be a positive integer (got ${maxIter})`);
-        if (!Number.isInteger(nInit) || nInit < 1) throw new Error(`nInit must be a positive integer (got ${nInit})`);
+        if (!(tol >= 0)) throw new InvalidParameterError(`tol must be non-negative (got ${tol})`);
+        if (!(regCovar >= 0)) throw new InvalidParameterError(`regCovar must be non-negative (got ${regCovar})`);
+        if (!Number.isInteger(maxIter) || maxIter < 1) throw new InvalidParameterError(`maxIter must be a positive integer (got ${maxIter})`);
+        if (!Number.isInteger(nInit) || nInit < 1) throw new InvalidParameterError(`nInit must be a positive integer (got ${nInit})`);
         if (initParams !== 'kmeans' && initParams !== 'random') {
-            throw new Error(`Invalid initParams "${initParams}". Valid values: kmeans, random.`);
+            throw new InvalidParameterError(`Invalid initParams "${initParams}". Valid values: kmeans, random.`);
         }
         if (weightsInit && weightsInit.length !== nComponents) {
-            throw new Error(`weightsInit must have length nComponents=${nComponents} (got ${weightsInit.length})`);
+            throw new InvalidParameterError(`weightsInit must have length nComponents=${nComponents} (got ${weightsInit.length})`);
         }
         if (meansInit && meansInit.length !== nComponents) {
-            throw new Error(`meansInit must have nComponents=${nComponents} rows (got ${meansInit.length})`);
+            throw new InvalidParameterError(`meansInit must have nComponents=${nComponents} rows (got ${meansInit.length})`);
         }
         this.nComponents = nComponents;
         this.covarianceType = covarianceType;
@@ -253,6 +256,7 @@ export class GaussianMixture extends ClusterBase {
         this.nIter = best!.nIter;
         this.lowerBound_ = best!.lowerBound;
         this.lowerBoundHistory_ = best!.lowerBoundHistory;
+        this.labelsState = this.predict(X);
         return this;
     }
 
@@ -283,11 +287,6 @@ export class GaussianMixture extends ClusterBase {
             const norm = logsumexp(row);
             return row.map((v) => Math.exp(v - norm));
         });
-    }
-
-    public fitPredict(X: number[][]): number[] {
-        this.fit(X);
-        return this.predict(X);
     }
 
     /** per-sample log-likelihood log p(xᵢ) under the mixture */

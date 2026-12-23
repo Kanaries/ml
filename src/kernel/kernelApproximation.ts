@@ -1,4 +1,6 @@
-import { Params, TransformerBase, registerEstimator } from '../base';
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
+import { Params, TransformerBase, registerEstimator, resolveProps } from '../base';
+import type { ParamsInput } from '../base/params';
 import { NumericMatrix, forEachNonZeroInRow, isCSRMatrix, matrixShape } from '../data';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 import { kernelFunction } from '../svm/smo';
@@ -21,10 +23,10 @@ function validateSampling(nComponents: number, randomState?: number): void {
 
 function validateNumericInput(X: NumericMatrix): void {
     if (isCSRMatrix(X)) {
-        if (X.nRows === 0 || X.nCols === 0) throw new Error('X must be a non-empty matrix');
+        if (X.nRows === 0 || X.nCols === 0) throw new InvalidInputError('X must be a non-empty matrix');
         for (let i = 0; i < X.nRows; i++) {
             X.forEachNonZeroInRow(i, (_, value) => {
-                if (!Number.isFinite(value)) throw new Error('X must contain finite values');
+                if (!Number.isFinite(value)) throw new InvalidInputError('X must contain finite values');
             });
         }
     } else {
@@ -70,11 +72,12 @@ export class RBFSampler extends TransformerBase<NumericMatrix> {
     private weights: number[][] = [];
     private offsets: number[] = [];
 
-    constructor({ nComponents = 100, gamma = 1, randomState }: RBFSamplerProps = {}) {
+    constructor(props: ParamsInput<RBFSamplerProps> = {}) {
         super();
+        const { nComponents = 100, gamma = 1, randomState } = resolveProps(RBFSampler, new.target, props);
         validateSampling(nComponents, randomState);
         if (gamma !== 'scale' && (!Number.isFinite(gamma) || gamma < 0)) {
-            throw new Error("gamma must be a non-negative finite number or 'scale'");
+            throw new InvalidParameterError("gamma must be a non-negative finite number or 'scale'");
         }
         this.nComponents = nComponents;
         this.gamma = gamma;
@@ -105,7 +108,7 @@ export class RBFSampler extends TransformerBase<NumericMatrix> {
         if (this.weights.length === 0) throw new Error('RBFSampler is not fitted');
         validateNumericInput(X);
         const [rows, columns] = matrixShape(X);
-        if (columns !== this.weights.length) throw new Error('X must match the fitted feature count');
+        if (columns !== this.weights.length) throw new InvalidInputError('X must match the fitted feature count');
         const scale = Math.sqrt(2 / this.nComponents);
         return Array.from({ length: rows }, (_, row) => {
             const projection = new Array<number>(this.nComponents).fill(0);
@@ -177,13 +180,16 @@ export class Nystroem extends TransformerBase {
     private indices: number[] = [];
     private basisNormalization: number[][] = [];
 
-    constructor({ nComponents = 100, randomState, kernel = 'rbf', gamma = null, degree = 3, coef0 = 1 }: NystroemProps = {}) {
+    constructor(props: ParamsInput<NystroemProps> = {}) {
         super();
+        const {
+            nComponents = 100, randomState, kernel = 'rbf', gamma = null, degree = 3, coef0 = 1,
+        } = resolveProps(Nystroem, new.target, props);
         validateSampling(nComponents, randomState);
-        if (!['linear', 'rbf', 'poly', 'cosine'].includes(kernel)) throw new Error('unsupported Nystroem kernel');
-        if (gamma !== null && (!Number.isFinite(gamma) || gamma < 0)) throw new Error('gamma must be null or non-negative and finite');
-        if (!Number.isInteger(degree) || degree < 1) throw new Error('degree must be a positive integer');
-        if (!Number.isFinite(coef0)) throw new Error('coef0 must be finite');
+        if (!['linear', 'rbf', 'poly', 'cosine'].includes(kernel)) throw new InvalidParameterError('unsupported Nystroem kernel');
+        if (gamma !== null && (!Number.isFinite(gamma) || gamma < 0)) throw new InvalidParameterError('gamma must be null or non-negative and finite');
+        if (!Number.isInteger(degree) || degree < 1) throw new InvalidParameterError('degree must be a positive integer');
+        if (!Number.isFinite(coef0)) throw new InvalidParameterError('coef0 must be finite');
         this.nComponents = nComponents;
         this.randomState = randomState;
         this.kernel = kernel;
@@ -242,7 +248,7 @@ export class Nystroem extends TransformerBase {
     public transform(X: number[][]): number[][] {
         if (this.landmarks.length === 0) throw new Error('Nystroem is not fitted');
         const columns = validateMatrix(X);
-        if (columns !== this.landmarks[0].length) throw new Error('X must match the fitted feature count');
+        if (columns !== this.landmarks[0].length) throw new InvalidInputError('X must match the fitted feature count');
         return X.map(row => {
             const embedded = this.landmarks.map(landmark => this.similarity(row, landmark));
             return this.basisNormalization.map(weights => {

@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { OutlierBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { MinCovDet, MinCovDetProps } from './minCovDet';
 
 export interface EllipticEnvelopeProps extends MinCovDetProps { contamination?: number; }
@@ -10,15 +12,16 @@ export class EllipticEnvelope extends OutlierBase {
     private robustCovariance?: MinCovDet;
     private offsetState = 0;
 
-    constructor(props: EllipticEnvelopeProps = {}) {
+    constructor(props: ParamsInput<EllipticEnvelopeProps> = {}) {
         super();
+        props = resolveProps(EllipticEnvelope, new.target, props);
         const { contamination = 0.1, ...covarianceProps } = props;
-        if (!(contamination > 0) || contamination > 0.5) throw new Error('contamination must be in (0, 0.5]');
+        if (!(contamination > 0) || contamination > 0.5) throw new InvalidParameterError('contamination must be in (0, 0.5]');
         this.contamination = contamination;
         this.covarianceProps = covarianceProps;
     }
 
-    public getParams(): Params { return { contamination: this.contamination, ...this.covarianceProps }; }
+    public getParams(): Params { return { contamination: this.contamination, ...new MinCovDet(this.covarianceProps).getParams() }; }
 
     public fit(X: number[][]): void {
         this.robustCovariance = new MinCovDet(this.covarianceProps);

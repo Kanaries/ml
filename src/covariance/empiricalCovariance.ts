@@ -1,5 +1,6 @@
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { dot, logDetSymmetricPositive, pseudoInverseSymmetric, validateMatrix } from '../utils/numerics';
 
 export interface EmpiricalCovarianceProps { assumeCentered?: boolean; }
@@ -14,7 +15,7 @@ export function empiricalMoments(X: number[][], assumeCentered: boolean): { loca
 
 export class EmpiricalCovariance extends BaseEstimator {
     protected assumeCentered: boolean; protected locationState: number[] = []; protected covarianceState: number[][] = []; protected precisionState: number[][] = [];
-    constructor(props: EmpiricalCovarianceProps = {}) { super(); this.assumeCentered = props.assumeCentered ?? false; }
+    constructor(props: ParamsInput<EmpiricalCovarianceProps> = {}) { super(); props = resolveProps(EmpiricalCovariance, new.target, props); this.assumeCentered = props.assumeCentered ?? false; }
     public getParams(): Params { return { assumeCentered: this.assumeCentered }; }
     protected setEstimate(location: number[], covariance: number[][]): void {
         this.locationState = location.slice(); this.covarianceState = covariance.map(row => row.slice()); this.precisionState = pseudoInverseSymmetric(covariance);

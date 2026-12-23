@@ -1,20 +1,16 @@
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils';
 import { resolveSubsetSize, SubsetSizeOption } from '../utils/paramResolvers';
 import { DecisionTreeClassifier, DecisionTreeProps } from '../tree';
+import { argmaxClass, encodeClasses } from '../tree/baseTreeClassifier';
+import { drawRows } from './bagging';
+import { averageProbabilities, memberClasses, type ClassifierMember } from './forest';
 import { definedProps } from './utils';
 
-function bootstrapSample(X: number[][], y: number[], random: () => number, sampleCount?: number) {
-    const size = sampleCount ?? X.length;
-    const sampleX: number[][] = [];
-    const sampleY: number[] = [];
-    for (let i = 0; i < size; i++) {
-        const index = Math.floor(random() * X.length);
-        sampleX.push(X[index]);
-        sampleY.push(y[index]);
-    }
-    return { sampleX, sampleY };
+export interface BaggingMember extends ClassifierMember {
+    fit(X: number[][], y: number[]): void;
 }
 
 export interface BaggingClassifierProps extends DecisionTreeProps {
@@ -23,7 +19,7 @@ export interface BaggingClassifierProps extends DecisionTreeProps {
     maxSamples?: SubsetSizeOption;
     bootstrap?: boolean;
     randomState?: number;
-    estimatorFactory?: (seed?: number) => { fit(X: number[][], y: number[]): void; predict(X: number[][]): number[] };
+    estimatorFactory?: (seed?: number) => BaggingMember;
 }
 
 export class BaggingClassifier extends ClassifierBase {
@@ -31,13 +27,15 @@ export class BaggingClassifier extends ClassifierBase {
     private maxSamples?: SubsetSizeOption;
     private bootstrap: boolean;
     private randomState?: number;
-    private estimatorFactory?: (seed?: number) => { fit(X: number[][], y: number[]): void; predict(X: number[][]): number[] };
+    private estimatorFactory?: (seed?: number) => BaggingMember;
     private treeProps: DecisionTreeProps;
-    private estimators: Array<{ fit(X: number[][], y: number[]): void; predict(X: number[][]): number[] }>;
+    private estimators: BaggingMember[];
+    private classesState: number[] = [];
     private fitted: boolean;
 
-    constructor(props: BaggingClassifierProps = {}) {
+    constructor(props: ParamsInput<BaggingClassifierProps> = {}) {
         super();
+        props = resolveProps(BaggingClassifier, new.target, props);
         const { nEstimators = 10, maxSamples, bootstrap = true, randomState, estimatorFactory, ...treeProps } = props;
         this.nEstimators = nEstimators;
         this.maxSamples = maxSamples;
@@ -61,72 +59,58 @@ export class BaggingClassifier extends ClassifierBase {
             bootstrap: this.bootstrap,
             randomState: this.randomState,
             estimatorFactory: this.estimatorFactory,
-            max_depth: this.treeProps.max_depth,
-            min_samples_split: this.treeProps.min_samples_split,
+            maxDepth: this.treeProps.maxDepth,
+            minSamplesSplit: this.treeProps.minSamplesSplit,
             criterion: this.treeProps.criterion,
-            max_features: this.treeProps.max_features,
+            maxFeatures: this.treeProps.maxFeatures,
         };
     }
 
     private defaultEstimator(seed?: number) {
-        return new DecisionTreeClassifier({ criterion: 'gini', ...this.treeProps, randomState: seed });
+        return new DecisionTreeClassifier({ ...this.treeProps, randomState: seed });
     }
 
-    public fit(trainX: number[][], trainY: number[]): void {
-        if (trainX.length === 0 || trainY.length === 0) {
-            throw new Error('X and y must be non-empty');
-        }
-        if (trainX.length !== trainY.length) {
-            throw new Error('X and y must have the same length');
-        }
+    /**
+     * With `sampleWeight`, rows are drawn in proportion to their weights, so
+     * the base estimator does not need to support weights itself.
+     */
+    public fit(trainX: number[][], trainY: number[], sampleWeight?: number[]): void {
         const random = createRandomGenerator(this.randomState);
-        const sampleCount = resolveSubsetSize(this.maxSamples, trainX.length, 'maxSamples');
+        const count = resolveSubsetSize(this.maxSamples, trainX.length, 'maxSamples');
         this.estimators = [];
         for (let i = 0; i < this.nEstimators; i++) {
-            const estimatorSeed = Math.floor(random() * 1_000_000_000);
-            const estimator = this.estimatorFactory ? this.estimatorFactory(estimatorSeed) : this.defaultEstimator(estimatorSeed);
-            let sampleX: number[][];
-            let sampleY: number[];
-            if (this.bootstrap) {
-                ({ sampleX, sampleY } = bootstrapSample(trainX, trainY, random, sampleCount));
-            } else {
-                const size = sampleCount;
-                const indices = Array.from({ length: trainX.length }, (_, index) => index);
-                for (let j = indices.length - 1; j > 0; j--) {
-                    const k = Math.floor(random() * (j + 1));
-                    [indices[j], indices[k]] = [indices[k], indices[j]];
-                }
-                sampleX = indices.slice(0, size).map(index => trainX[index]);
-                sampleY = indices.slice(0, size).map(index => trainY[index]);
-            }
-            estimator.fit(sampleX, sampleY);
+            const seed = Math.floor(random() * 1_000_000_000);
+            const estimator = this.estimatorFactory ? this.estimatorFactory(seed) : this.defaultEstimator(seed);
+            const rows = drawRows(trainX.length, count, this.bootstrap, sampleWeight, random);
+            estimator.fit(rows.map(row => trainX[row]), rows.map(row => trainY[row]));
             this.estimators.push(estimator);
         }
+        this.classesState = encodeClasses(trainY).classes;
         this.fitted = true;
     }
 
     public predict(testX: number[][]): number[] {
-        if (!this.fitted) {
-            throw new Error('model is not fitted');
-        }
-        return testX.map((_, rowIndex) => {
-            const votes = new Map<number, number>();
-            for (const estimator of this.estimators) {
-                const label = estimator.predict([testX[rowIndex]])[0];
-                votes.set(label, (votes.get(label) || 0) + 1);
-            }
-            let bestLabel = 0;
-            let bestCount = -1;
-            const labels = Array.from(votes.keys()).sort((a, b) => a - b);
-            for (const label of labels) {
-                const count = votes.get(label)!;
-                if (count > bestCount) {
-                    bestCount = count;
-                    bestLabel = label;
-                }
-            }
-            return bestLabel;
-        });
+        const classes = this.classes;
+        return this.predictProba(testX).map(row => argmaxClass(classes, row));
+    }
+
+    /**
+     * Mean class probabilities of the estimators, columns ordered by
+     * `classes`. An estimator without `predictProba` counts as one vote.
+     */
+    public predictProba(testX: number[][]): number[][] {
+        if (!this.fitted) throw new Error('model is not fitted');
+        return averageProbabilities(this.estimators, testX, this.classes);
+    }
+
+    public get classes(): number[] {
+        // models saved by 1.x did not store their classes, but their trees know them
+        if (this.classesState.length > 0) return this.classesState.slice();
+        return Array.from(new Set(this.estimators.flatMap(member => memberClasses(member) ?? []))).sort((a, b) => a - b);
+    }
+
+    public getClasses(): number[] {
+        return this.classes;
     }
 }
 registerEstimator('BaggingClassifier', BaggingClassifier);

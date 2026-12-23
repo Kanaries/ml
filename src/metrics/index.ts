@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import * as Distance from './distances';
 
 function assertSameLength(actual: number[], expected: number[]) {
@@ -975,10 +976,10 @@ export function silhouetteSamples(X: number[][], labels: number[], options: Silh
     const { metric = 'euclidean' } = options;
     const n = labels.length;
     if (X.length !== n) {
-        throw new Error('X and labels must have the same length');
+        throw new InvalidInputError('X and labels must have the same length');
     }
     if (n === 0) {
-        throw new Error('X and labels must be non-empty');
+        throw new InvalidInputError('X and labels must be non-empty');
     }
     let distances: number[][];
     if (metric === 'precomputed') {
@@ -1046,10 +1047,10 @@ export function silhouetteScore(X: number[][], labels: number[], options: Silhou
 export function daviesBouldinScore(X: number[][], labels: number[]): number {
     const n = labels.length;
     if (X.length !== n) {
-        throw new Error('X and labels must have the same length');
+        throw new InvalidInputError('X and labels must have the same length');
     }
     if (n === 0) {
-        throw new Error('X and labels must be non-empty');
+        throw new InvalidInputError('X and labels must be non-empty');
     }
     const clusterLabels = Array.from(new Set(labels)).sort((a, b) => a - b);
     assertValidClusterCount(clusterLabels.length, n);
@@ -1106,10 +1107,10 @@ export function daviesBouldinScore(X: number[][], labels: number[]): number {
 export function calinskiHarabaszScore(X: number[][], labels: number[]): number {
     const n = labels.length;
     if (X.length !== n) {
-        throw new Error('X and labels must have the same length');
+        throw new InvalidInputError('X and labels must have the same length');
     }
     if (n === 0) {
-        throw new Error('X and labels must be non-empty');
+        throw new InvalidInputError('X and labels must be non-empty');
     }
     const clusterLabels = Array.from(new Set(labels)).sort((a, b) => a - b);
     assertValidClusterCount(clusterLabels.length, n);

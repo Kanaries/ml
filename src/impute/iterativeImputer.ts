@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator, TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { RidgeRegression } from '../linear';
 import { splitEstimatorParams } from '../multioutput/common';
 import { createRandomGenerator } from '../utils/random';
@@ -43,18 +45,19 @@ export class IterativeImputer extends TransformerBase {
     private sequenceState: ImputationStep[] = [];
     private nIterState = 0;
     private nFeaturesState = 0;
-    constructor(props: IterativeImputerProps = {}) {
+    constructor(props: ParamsInput<IterativeImputerProps> = {}) {
         super();
+        props = resolveProps(IterativeImputer, new.target, props);
         const { estimator = new RidgeRegression({ alpha: 1e-6 }), maxIter = 10, tol = 1e-3, initialStrategy = 'mean', fillValue = 0, imputationOrder = 'ascending', skipComplete = false, minValue = -Infinity, maxValue = Infinity, randomState } = props;
-        if (!(estimator instanceof BaseEstimator) || typeof estimator.predict !== 'function') throw new Error('IterativeImputer estimator must implement fit and predict');
-        if (!['mean', 'median', 'mostFrequent', 'constant'].includes(initialStrategy) || !['ascending', 'descending', 'roman', 'arabic', 'random'].includes(imputationOrder) || !Number.isInteger(maxIter) || maxIter < 0 || !Number.isFinite(tol) || tol < 0 || !Number.isFinite(fillValue) || Number.isNaN(minValue) || Number.isNaN(maxValue) || minValue > maxValue) throw new Error('invalid IterativeImputer parameters');
+        if (!(estimator instanceof BaseEstimator) || typeof estimator.predict !== 'function') throw new InvalidParameterError('IterativeImputer estimator must implement fit and predict');
+        if (!['mean', 'median', 'mostFrequent', 'constant'].includes(initialStrategy) || !['ascending', 'descending', 'roman', 'arabic', 'random'].includes(imputationOrder) || !Number.isInteger(maxIter) || maxIter < 0 || !Number.isFinite(tol) || tol < 0 || !Number.isFinite(fillValue) || Number.isNaN(minValue) || Number.isNaN(maxValue) || minValue > maxValue) throw new InvalidParameterError('invalid IterativeImputer parameters');
         this.estimator = estimator; this.maxIter = maxIter; this.tol = tol; this.initialStrategy = initialStrategy;
         this.fillValue = fillValue; this.imputationOrder = imputationOrder; this.skipComplete = skipComplete;
         this.minValue = minValue; this.maxValue = maxValue; this.randomState = randomState;
     }
     public getParams(): Params { return { estimator: this.estimator, maxIter: this.maxIter, tol: this.tol, initialStrategy: this.initialStrategy, fillValue: this.fillValue, imputationOrder: this.imputationOrder, skipComplete: this.skipComplete, minValue: this.minValue, maxValue: this.maxValue, randomState: this.randomState }; }
-    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, this.constructor.name); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
-    private validate(X: number[][]): void { if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => typeof value !== 'number' || (!Number.isFinite(value) && !Number.isNaN(value))))) throw new Error('X must be a non-empty rectangular numeric matrix containing only finite values or NaN'); }
+    public setParams(params: Params): this { const { own, nested } = splitEstimatorParams(params, estimatorName(this)); const next = { ...this.getParams(), ...own }; const estimator = (next.estimator as BaseEstimator).clone(); if (Object.keys(nested).length > 0) estimator.setParams(nested); next.estimator = estimator; return super.setParams(next); }
+    private validate(X: number[][]): void { if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => typeof value !== 'number' || (!Number.isFinite(value) && !Number.isNaN(value))))) throw new InvalidInputError('X must be a non-empty rectangular numeric matrix containing only finite values or NaN'); }
     private initialize(X: number[][]): { filled: number[][]; missing: boolean[][] } {
         const missing = X.map(row => row.map(Number.isNaN));
         const filled = X.map(row => row.slice());
@@ -121,4 +124,4 @@ export class IterativeImputer extends TransformerBase {
     public get imputationSequence(): ImputationStep[] { return this.sequenceState.slice(); }
     public get nIter(): number { return this.nIterState; }
 }
-registerEstimator('IterativeImputer', IterativeImputer);
+registerEstimator('IterativeImputer', IterativeImputer, { input: 'missing' });

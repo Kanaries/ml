@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 export type IsotonicOutOfBounds = 'clip' | 'nan' | 'raise';
 
@@ -172,19 +174,20 @@ export class IsotonicRegression extends RegressorBase {
     public increasingFitted: boolean | null = null;
     private fitted = false;
 
-    constructor(props: IsotonicRegressionProps = {}) {
+    constructor(props: ParamsInput<IsotonicRegressionProps> = {}) {
         super();
+        props = resolveProps(IsotonicRegression, new.target, props);
         const { yMin, yMax, increasing = true, outOfBounds = 'clip' } = props;
         if (increasing !== true && increasing !== false && increasing !== 'auto') {
-            throw new Error("increasing must be true, false or 'auto'");
+            throw new InvalidParameterError("increasing must be true, false or 'auto'");
         }
         if (outOfBounds !== 'clip' && outOfBounds !== 'nan' && outOfBounds !== 'raise') {
-            throw new Error("outOfBounds must be 'clip', 'nan' or 'raise'");
+            throw new InvalidParameterError("outOfBounds must be 'clip', 'nan' or 'raise'");
         }
-        if (yMin !== undefined && !Number.isFinite(yMin)) throw new Error('yMin must be a finite number');
-        if (yMax !== undefined && !Number.isFinite(yMax)) throw new Error('yMax must be a finite number');
+        if (yMin !== undefined && !Number.isFinite(yMin)) throw new InvalidParameterError('yMin must be a finite number');
+        if (yMax !== undefined && !Number.isFinite(yMax)) throw new InvalidParameterError('yMax must be a finite number');
         if (yMin !== undefined && yMax !== undefined && yMin > yMax) {
-            throw new Error('yMin must be <= yMax');
+            throw new InvalidParameterError('yMin must be <= yMax');
         }
         this.yMin = yMin;
         this.yMax = yMax;
@@ -204,15 +207,15 @@ export class IsotonicRegression extends RegressorBase {
     public fit(X: number[][] | number[], y: number[], sampleWeight?: number[]): void {
         const x = toColumn(X, 'IsotonicRegression.fit');
         if (!Array.isArray(y) || y.length !== x.length) {
-            throw new Error('X and y must be non-empty arrays of the same length');
+            throw new InvalidInputError('X and y must be non-empty arrays of the same length');
         }
         let w: number[];
         if (sampleWeight !== undefined) {
             if (sampleWeight.length !== x.length) {
-                throw new Error('sampleWeight must have the same length as X');
+                throw new InvalidInputError('sampleWeight must have the same length as X');
             }
             if (sampleWeight.some((v) => !Number.isFinite(v) || v <= 0)) {
-                throw new Error('sampleWeight entries must be finite and > 0');
+                throw new InvalidInputError('sampleWeight entries must be finite and > 0');
             }
             w = sampleWeight.slice();
         } else {
@@ -315,4 +318,4 @@ export class IsotonicRegression extends RegressorBase {
         return this.predict(X);
     }
 }
-registerEstimator('IsotonicRegression', IsotonicRegression);
+registerEstimator('IsotonicRegression', IsotonicRegression, { input: 'any' });
