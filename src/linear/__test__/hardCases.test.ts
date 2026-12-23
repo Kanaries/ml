@@ -114,7 +114,7 @@ test('QuantileRegressor is exact for nearly dependent columns', () => {
         const model = new QuantileRegressor({ alpha: 0, fitIntercept });
         model.fit(X, y);
         const predicted = model.predict(X);
-        expect(Math.max(...predicted.map((value, i) => Math.abs(value - exact[i])))).toBeLessThan(1e-3);
+        expect(Math.max(...predicted.map((value, i) => Math.abs(value - exact[i])))).toBeLessThan(1e-6);
     }
     expect(warn).not.toHaveBeenCalled();
 });

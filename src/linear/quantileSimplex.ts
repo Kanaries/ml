@@ -15,6 +15,41 @@ export interface QuantileProblem {
 }
 
 /**
+ * A square T for which the columns of `design * T` are orthogonal, by the
+ * Gram-Schmidt method. What is left of a column that depends on earlier ones is
+ * rounding, and is not scaled up.
+ */
+function orthogonalize(design: number[][]): { columns: Float64Array[]; T: number[][] } {
+    const n = design.length;
+    const d = design[0].length;
+    const columns = Array.from({ length: d }, (_, j) => Float64Array.from(design, row => row[j]));
+    const T = Array.from({ length: d }, (_, i) => Array.from({ length: d }, (_, j) => Number(i === j)));
+    const product = (a: Float64Array, b: Float64Array) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+    for (let j = 0; j < d; j++) {
+        const size = Math.sqrt(product(columns[j], columns[j]));
+        // the second round removes the rounding errors of the first
+        for (let round = 0; round < 2; round++) {
+            for (let k = 0; k < j; k++) {
+                const norm = product(columns[k], columns[k]);
+                if (norm < 0.5 * n) continue;
+                const share = product(columns[k], columns[j]) / norm;
+                for (let i = 0; i < n; i++) columns[j][i] -= share * columns[k][i];
+                for (let i = 0; i < d; i++) T[i][j] -= share * T[i][k];
+            }
+        }
+        const left = Math.sqrt(product(columns[j], columns[j]));
+        if (left <= 1e-12 * size) {
+            columns[j].fill(0);
+            continue;
+        }
+        const scale = Math.sqrt(n) / left;
+        for (let i = 0; i < n; i++) columns[j][i] *= scale;
+        for (let i = 0; i < d; i++) T[i][j] *= scale;
+    }
+    return { columns, T };
+}
+
+/**
  * Minimizes `sum weights_i pinball(target_i - design_i.w) + sum penalties_j |w_j|`
  * exactly, by the simplex method of Barrodale and Roberts for absolute errors.
  *
@@ -22,7 +57,9 @@ export interface QuantileProblem {
  * penalized coefficient. Some minimum lies where as many terms as there are
  * coefficients are 0. The method goes from one such point to a better one:
  * it releases a term whose multiplier is out of range, and follows the edge past
- * other kinks for as long as the loss goes down.
+ * other kinks for as long as the loss goes down. It works in coordinates `v` with
+ * `w = T v`, in which the samples are orthogonal, so that nearly dependent
+ * features cost no digits.
  */
 export function solveQuantile({ design, target, weights, quantile, penalties, maxIter, tol }: QuantileProblem): { w: number[]; nIter: number; converged: boolean } {
     const n = design.length;
@@ -30,9 +67,12 @@ export function solveQuantile({ design, target, weights, quantile, penalties, ma
     const d = design[0].length;
     const total = n + p;
     // terms: the samples, then `0 - w_j`
+    const { columns, T } = orthogonalize(design);
     const rows = new Float64Array(total * d);
-    for (let i = 0; i < n; i++) rows.set(design[i], i * d);
-    for (let j = 0; j < p; j++) rows[(n + j) * d + j] = 1;
+    for (let j = 0; j < d; j++) {
+        for (let i = 0; i < n; i++) rows[i * d + j] = columns[j][i];
+        for (let i = 0; i < p; i++) rows[(n + i) * d + j] = T[i][j];
+    }
     // slope of each term for a positive and for a negative residual
     const above = Float64Array.from({ length: total }, (_, k) => (k < n ? weights[k] * quantile : penalties[k - n]));
     const below = Float64Array.from({ length: total }, (_, k) => (k < n ? weights[k] * (quantile - 1) : -penalties[k - n]));
@@ -51,6 +91,7 @@ export function solveQuantile({ design, target, weights, quantile, penalties, ma
     const inBasis = new Uint8Array(total);
     basis.forEach(k => { inBasis[k] = 1; });
     const invert = () => inverseMatrix(basis.map(k => Array.from(rows.subarray(k * d, (k + 1) * d))));
+    /** The coordinates `v` where the terms of the basis are 0. */
     const pointOf = (values: ArrayLike<number>) => inverse.map(row => row.reduce((sum, value, b) => sum + value * values[basis[b]], 0));
     let inverse = invert();
 
@@ -62,12 +103,12 @@ export function solveQuantile({ design, target, weights, quantile, penalties, ma
     for (; nIter < maxIter; nIter++) {
         // updating the inverse is fast, but its rounding errors add up
         if (nIter > 0 && nIter % 50 === 0) inverse = invert();
-        const w = pointOf(shifted);
+        const v = pointOf(shifted);
         pull.fill(0);
         for (let k = 0; k < total; k++) {
             if (inBasis[k]) continue;
             let value = shifted[k];
-            for (let j = 0, at = k * d; j < d; j++, at++) value -= rows[at] * w[j];
+            for (let j = 0, at = k * d; j < d; j++, at++) value -= rows[at] * v[j];
             residual[k] = value;
             const slope = value > 0 ? above[k] : below[k];
             if (slope !== 0) for (let j = 0, at = k * d; j < d; j++, at++) pull[j] += slope * rows[at];
@@ -129,7 +170,8 @@ export function solveQuantile({ design, target, weights, quantile, penalties, ma
         }
     }
     inverse = invert();
-    const w = pointOf(exactTarget);
+    const v = pointOf(exactTarget);
+    const w = T.map(row => row.reduce((sum, value, j) => sum + value * v[j], 0));
     // a coefficient whose own term is in the basis is exactly 0
     basis.forEach(k => { if (k >= n) w[k - n] = 0; });
     return { w, nIter, converged };
