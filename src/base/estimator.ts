@@ -124,25 +124,30 @@ function optionsOf(ctor: AnyCtor): EstimatorOptions {
 // Constructor parameters
 // ---------------------------------------------------------------------------
 
-const knownParams = new WeakMap<AnyCtor, string[]>();
+const knownParams = new WeakMap<AnyCtor, string[] | null>();
 const resolvesOwnProps = new WeakSet<AnyCtor>();
 
-/** Parameter names of a class: the keys that `getParams()` returns. */
-function paramNames(ctor: AnyCtor): string[] {
+/**
+ * Parameter names of a class: the keys that `getParams()` returns, or null when
+ * they cannot be read without the class's required parameters.
+ */
+function paramNames(ctor: AnyCtor): string[] | null {
+    const listed = optionsOf(ctor).params;
+    // a subclass with its own getParams() may have more than the listed ones
+    if (listed && ctor.prototype.getParams === registeredClass(ctor)!.prototype.getParams) return [...listed];
     let names = knownParams.get(ctor);
-    if (!names && optionsOf(ctor).params) names = [...optionsOf(ctor).params!];
-    if (!names) {
+    if (names === undefined) {
         // while the class is being built below, take its parameters as they are
         knownParams.set(ctor, []);
-        let model: BaseEstimator;
         try {
-            model = new (ctor as new (props: object) => BaseEstimator)({});
+            names = Object.keys(new (ctor as new (props: object) => BaseEstimator)({}).getParams());
         } catch {
-            // has required parameters: read the names from an empty instance
-            model = Object.create(ctor.prototype) as BaseEstimator;
+            try {
+                names = Object.keys((Object.create(ctor.prototype) as BaseEstimator).getParams());
+            } catch {
+                names = null;
+            }
         }
-        knownParams.delete(ctor);
-        names = Object.keys(model.getParams());
         knownParams.set(ctor, names);
     }
     return names;
@@ -166,9 +171,12 @@ export function resolveProps<T extends object>(ctor: AnyCtor, target: AnyCtor, p
     const name = estimatorName(target);
     const resolved = canonicalParams(name, props, aliases);
     // A subclass may have parameters of its own, and pass others to its parent.
-    let known: readonly string[] = paramNames(ctor);
-    if (ctor !== target && !Object.keys(resolved).every(key => known.includes(key))) known = [...known, ...paramNames(target)];
-    assertKnownParams(name, resolved, known, removed);
+    let known = paramNames(ctor);
+    if (known && ctor !== target && !Object.keys(resolved).every(key => known!.includes(key))) {
+        const own = paramNames(target);
+        known = own && Array.from(new Set([...known, ...own]));
+    }
+    if (known) assertKnownParams(name, resolved, known, removed);
     return resolved as T;
 }
 
@@ -523,13 +531,18 @@ export abstract class BaseEstimator {
             throw new Error(`Estimator ${this.constructor.name} is not registered; ` +
                 'call registerEstimator() next to its class definition.');
         }
-        return {
-            format: MODEL_FORMAT,
-            formatVersion: MODEL_FORMAT_VERSION,
-            estimator: name,
-            params: encodeValue(this.getParams()),
-            state: encodeOwnProps(this),
-        };
+        try {
+            return {
+                format: MODEL_FORMAT,
+                formatVersion: MODEL_FORMAT_VERSION,
+                estimator: name,
+                params: encodeValue(this.getParams()),
+                state: encodeOwnProps(this),
+            };
+        } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+            throw new Error(`${name} is nested too deeply to be saved as JSON. For a tree, set maxDepth.`);
+        }
     }
 
     /** Typed convenience wrapper around `loadModel` for a known class. */
@@ -598,7 +611,6 @@ const LEGACY_PARAM_DEFAULTS: Record<string, Params> = {
     LogisticRegression: { C: null },
 };
 
-/** 1.x models whose fitted state was laid out differently, not only named differently. */
 /** Classifiers that had only `predict` in 1.2.0. */
 const LEGACY_WITHOUT_SCORES = new Set([
     'BernoulliNB', 'CategoricalNB', 'ComplementNB', 'MultinomialNB', 'BaggingClassifier', 'RandomForestClassifier',
@@ -609,6 +621,11 @@ const LEGACY_WITHOUT_SCORES = new Set([
 const keepVotes = (state: Record<string, any>) =>
     ({ ...state, votesOnly: state.estimators_.some((member: BaseEstimator) => LEGACY_WITHOUT_SCORES.has(estimatorName(member))) });
 
+/** The parameters of the trees of a bagging model, under their current names. */
+const renameTreeProps = ({ treeProps, ...state }: Record<string, any>) =>
+    ({ ...state, ...(treeProps && { treeProps: canonicalParams('BaggingClassifier', treeProps) }) });
+
+/** 1.x models whose fitted state was laid out differently, not only named differently. */
 const LEGACY_STATE_UPDATES: Record<string, (state: Record<string, any>) => Record<string, unknown>> = {
     LogisticRegression: ({ weights, coefState = weights, bias, coefMatrixState, biasState, classes }) => coefMatrixState?.length
         ? { classes, weights: coefMatrixState, biases: biasState }
@@ -625,6 +642,10 @@ const LEGACY_STATE_UPDATES: Record<string, (state: Record<string, any>) => Recor
     IsolationForest: ({ offset, ...state }) => ({ ...state, offset: -offset }),
     OneVsRestClassifier: keepVotes,
     OneVsOneClassifier: keepVotes,
+    BaggingClassifier: renameTreeProps,
+    // undefined meant 'sqrt', which is now what the constructor sets
+    ExtraTreeClassifier: ({ max_features_prop, ...state }) =>
+        max_features_prop === undefined ? state : { ...state, max_features_prop },
     // `splitter` was a parameter without effect on a fitted tree.
     ExtraTreeRegressor: ({ splitter, ...state }) => state,
     // The pure L1 and L2 cases were delegated to another model.
@@ -663,7 +684,7 @@ function migrateLegacyParams(ctor: AnyCtor, estimator: string, params: object): 
         return name === key || !Object.prototype.hasOwnProperty.call(params, name);
     });
     const canonical = canonicalParams(estimator, { ...LEGACY_PARAM_DEFAULTS[estimator], ...Object.fromEntries(unique) }, aliases);
-    return Object.fromEntries(Object.entries(canonical).filter(([key]) => known.includes(key)));
+    return Object.fromEntries(Object.entries(canonical).filter(([key]) => !known || known.includes(key)));
 }
 
 /** Values that 1.x accepted and 2.0 rejects, moved to the closest valid one. */
@@ -676,24 +697,39 @@ const LEGACY_PARAM_REPAIRS: Record<string, (value: number) => number> = {
     maxSamples: value => Math.max(1, Math.ceil(value)),
     tol: value => (value > 0 ? value : 1e-12),
     learningRate: value => (value > 0 ? value : 1e-12),
+    contamination: value => Math.min(0.5, Math.max(1e-12, value)),
+    epsilon: value => Math.max(0, value),
 };
 
-/** Build the estimator of a 1.x payload; `repaired` holds the parameters that had to change. */
-function buildLegacy(
-    Ctor: new (props: unknown) => BaseEstimator, params: Record<string, unknown>,
-): { model: BaseEstimator; repaired: Record<string, unknown> } {
-    try {
-        return { model: new Ctor(params), repaired: {} };
-    } catch (error) {
-        const repaired = Object.fromEntries(Object.entries(params)
-            .filter(([key, value]) => typeof value === 'number' && key in LEGACY_PARAM_REPAIRS)
-            .map(([key, value]) => [key, LEGACY_PARAM_REPAIRS[key](value as number)]));
+/** What 1.x did with a value that it did not know. */
+const LEGACY_FALLBACKS: Record<string, unknown> = { criterion: 'entropy', weights: 'distance' };
+
+/**
+ * Build the estimator of a 1.x payload. Parameter values that 2.0 refuses are
+ * moved to the closest valid one, or else to the default; `replaced` names them.
+ */
+function buildLegacy(Ctor: new (props: unknown) => BaseEstimator, params: Record<string, unknown>): { model: BaseEstimator; replaced: string[] } {
+    const build = (props: object): BaseEstimator | null => {
         try {
-            return { model: new Ctor({ ...params, ...repaired }), repaired };
+            return new Ctor(props);
         } catch {
-            throw error;
+            return null;
         }
+    };
+    if (build(params) === null && build({}) !== null) {
+        const accepted: Record<string, unknown> = {};
+        const replaced: string[] = [];
+        for (const [key, value] of Object.entries(params)) {
+            const closest = typeof value === 'number' ? LEGACY_PARAM_REPAIRS[key]?.(value) : undefined;
+            const usable = [value, closest, LEGACY_FALLBACKS[key]]
+                .filter((candidate, i) => i === 0 || candidate !== undefined)
+                .find(candidate => build({ ...accepted, [key]: candidate }) !== null);
+            if (usable !== undefined) accepted[key] = usable;
+            if (usable !== value) replaced.push(key);
+        }
+        return { model: new Ctor(accepted), replaced };
     }
+    return { model: new Ctor(params), replaced: [] };
 }
 
 /** Revive any serialized estimator produced by `estimator.toJSON()`. */
@@ -723,7 +759,7 @@ export function loadModel(json: SerializedModel | string): BaseEstimator {
         inst = built.model;
         state = migrateLegacyState(Ctor, model.estimator, state, inst);
         // the state repeats the parameters, so that saving again would bring back the refused ones
-        for (const key of Object.keys(built.repaired)) delete state[key];
+        for (const key of built.replaced) delete state[key];
     } else {
         inst = new Ctor(params);
         for (const key of Object.keys(inst)) delete (inst as unknown as Record<string, unknown>)[key];

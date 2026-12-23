@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import { InvalidParameterError } from '../base/errors';
 /**
  * Variational Bayesian estimation of a Gaussian mixture, following the update
@@ -486,7 +487,7 @@ export class BayesianGaussianMixture extends ClusterBase {
     }
 
     public fit(X: number[][]): this {
-        if (!X || X.length === 0) throw new Error('BayesianGaussianMixture.fit requires a non-empty X');
+        if (!X || X.length === 0) throw new InvalidInputError('BayesianGaussianMixture.fit requires a non-empty X');
         if (X.length < this.nComponents) {
             throw new Error(`Expected n_samples >= nComponents but got nComponents = ${this.nComponents}, n_samples = ${X.length}`);
         }

@@ -104,6 +104,15 @@ save('DecisionTreeRegressor, minSamplesSplit 1', new Tree.DecisionTreeRegressor(
 save('RandomForestClassifier, two spellings', new Ensemble.RandomForestClassifier({ nEstimators: 5, randomState: 1, maxFeatures: 'sqrt', max_features: 'log2' }), [X, labels], predict);
 save('LinearSVC, tol 0', new SVM.LinearSVC({ maxIter: 50, tol: 0 }), [X, binary], predict);
 save('LinearSVR, tol 0', new SVM.LinearSVR({ maxIter: 50, tol: 0 }), [X, target], predict);
+save('IsolationForest, contamination 0', new Ensemble.IsolationForest({ contamination: 0, randomState: 1 }), [X], ['anomalyScore', X[0]]);
+save('DecisionTreeClassifier, null parameters', tree({ min_samples_split: null, criterion: null }), [X, labels], predict);
+save('KNeighborsRegressor, weights null', new Neighbors.KNeighborsRegressor({ nNeighbors: 3, weights: null }), [X, target], predict);
+save('RadiusNeighborsRegressor, weights foo', new Neighbors.RadiusNeighborsRegressor({ radius: 6, weights: 'foo' }), [X, target], predict);
+
+// leaves in which two classes tie
+const coarse = X.map(row => row.map(value => Math.round(value / 3)));
+save('ExtraTreeClassifier with ties', new Tree.ExtraTreeClassifier({ max_depth: 2, randomState: 3 }), [[...coarse, [9, 9, 9, 9], [9, 9, 9, 9]], [...labels, 2, 0]], ['predict', [...coarse, [9, 9, 9, 9]]]);
+save('BaggingClassifier of small trees', new Ensemble.BaggingClassifier({ nEstimators: 3, max_depth: 2, randomState: 1 }), [X, labels], predict);
 const kmeans = new Clusters.KMeans({ n_clusters: 3, random_state: 1, n_init: 0 });
 kmeans.fitPredict(X);
 save('KMeans, nInit 0', kmeans, null, ['getCentroids'], ['getInertia']);

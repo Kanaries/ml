@@ -100,6 +100,16 @@ describe('models saved by 1.2.0', () => {
         });
     }
 
+    test('keep their parameters', () => {
+        const load = (name: string) => loadModel(SAVED_CALLS.find(saved => saved.name === name)!.model);
+        const bagging = load('BaggingClassifier of small trees');
+        expect(bagging.getParams().maxDepth).toBe(2);
+        expect(bagging.clone().getParams().maxDepth).toBe(2);
+        expect(load('ExtraTreeClassifier with ties').getParams().maxFeatures).toBe('sqrt');
+        expect(load('DecisionTreeClassifier, null parameters').getParams()).toMatchObject({ minSamplesSplit: 2, criterion: 'entropy' });
+        expect(load('KNeighborsRegressor, weights null').getParams().weights).toBe('distance');
+    });
+
     test('cover every estimator, with at least one result each', () => {
         const compared = new Set([
             ...SAVED.filter(saved => Object.keys(saved.outputs).length > 0).map(saved => saved.model.estimator),

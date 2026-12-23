@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import { InvalidParameterError } from '../base/errors';
 /**
  * Gaussian Mixture Model fitted with full expectation-maximization,
@@ -239,7 +240,7 @@ export class GaussianMixture extends ClusterBase {
     }
 
     public fit(X: number[][]): this {
-        if (!X || X.length === 0) throw new Error('GaussianMixture.fit requires a non-empty X');
+        if (!X || X.length === 0) throw new InvalidInputError('GaussianMixture.fit requires a non-empty X');
         if (X.length < this.nComponents) {
             throw new Error(`Expected n_samples >= nComponents but got nComponents = ${this.nComponents}, n_samples = ${X.length}`);
         }

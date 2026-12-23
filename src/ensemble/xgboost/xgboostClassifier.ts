@@ -10,6 +10,7 @@ import {
     predictBoostedMargin,
     resolveXGBoostProps,
     validateXGBoostFitInput,
+    type XGBoostAliases,
 } from './xgboostBase';
 import { XGBTree } from './xgbTree';
 import { averageImportances } from '../../tree/featureImportances';
@@ -57,7 +58,7 @@ export class XGBoostClassifier extends ClassifierBase {
     private classes: number[];
     private nFeatures: number;
 
-    constructor(props: ParamsInput<XGBoostClassifierProps> = {}) {
+    constructor(props: ParamsInput<XGBoostClassifierProps> & XGBoostAliases = {}) {
         super();
         props = resolveProps(XGBoostClassifier, new.target, props);
         this.params = resolveXGBoostProps(props);

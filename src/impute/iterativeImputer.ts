@@ -111,7 +111,7 @@ export class IterativeImputer extends TransformerBase {
     }
     public transform(X: number[][]): number[][] {
         this.validate(X); if (this.initialStatistics.length === 0) throw new Error('IterativeImputer is not fitted');
-        if (X[0].length !== this.nFeaturesState) throw new Error('input feature count differs from fitted imputer');
+        if (X[0].length !== this.nFeaturesState) throw new InvalidInputError('input feature count differs from fitted imputer');
         const { filled, missing } = this.initialize(X);
         for (const step of this.sequenceState) {
             const rows = X.map((_, i) => i).filter(i => missing[i][step.feature]);

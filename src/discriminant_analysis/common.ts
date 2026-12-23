@@ -1,11 +1,12 @@
+import { InvalidInputError } from '../base/errors';
 /** Shared validation and small numeric helpers for discriminant analysis. */
 
 export function validateXy(X: number[][], y: number[], name: string): void {
     if (!Array.isArray(X) || X.length === 0 || !Array.isArray(y) || y.length === 0) {
-        throw new Error(`${name}: X and y must be non-empty`);
+        throw new InvalidInputError(`${name}: X and y must be non-empty`);
     }
     if (X.length !== y.length) {
-        throw new Error(`${name}: X and y must have the same length (got ${X.length} and ${y.length})`);
+        throw new InvalidInputError(`${name}: X and y must have the same length (got ${X.length} and ${y.length})`);
     }
     const p = X[0].length;
     if (p === 0) {

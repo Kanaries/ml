@@ -16,6 +16,14 @@ export interface XGBoostProps {
     randomState?: number;
 }
 
+/** Parameter names of 1.x that differ by more than casing. */
+export interface XGBoostAliases {
+    /** @deprecated Use `lambda`. */
+    reg_lambda?: number;
+    /** @deprecated Use `colsampleByTree`. */
+    colsample_bytree?: number;
+}
+
 /**
  * Resolved, validated hyper-parameters shared by the XGBoost models
  * (canonical camelCase keys — exactly the shape returned by getParams()).

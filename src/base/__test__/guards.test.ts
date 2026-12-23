@@ -12,7 +12,7 @@ import { InvalidInputError, InvalidParameterError, NotFittedError } from '../err
 import { loadModel, registerEstimator, type Params, type SerializedModel } from '../estimator';
 import { TransformerBase } from '../transformer';
 
-const { GridSearchCV, RandomizedSearchCV, crossValScore } = ModelSelection;
+const { GridSearchCV, RandomizedSearchCV, crossValScore, learningCurve } = ModelSelection;
 const X = [[0, 0], [0, 1], [1, 0], [10, 10], [10, 11], [11, 10], [0.5, 0.2], [10.4, 10.3]];
 const y = [0, 0, 0, 1, 1, 1, 0, 1];
 
@@ -43,6 +43,7 @@ describe('clusterers do not take y as sample weights', () => {
             expect((search.bestEstimator as unknown as KMeans).clusterCenters).toEqual(plain.clusterCenters);
         }
         expect(crossValScore(() => new KMeans({ nClusters: 2, randomState: 0 }), X, negative, { cv: 2, scoring: inertia })).toHaveLength(2);
+        expect(() => learningCurve(estimator as never, X, negative, { cv: 2, trainSizes: [1], scoring: inertia })).not.toThrow();
     });
 });
 
@@ -114,6 +115,23 @@ describe('subclasses', () => {
         }
         expect(new Shrunk({ factor: 2 }).getParams()).toEqual({ factor: 2 });
         expect(() => new Shrunk({ facto: 2 } as object)).toThrow(InvalidParameterError);
+    });
+
+    test('of a class with required parameters may have parameters of their own', () => {
+        class Labelled extends Pipeline {
+            private label: string;
+            constructor({ label, ...props }: { label: string; steps: [string, LinearRegression][] }) {
+                super({ ...props, label } as never);
+                this.label = label;
+            }
+            public getParams(): Params { return { ...super.getParams(), label: this.label }; }
+        }
+        const create = () => new Labelled({ steps: [['model', new LinearRegression()]], label: 'a' });
+        expect(create().getParams().label).toBe('a');
+        registerEstimator('test.Labelled', Labelled);
+        const model = create();
+        model.fit(X, y);
+        expect(loadModel(JSON.stringify(model)).getParams().label).toBe('a');
     });
 
     test('may override fit', () => {

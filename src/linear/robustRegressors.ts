@@ -6,6 +6,7 @@ import { lstsq } from '../algebra/lstsq';
 import { createRandomGenerator } from '../utils/random';
 import { warnNotConverged } from '../base/warnings';
 import { dot, pseudoInverseSymmetric, solveLinear, validateRegressionData } from '../utils/numerics';
+import { constantColumns } from './linearModel';
 import { LinearRegression } from './linearRegression';
 
 function median(values: number[]): number { const sorted = values.slice().sort((a, b) => a - b), middle = (sorted.length - 1) / 2; return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2; }
@@ -66,9 +67,14 @@ export class HuberRegressor extends RegressorBase {
                 inverseHessian = inverseHessian.map(row => identityMinusYS[0].map((_, j) => row.reduce((sum, value, k) => sum + value * identityMinusYS[k][j], 0)));
                 inverseHessian = inverseHessian.map((row, i) => row.map((value, j) => value + rho * s[i] * s[j]));
             }
+            // the gradient is a sum of n rounded terms, which may never get below tol
+            const settled = current.loss - next.loss <= 1e-12 * Math.abs(next.loss);
             parameters = nextParameters; current = next;
+            if (settled) { converged = true; break; }
         }
-        if (!converged) warnNotConverged(this, this.maxIter, 'increase maxIter or tol, or scale the features.');
+        // the scale of an exact fit goes to 0 without end; that is no failure
+        const largestTarget = y.reduce((largest, value) => Math.max(largest, Math.abs(value)), 0);
+        if (!converged && parameters[sigmaIndex] > 1e-9 * largestTarget) warnNotConverged(this, this.maxIter, 'increase maxIter or tol, or scale the features.');
         this.interceptState = this.fitIntercept ? parameters[interceptIndex] : 0; this.coefState = parameters.slice(0, p); this.scaleState = parameters[sigmaIndex]; this.outliersState = y.map((value, i) => Math.abs(value - this.predict([X[i]])[0]) > this.epsilon * this.scaleState);
     }
     public predict(X: number[][]): number[] { if (this.coefState.length === 0) throw new Error('HuberRegressor is not fitted'); return X.map(row => this.interceptState + dot(row, this.coefState)); }
@@ -104,39 +110,39 @@ registerEstimator('TheilSenRegressor', TheilSenRegressor);
 export interface QuantileRegressorProps { quantile?: number; alpha?: number; fitIntercept?: boolean; maxIter?: number; tol?: number; }
 /**
  * The solution of a quantile regression is a vertex: as many samples as
- * nonzero coefficients are fitted exactly. Given those samples and
- * coefficients, compute it, and return it if it meets the optimality conditions.
+ * nonzero coefficients are fitted exactly. Guess from an approximate solution
+ * which ones, compute the vertex, and return it if it is optimal, that is if
+ * multipliers of the samples between `quantile - 1` and `quantile` exist that
+ * balance the penalty.
  */
 function quantileVertex(
-    design: number[][], target: number[], share: number[], threshold: number[], quantile: number, residual: number[], copy: number[],
+    design: number[][], target: number[], share: number[], threshold: number[], quantile: number, approximate: number[],
 ): number[] | null {
+    const n = design.length;
     const d = design[0].length;
     const isPenalized = (j: number) => j < threshold.length;
-    const active = copy.flatMap((value, j) => (value !== 0 || !isPenalized(j) ? [j] : []));
-    const exact = residual.flatMap((value, i) => (value === 0 ? [i] : []));
-    if (exact.length !== active.length) return null;
+    const active = approximate.flatMap((value, j) => (value !== 0 || !isPenalized(j) ? [j] : []));
+    if (active.length > n) return null;
+    const distance = design.map((row, i) => (share[i] > 0 ? Math.abs(target[i] - dot(row, approximate)) : Infinity));
+    const exact = distance.map((_, i) => i).sort((a, b) => distance[a] - distance[b]).slice(0, active.length);
+    const system = exact.map(i => active.map(j => design[i][j]));
     const w = new Array<number>(d).fill(0);
-    let dual: number[];
     try {
-        const system = exact.map(i => active.map(j => design[i][j]));
         solveLinear(system, exact.map(i => target[i])).forEach((value, k) => { w[active[k]] = value; });
         const pull = new Array<number>(d).fill(0);
-        for (let i = 0; i < design.length; i++) {
-            if (residual[i] === 0) continue;
-            const error = target[i] - dot(design[i], w);
-            if (Math.sign(error) !== Math.sign(residual[i])) return null;
-            const slope = share[i] * (error > 0 ? quantile : quantile - 1);
+        const isExact = new Set(exact);
+        for (let i = 0; i < n; i++) {
+            if (isExact.has(i)) continue;
+            const slope = share[i] * (target[i] > dot(design[i], w) ? quantile : quantile - 1);
             for (let j = 0; j < d; j++) pull[j] += slope * design[i][j];
         }
-        const n = design.length;
-        const wanted = active.map(j => (isPenalized(j) ? n * threshold[j] * Math.sign(copy[j]) : 0) - pull[j]);
-        dual = solveLinear(active.map((_, k) => system.map(row => row[k])), wanted);
-        exact.forEach((i, k) => { for (let j = 0; j < d; j++) pull[j] += dual[k] * design[i][j]; });
+        const wanted = active.map(j => (isPenalized(j) ? n * threshold[j] * Math.sign(w[j]) : 0) - pull[j]);
+        const multipliers = solveLinear(active.map((_, k) => system.map(row => row[k])), wanted);
+        exact.forEach((i, k) => { for (let j = 0; j < d; j++) pull[j] += multipliers[k] * design[i][j]; });
         const slack = 1e-9 * n;
-        const fits = exact.every((i, k) => dual[k] <= share[i] * quantile + slack && dual[k] >= share[i] * (quantile - 1) - slack)
-            && active.every(j => !isPenalized(j) || Math.sign(w[j]) === Math.sign(copy[j]))
-            && threshold.every((limit, j) => copy[j] !== 0 || Math.abs(pull[j]) <= n * limit + slack);
-        return fits ? w : null;
+        const optimal = exact.every((i, k) => multipliers[k] <= share[i] * quantile + slack && multipliers[k] >= share[i] * (quantile - 1) - slack)
+            && threshold.every((limit, j) => Math.abs(pull[j]) <= n * limit + slack);
+        return optimal ? w : null;
     } catch {
         return null; // these samples do not determine the coefficients
     }
@@ -162,10 +168,8 @@ export class QuantileRegressor extends RegressorBase {
         const spread = (values: number[], middle: number) => Math.sqrt(values.reduce((sum, value, i) => sum + share[i] * (value - middle) ** 2, 0) / n);
         const columns = Array.from({ length: p }, (_, j) => X.map(row => row[j]));
         const xCenter = columns.map(center);
-        const xSpread = columns.map((column, j) => {
-            const size = spread(column, xCenter[j]);
-            return size > n * Number.EPSILON * Math.abs(xCenter[j]) ? size : 0;
-        });
+        const constant = this.fitIntercept ? constantColumns(X, sampleWeight) : null;
+        const xSpread = columns.map((column, j) => constant?.[j] ? 0 : spread(column, xCenter[j]));
         const yCenter = center(y);
         const ySpread = spread(y, yCenter) || 1;
         // the intercept, when there is one, is the last coefficient
@@ -187,6 +191,9 @@ export class QuantileRegressor extends RegressorBase {
         let copyDual = new Array<number>(d).fill(0);
         let penalty = 1;
         let converged = false;
+        // in standard deviations of y
+        let primalError = Infinity;
+        let dualError = Infinity;
         for (this.nIterState = 1; this.nIterState <= this.maxIter; this.nIterState++) {
             const right = copy.map((value, j) => n * (value - copyDual[j]));
             for (let i = 0; i < n; i++) {
@@ -220,9 +227,11 @@ export class QuantileRegressor extends RegressorBase {
             }
             primal = Math.sqrt(primal);
             dual = penalty * Math.sqrt(dual);
+            primalError = primal;
+            dualError = dual;
             converged = primal < this.tol && dual < this.tol;
             if (converged) break;
-            const vertex = this.nIterState % 10 === 0 ? quantileVertex(design, target, share, threshold, this.quantile, residual, copy) : null;
+            const vertex = this.nIterState % 20 === 0 ? quantileVertex(design, target, share, threshold, this.quantile, copy) : null;
             if (vertex) {
                 copy = vertex;
                 converged = true;
@@ -237,7 +246,8 @@ export class QuantileRegressor extends RegressorBase {
             }
         }
         this.nIterState = Math.min(this.nIterState, this.maxIter);
-        if (!converged) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
+        // With several solutions there may be no vertex to find, and the last digits take long.
+        if (!converged && !(primalError < 1e-4 && dualError < 1e-4)) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
         this.coefState = xSpread.map((size, j) => size === 0 ? 0 : copy[j] * ySpread / size);
         this.interceptState = this.fitIntercept
             ? yCenter + ySpread * copy[p] - this.coefState.reduce((sum, value, j) => sum + value * xCenter[j], 0)

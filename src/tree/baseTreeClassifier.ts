@@ -87,7 +87,12 @@ export abstract class BaseTreeClassifier extends ClassifierBase {
 
     public predict(X: number[][]): number[] {
         const tree = this.fittedTree();
-        return X.map(x => findLeaf(tree, x).y);
+        const classes = this.classes;
+        return X.map(x => {
+            const { classProbabilities, y } = findLeaf(tree, x);
+            // for a tie, y of a tree saved by 1.x is another of the tied classes
+            return classProbabilities?.length === classes.length ? argmaxClass(classes, classProbabilities) : y;
+        });
     }
 
     /** Share of each class among the training samples in the leaf, columns ordered by `classes`. */

@@ -65,6 +65,7 @@ code that reads its result must change.
 | `KNearestNeighbors` | `kNeighbors`, `weightType`, `distanceType`, `pNorm` | `nNeighbors`, `weights`, `metric`, `p` |
 | `DBScan`, `MeanShift` | `distanceType` | `metric` |
 | `IsolationForest` | `subsampling_size`, `tree_num` | `maxSamples`, `nEstimators` |
+| `XGBoostClassifier`, `XGBoostRegressor` | `reg_lambda`, `colsample_bytree` | `lambda`, `colsampleByTree` |
 
 Passing one parameter under two names with different values throws.
 
@@ -111,7 +112,8 @@ names as `Base.ParamsInput<Ensemble.RandomForestClassifierProps>`, or rename its
 estimator, saved by that release, and compares their results with the ones
 1.2.0 gave; they are equal, apart from the `IsolationForest` labels above. A
 parameter value that 2.0 refuses, such as `max_depth: 0`, is replaced by the
-nearest valid one, which matters only if you fit the model again.
+nearest valid one or by the one 1.x used in its place, which matters only if you
+fit the model again.
 
 1.x cannot read files written by 2.0: it stops with *Unsupported model format
 version 2*. Update every reader before the first writer.

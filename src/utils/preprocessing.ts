@@ -93,7 +93,7 @@ function validateCategoricalMatrix(X: CategoricalValue[][]): void {
 function assertSameFeatureCount(X: number[][], featureCount: number, message: string): void {
     validateMatrix(X);
     if (X[0].length !== featureCount) {
-        throw new Error(message);
+        throw new InvalidInputError(message);
     }
 }
 

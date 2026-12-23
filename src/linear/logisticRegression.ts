@@ -3,7 +3,7 @@ import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
 import { warnNotConverged } from '../base/warnings';
 import { minimizeLBFGS } from '../utils/lbfgs';
-import { LinearClassifierBase } from './linearModel';
+import { constantColumns, LinearClassifierBase } from './linearModel';
 
 export interface LogisticRegressionProps {
     /** Inverse strength of the L2 penalty; `null` removes the penalty. */
@@ -66,12 +66,12 @@ export class LogisticRegression extends LinearClassifierBase {
         // different scales no longer slow the solver down.
         const offset = new Float64Array(p);
         if (this.fitIntercept) for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) offset[j] += share[i] * X[i][j];
+        // a constant column only repeats the intercept
+        const constant = this.fitIntercept ? constantColumns(X, sampleWeight) : null;
         const scale = new Float64Array(p);
         for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) scale[j] += share[i] * (X[i][j] - offset[j]) ** 2;
         for (let j = 0; j < p; j++) {
-            // a constant column only repeats the intercept; what is left of it is rounding
-            const constant = scale[j] <= (n * Number.EPSILON * offset[j]) ** 2;
-            scale[j] = constant && this.fitIntercept ? 0 : 1 / (Math.sqrt(scale[j] / 4 + penalty) || 1);
+            scale[j] = constant?.[j] ? 0 : 1 / (Math.sqrt(scale[j] / 4 + penalty) || 1);
         }
         const Z = new Float64Array(n * p);
         for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) Z[i * p + j] = (X[i][j] - offset[j]) * scale[j];

@@ -58,7 +58,7 @@ export function solveSquaredPrimal({ data, C, violation, maxIter, tol }: Squared
         }
         const norm = Math.sqrt(gradient.reduce((total, value, j) => total + value * value / diagonal[j], 0));
         if (nIter === 1) firstNorm = norm;
-        if (norm <= tol * firstNorm) return { weights: w, nIter: nIter - 1, converged: true };
+        if (norm === 0) return { weights: w, nIter: nIter - 1, converged: true };
 
         // conjugate gradients for H direction = -gradient
         const direction = new Float64Array(p);
@@ -97,10 +97,14 @@ export function solveSquaredPrimal({ data, C, violation, maxIter, tol }: Squared
             next = loss(step, change, direction);
         }
         // rounding hides any further decrease: this is as close as it gets
-        if (!(next < current)) return { weights: w, nIter, converged: norm <= 1e-5 * firstNorm };
+        if (!(next < current)) return { weights: w, nIter, converged: Number.isFinite(next) };
         for (let j = 0; j < p; j++) w[j] += step * direction[j];
         multiply(w, scores, false);
         current = next;
+        // A full step removes about half of -slope from the loss. Comparing that
+        // with the loss itself, and not the gradient with the one at the start,
+        // keeps a feature with a large offset from hiding the others.
+        if (step === 1 && -slope <= 0.01 * tol * next) return { weights: w, nIter, converged: true };
     }
     return { weights: w, nIter: maxIter, converged: false };
 }

@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import { BaseEstimator, Params } from '../base/estimator';
 
 /**
@@ -25,18 +26,18 @@ export function validateSingleOutputEstimator(estimator: unknown, wrapper: strin
 /** Validate the 2-D multi-output target matrix against X. */
 export function validateMultiOutputTargets(X: number[][], Y: number[][], wrapper: string): void {
     if (!Array.isArray(X) || !Array.isArray(Y) || X.length === 0 || Y.length === 0) {
-        throw new Error(`${wrapper}: X and Y must be non-empty arrays`);
+        throw new InvalidInputError(`${wrapper}: X and Y must be non-empty arrays`);
     }
     if (X.length !== Y.length) {
-        throw new Error(`${wrapper}: X and Y must have the same length (${X.length} !== ${Y.length})`);
+        throw new InvalidInputError(`${wrapper}: X and Y must have the same length (${X.length} !== ${Y.length})`);
     }
     if (!Array.isArray(Y[0]) || Y[0].length === 0) {
-        throw new Error(`${wrapper}: Y must be a 2-D array [nSamples][nOutputs] with at least one output`);
+        throw new InvalidInputError(`${wrapper}: Y must be a 2-D array [nSamples][nOutputs] with at least one output`);
     }
     const nOutputs = Y[0].length;
     for (const row of Y) {
         if (!Array.isArray(row) || row.length !== nOutputs) {
-            throw new Error(`${wrapper}: all rows of Y must have the same number of outputs (${nOutputs})`);
+            throw new InvalidInputError(`${wrapper}: all rows of Y must have the same number of outputs (${nOutputs})`);
         }
     }
 }

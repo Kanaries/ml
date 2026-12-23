@@ -25,7 +25,7 @@ function validateRectangularMatrix(X: number[][]): void {
     }
     for (let i = 1; i < X.length; i++) {
         if (X[i].length !== nFeatures) {
-            throw new Error('all rows in X must have the same length');
+            throw new InvalidInputError('all rows in X must have the same length');
         }
     }
 }
@@ -43,7 +43,7 @@ export function validateFitData(X: number[][], y: number[]): void {
 export function validatePredictData(X: number[][], nFeatures: number): void {
     validateRectangularMatrix(X);
     if (X[0].length !== nFeatures) {
-        throw new Error('input feature size does not match fitted model');
+        throw new InvalidInputError('input feature size does not match fitted model');
     }
 }
 

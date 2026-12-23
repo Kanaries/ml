@@ -78,6 +78,41 @@ test('a constant column gets no coefficient', () => {
     expect(Math.abs(linear.coef[1])).toBeLessThan(1e-9);
 });
 
+test('a small spread around a large offset is a feature, not a constant', () => {
+    const X = Array.from({ length: 3000 }, (_, i) => [1.7e15 + (i * 7) % 3000]);
+    const y = X.map(([x]) => x - 1.7e15);
+    for (const model of [new LinearRegression(), new LassoRegression({ alpha: 1e-3 }), new QuantileRegressor({ alpha: 0 })]) {
+        model.fit(X, y);
+        expect(model.score(X, y)).toBeGreaterThan(0.9999);
+    }
+});
+
+test('the squared-loss linear SVMs are not stopped early by a common offset of the features', () => {
+    for (const offset of [0, 1000, 10000]) {
+        const X = Array.from({ length: 300 }, (_, i) => [12.9, 78.2, 37.7].map(f => offset + 2 * Math.sin(i * f)));
+        const y = X.map(([a, b, c]) => a - 2 * b + c + 3);
+        const regressor = new LinearSVR({ loss: 'squaredEpsilonInsensitive' });
+        regressor.fit(X, y);
+        expect(regressor.score(X, y)).toBeGreaterThan(0.99);
+        const labels = y.map(value => Number(value > 1.5));
+        const classifier = new LinearSVC();
+        classifier.fit(X, labels);
+        expect(classifier.score(X, labels)).toBeGreaterThan(0.97);
+    }
+    expect(warn).not.toHaveBeenCalled();
+});
+
+test('no warning about convergence when the fit is as good as it gets', () => {
+    const X = Array.from({ length: 1500 }, (_, i) => [12.9, 78.2, 37.7, 5.3].map(f => Math.sin(i * f) + Math.sin(i * f * 3.1)));
+    const y = X.map(([a, b, c], i) => 1 + a - 2 * b + c + 0.5 * Math.sin(i * 91.7));
+    for (const target of [y, X.map(([a, , c]) => 1 + a - c)]) {
+        new HuberRegressor().fit(X, target);
+        new QuantileRegressor({ alpha: 0 }).fit(X, target);
+        new QuantileRegressor({ alpha: 0.01, quantile: 0.8 }).fit(X, target);
+    }
+    expect(warn).not.toHaveBeenCalled();
+});
+
 test.each([[1], [1e4], [1e8]])('Lasso does not stop early when the features are large (x%p)', scale => {
     const base = Array.from({ length: 50 }, (_, i) => [Math.sin(i * 12.9), Math.sin(i * 12.9) + 0.2 * Math.sin(i * 78.2)]);
     const y = base.map(([a, b]) => 3 * a - 2 * b);

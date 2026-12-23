@@ -47,7 +47,7 @@ function validateEntries(entries: ColumnTransformerEntry[]): void {
 
 function selectColumns(X: number[][], columns: number[]): number[][] {
     return X.map((row) => columns.map((c) => {
-        if (c >= row.length) throw new Error(`Column index ${c} out of range (row has ${row.length} features)`);
+        if (c >= row.length) throw new InvalidInputError(`Column index ${c} out of range (row has ${row.length} features)`);
         return row[c];
     }));
 }
@@ -120,7 +120,7 @@ export class ColumnTransformer extends BaseEstimator {
     }
 
     public fit(X: number[][], y?: number[]): void {
-        if (X.length === 0) throw new Error('Cannot fit ColumnTransformer on empty X');
+        if (X.length === 0) throw new InvalidInputError('Cannot fit ColumnTransformer on empty X');
         const claimed = new Set<number>();
         for (const [, , columns] of this.transformers) {
             for (const c of columns) claimed.add(c);

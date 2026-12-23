@@ -789,7 +789,7 @@ export function learningCurve(
             const subsetX = subset.map(i => X[i]);
             const subsetY = subset.map(i => y[i]);
             const cloned = estimator.clone();
-            cloned.fit(subsetX, subsetY);
+            fitEstimator(cloned, subsetX, subsetY);
             trainScores[s].push(scoreWith(cloned, subsetX, subsetY, scoring));
             testScores[s].push(scoreWith(cloned, testX, testY, scoring));
         }

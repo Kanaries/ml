@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import { BaseEstimator, Params } from '../base/estimator';
 
 /**
@@ -25,10 +26,10 @@ export function validateClassifierEstimator(estimator: unknown, wrapper: string)
 
 export function validateFitInputs(X: number[][], y: number[], wrapper: string): void {
     if (!Array.isArray(X) || !Array.isArray(y) || X.length === 0 || y.length === 0) {
-        throw new Error(`${wrapper}: X and y must be non-empty arrays`);
+        throw new InvalidInputError(`${wrapper}: X and y must be non-empty arrays`);
     }
     if (X.length !== y.length) {
-        throw new Error(`${wrapper}: X and y must have the same length (${X.length} !== ${y.length})`);
+        throw new InvalidInputError(`${wrapper}: X and y must have the same length (${X.length} !== ${y.length})`);
     }
 }
 

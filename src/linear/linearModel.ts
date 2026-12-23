@@ -96,6 +96,15 @@ export interface CenteredProblem {
     totalWeight: number;
 }
 
+/**
+ * Columns with one value in all samples that count. Subtracting the mean leaves
+ * only rounding errors of them, which must not be fitted.
+ */
+export function constantColumns(X: number[][], sampleWeight?: ArrayLike<number>): boolean[] {
+    const rows = sampleWeight ? X.filter((_, i) => sampleWeight[i] > 0) : X;
+    return rows[0].map((value, j) => rows.every(row => row[j] === value));
+}
+
 /** Remove the (weighted) means, which removes an unpenalized intercept from the problem. */
 export function centerProblem(X: number[][], y: number[], fitIntercept: boolean, sampleWeight?: ArrayLike<number>): CenteredProblem {
     const n = X.length;
@@ -107,13 +116,15 @@ export function centerProblem(X: number[][], y: number[], fitIntercept: boolean,
     if (fitIntercept) {
         for (let i = 0; i < n; i++) {
             const share = (sampleWeight ? sampleWeight[i] : 1) / totalWeight;
-            for (let j = 0; j < p; j++) xMean[j] += share * X[i][j];
-            yMean += share * y[i];
+            // relative to the first row, which keeps the digits of columns with a large offset
+            for (let j = 0; j < p; j++) xMean[j] += share * (X[i][j] - X[0][j]);
+            yMean += share * (y[i] - y[0]);
         }
+        for (let j = 0; j < p; j++) xMean[j] += X[0][j];
+        yMean += y[0];
     }
     const root = Array.from({ length: n }, (_, i) => sampleWeight ? Math.sqrt(sampleWeight[i]) : 1);
-    // What is left of a constant column is rounding, not something to fit.
-    const constant = xMean.map((mean, j) => fitIntercept && X.every(row => Math.abs(row[j] - mean) <= n * Number.EPSILON * Math.abs(mean)));
+    const constant = fitIntercept ? constantColumns(X, sampleWeight) : new Array<boolean>(p).fill(false);
     return {
         rows: X.map((row, i) => row.map((value, j) => constant[j] ? 0 : root[i] * (value - xMean[j]))),
         target: y.map((value, i) => root[i] * (value - yMean)),

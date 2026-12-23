@@ -8,6 +8,7 @@ import {
     predictBoostedMargin,
     resolveXGBoostProps,
     validateXGBoostFitInput,
+    type XGBoostAliases,
 } from './xgboostBase';
 import { XGBTree } from './xgbTree';
 import { averageImportances } from '../../tree/featureImportances';
@@ -33,7 +34,7 @@ export class XGBoostRegressor extends RegressorBase {
     private fitted: boolean;
     private nFeatures: number;
 
-    constructor(props: ParamsInput<XGBoostRegressorProps> = {}) {
+    constructor(props: ParamsInput<XGBoostRegressorProps> & XGBoostAliases = {}) {
         super();
         props = resolveProps(XGBoostRegressor, new.target, props);
         this.params = resolveXGBoostProps(props);

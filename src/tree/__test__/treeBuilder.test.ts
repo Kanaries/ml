@@ -30,6 +30,9 @@ test('a very deep tree does not overflow the stack', () => {
     }
     expect(treeNodes(root)).toHaveLength(100_001);
     expect(treeImportances(root, 1)).toEqual([1]);
+    const deep = new DecisionTreeRegressor();
+    (deep as unknown as { regTree: IDTree }).regTree = root;
+    expect(() => deep.toJSON()).toThrow(/maxDepth/);
     // the first split takes one sample away from the rest, and so does each next one
     const X = Array.from({ length: 400 }, (_, i) => [i]);
     const model = new DecisionTreeRegressor();
