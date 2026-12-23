@@ -1,0 +1,271 @@
+---
+title: Matrix Operations in JavaScript and TypeScript
+description: Multiply matrices, compute LU, QR, Cholesky and SVD, and solve linear systems in JavaScript and TypeScript with @kanaries/ml/matrix, in browser or Node.js.
+---
+
+# Matrix Operations in JavaScript and TypeScript
+
+## Overview
+
+Matrices represent rows and columns of numbers: observations and features in a dataset, coordinates in a visualization, or coefficients in a calculation. Common workflows need more than matrix multiplication. They also need to select columns, normalize values, combine batches, and compute statistics without changing the original data.
+
+The `Matrix` module provides these operations and numerical linear algebra for dense real matrices. It uses ordinary nested arrays, validates shapes and numeric values consistently, and returns fresh arrays. Alongside vector and matrix products, elementwise arithmetic, statistics, and norms, it provides matrix decompositions, linear equation solvers, and least-squares fitting. Use it to solve coefficient systems, fit models to observations, diagnose numerical rank, or inspect the principal directions of a symmetric matrix. Sparse matrices, complex numbers, and general nonsymmetric eigendecomposition are outside this module's current scope.
+
+## JavaScript implementation
+
+Import functions from `@kanaries/ml/matrix` to use the independent matrix entry point in a browser or Node.js. It ships ESM, CommonJS, and TypeScript declarations, and does not pull in machine learning estimators or Node worker helpers. The root package also exposes the same functions through `Matrix`.
+
+```ts
+import { matmul, transpose } from '@kanaries/ml/matrix';
+// Alternatively:
+import { Matrix } from '@kanaries/ml';
+```
+
+Existing `Algebra` exports retain their original behavior. New matrix operations use the contracts below; they do not change legacy error or return-value conventions.
+
+## Quick start
+
+Compute a feature cross-product and column statistics without modifying the input:
+
+```ts
+import { matmul, transpose, mean, variance, covariance } from '@kanaries/ml/matrix';
+
+const X = [[1, 2], [3, 4], [5, 6]];
+
+matmul(transpose(X), X);       // [[35, 44], [44, 56]]
+mean(X, 0);                   // [3, 4] — one mean per column
+variance(X, { axis: 0, ddof: 1 }); // [4, 4] — sample variances
+covariance(X);                // [[4, 4], [4, 4]] — sample covariance
+```
+
+The equivalent NumPy operations use the same row-observation convention:
+
+```python
+import numpy as np
+
+X = np.array([[1, 2], [3, 4], [5, 6]])
+X.T @ X
+X.mean(axis=0)
+X.var(axis=0, ddof=1)
+np.cov(X, rowvar=False)
+```
+
+Solve a square system, or fit a line to more observations than unknowns:
+
+```ts
+import { solve, lstsq, svd, matmul, diag } from '@kanaries/ml/matrix';
+
+const solution = solve([[3, 1], [1, 2]], [9, 8]); // [2, 3]
+
+const design = [[1, 0], [1, 1], [1, 2]];
+const fit = lstsq(design, [1, 2, 2]);
+fit.solution; // approximately [7 / 6, 1 / 2]: intercept and slope
+fit.residuals; // approximately [1 / 6]: sum of squared errors
+fit.rank; // 2
+
+const { U, S, Vt } = svd(design);
+const reconstructed = matmul(matmul(U, diag(S)), Vt); // approximately design
+```
+
+```python
+import numpy as np
+
+np.linalg.solve([[3, 1], [1, 2]], [9, 8])
+design = np.array([[1, 0], [1, 1], [1, 2]])
+solution, residuals, rank, singular_values = np.linalg.lstsq(design, [1, 2, 2], rcond=None)
+U, S, Vt = np.linalg.svd(design, full_matrices=False)
+```
+
+## Shared API contracts
+
+- **Inputs:** matrices are nonempty rectangular arrays of finite real numbers; vectors are nonempty arrays of finite real numbers. Readonly arrays, including TypeScript `as const` inputs, are supported. Typed arrays, ragged arrays, empty rows, `NaN`, and infinities are not accepted.
+- **Outputs:** returned matrices and vectors are new arrays. Functions never mutate inputs or reuse their rows. `shape` returns `[rows, columns]`. `equal` and `allClose` return a single boolean.
+- **Dimensions:** dimensions are positive integers. Indices start at zero. Matrix outputs always have at least one row and column. `diagonal` may return an empty vector if the offset lies outside the matrix; `trace` returns zero for the same case.
+- **Arithmetic:** `multiply` is elementwise; `matmul` is a matrix product. Binary elementwise arithmetic accepts a matrix of the same shape or a scalar right operand. There is no implicit row, column, or vector broadcasting.
+- **Axis:** omitting an axis reduces all entries to a number. `axis = 0` reduces rows and returns one number per column. `axis = 1` reduces columns and returns one number per row. Reduction results do not retain singleton dimensions.
+- **Numbers:** arithmetic uses JavaScript floating-point numbers. Invalid real domains, division by zero, and nonfinite results throw instead of silently returning `NaN` or infinity. The diagnostic exceptions are `cond`, which can return `Infinity`, and singular `slogdet`, which returns `{ sign: 0, logAbsDet: -Infinity }`. Floating-point underflow can round very small results to zero.
+- **Errors:** `MatrixShapeError` and `MatrixValueError` both extend `RangeError`. Invalid shapes, dimensions, indices, and incompatible operands use `MatrixShapeError`. Invalid numbers, numeric domains, tolerances, statistical parameters, and unsupported options such as axes use `MatrixValueError`. `MatrixSingularError` and `MatrixConvergenceError` extend `MatrixValueError`; they report singular systems and failure to converge within an iterative decomposition's sweep limit.
+
+```ts
+import { matmul, MatrixShapeError } from '@kanaries/ml/matrix';
+
+try {
+    matmul([[1, 2]], [[3]]);
+} catch (error) {
+    if (error instanceof MatrixShapeError) {
+        console.log(error.message); // Inner dimensions must match.
+    }
+}
+```
+
+## Detailed API reference
+
+In the signatures below, `A` and `B` are matrices, `v` and `w` are vectors, and `axis` is `0 | 1`. The exported input types are `MatrixInput = readonly (readonly number[])[]` and `VectorInput = readonly number[]`; `Axis` and `Shape` are also exported.
+
+### Creation
+
+| Function | Return value and behavior |
+| --- | --- |
+| `shape(A)` | `[rows, columns]`, after validation. |
+| `clone(A)` | A deep matrix copy with independent rows. |
+| `zeros(rows, columns)` | Matrix filled with zero. |
+| `ones(rows, columns)` | Matrix filled with one. |
+| `full(rows, columns, value)` | Matrix filled with a finite scalar. |
+| `eye(rows, columns = rows, offset = 0)` | Rectangular identity-like matrix with ones on the selected diagonal. |
+| `diag(v, offset = 0)` | Square matrix containing `v` on the selected diagonal; size is `v.length + abs(offset)`. |
+| `diagonal(A, offset = 0)` | Selected diagonal as a vector, or `[]` when outside the matrix. |
+| `random(rows, columns, options?)` | Uniform random matrix; `options` accepts `seed`, `min` (default `0`), and `max` (default `1`). |
+
+Diagonal offsets are safe integers: positive selects above the main diagonal and negative selects below it. Random bounds must be finite with `min < max`. A safe-integer `seed` gives reproducible values; omission uses `Math.random`. Values are drawn between `min` and `max`, with the upper endpoint excluded up to floating-point rounding. `RandomOptions` is exported for typed options.
+
+### Shapes, selection, and joining
+
+| Function | Return value and behavior |
+| --- | --- |
+| `flatten(A)` | Fresh vector in row-major order. |
+| `reshape(data, rows, columns)` | Row-major reshape of a vector or matrix; preserves the element count. Both dimensions must be supplied; `-1` inference is not supported. |
+| `transpose(A)` | Matrix with rows and columns exchanged. |
+| `slice(A, options?)` | Matrix selected by `rowStart`, `rowEnd`, `columnStart`, and `columnEnd`; omitted bounds select the full corresponding dimension. |
+| `selectRows(A, indices)` | Rows in the requested order; repeated indices are allowed. |
+| `selectColumns(A, indices)` | Columns in the requested order; repeated indices are allowed. |
+| `concatenate(matrices, axis = 0)` | Joins a nonempty matrix list along rows (`0`) or columns (`1`); the other dimension must match. |
+| `hstack(matrices)` | Same as `concatenate(matrices, 1)`. |
+| `vstack(matrices)` | Same as `concatenate(matrices, 0)`. |
+
+Slice bounds are nonnegative integers and form half-open ranges: starts are included, ends are excluded. Bounds must lie inside the matrix and select a nonempty region. Negative indices, steps, and clipping of out-of-range bounds are not supported. Selection index lists must be nonempty. `SliceOptions` is exported.
+
+```ts
+import { slice, selectColumns, hstack } from '@kanaries/ml/matrix';
+
+const A = [[1, 2, 3], [4, 5, 6]];
+slice(A, { columnStart: 1 }); // [[2, 3], [5, 6]]
+selectColumns(A, [2, 0]);    // [[3, 1], [6, 4]]
+hstack([A, [[7], [8]]]);    // [[1, 2, 3, 7], [4, 5, 6, 8]]
+```
+
+### Elementwise operations and comparison
+
+| Function | Return value and behavior |
+| --- | --- |
+| `add(A, B)`, `subtract(A, B)` | Elementwise addition/subtraction; `B` may instead be a finite scalar. |
+| `multiply(A, B)`, `divide(A, B)` | Elementwise multiplication/division; `B` may instead be a finite scalar. Division by zero throws. |
+| `pow(A, exponent)` | Each entry raised to a finite scalar exponent. Non-real or nonfinite results throw. |
+| `abs(A)`, `sqrt(A)` | Elementwise absolute value or square root; square root requires nonnegative entries. |
+| `exp(A)`, `log(A)` | Elementwise exponential or natural logarithm; logarithm requires positive entries. |
+| `clip(A, min, max)` | Clamps entries to the inclusive finite interval, requiring `min <= max`. |
+| `equal(A, B)` | Exact equality of shapes and every entry; different valid shapes return `false`. |
+| `allClose(A, B, options?)` | Approximate equality of shapes and every entry; different valid shapes return `false`. |
+
+`allClose` defaults to `{ rtol: 1e-5, atol: 1e-8 }`. Both tolerances must be finite and nonnegative. Each entry must satisfy `abs(a - b) <= atol + rtol * abs(b)`, using `B` as the reference. This relative comparison is not symmetric in general. `AllCloseOptions` is exported.
+
+### Vector and matrix products
+
+| Function | Shape and return value |
+| --- | --- |
+| `dot(v, w)` | Equal-length vectors produce a number. |
+| `outer(v, w)` | Vectors of lengths `m` and `n` produce an `m × n` matrix. |
+| `matvec(A, v)` | An `m × n` matrix and length-`n` vector produce a length-`m` vector. |
+| `matmul(A, B)` | An `m × k` matrix and a `k × n` matrix produce an `m × n` matrix. |
+| `kron(A, B)` | Kronecker product: shapes `m × n` and `p × q` produce an `mp × nq` block matrix. |
+| `matrixPower(A, exponent)` | Nonnegative safe-integer power of a square matrix, using repeated squaring. Exponent `0` returns an identity matrix. |
+
+`matrixPower` uses matrix multiplication, whereas `pow` raises individual entries to a power. It continues to reject negative exponents; use `matrixPower(inv(A), positiveExponent)` when an inverse power is needed.
+
+Products also reject nonfinite intermediate multiplication or accumulation results. Extreme inputs can therefore throw even if an exact-arithmetic result would become finite after cancellation; these routines do not provide arbitrary-precision arithmetic.
+
+### Reductions and statistics
+
+| Function | Return value and defaults |
+| --- | --- |
+| `sum(A, axis?)` | Sum of all entries, columns, or rows. |
+| `mean(A, axis?)` | Arithmetic mean of all entries, columns, or rows. |
+| `min(A, axis?)`, `max(A, axis?)` | Minimum or maximum of all entries, columns, or rows. |
+| `variance(A, options?)` | Variance; options accept `axis` and `ddof` (default `0`). |
+| `std(A, options?)` | Standard deviation with the same options and defaults as `variance`. |
+| `trace(A, offset = 0)` | Sum of the selected diagonal; rectangular matrices are supported. |
+| `norm(A, ord = 'fro')` | Frobenius norm, maximum absolute column sum (`1`), or maximum absolute row sum (`Infinity`). |
+| `vectorNorm(v, ord = 2)` | Euclidean norm (`2`), sum of absolute values (`1`), or maximum absolute value (`Infinity`). |
+| `covariance(A, ddof = 1)` | Feature covariance matrix; rows are observations and columns are features. |
+| `corrcoef(A)` | Feature Pearson correlation matrix; requires at least two observations and no constant feature columns. |
+
+`ddof` is a nonnegative integer smaller than the number of observations used in each result. Variance and covariance divide by `count - ddof`. Use `ddof = 0` for population statistics and `ddof = 1` for sample statistics. For reductions, `count` is all entries when axis is omitted, the row count for `axis = 0`, or the column count for `axis = 1`. For covariance it is always the row count. `ReductionOptions` is exported.
+
+The axis-aware TypeScript overloads infer a scalar when the axis is omitted and `number[]` when axis `0` or `1` is specified. `norm` retains its supported orders above; for the spectral norm use `svd(A).S[0]`.
+
+### Matrix decompositions
+
+For an `m × n` input, let `k = min(m, n)`. Reconstruction identities below hold up to floating-point error. Decompositions do not modify the input. Signs of singular vectors, eigenvectors, and QR factors are not unique; repeated singular values or eigenvalues also allow different orthonormal bases of the same subspace.
+
+| Function | Result and contract |
+| --- | --- |
+| `lu(A)` | `{ L, U, permutation, sign }`: `L` is `m × k` unit lower trapezoidal and `U` is `k × n` upper trapezoidal. Partial row pivoting gives `A[permutation, :] ≈ L @ U`. `permutation` lists original row indices in pivot order; `sign` is `1` or `-1`, the parity of that permutation. Rectangular and singular matrices are accepted. |
+| `qr(A, options?)` | `{ Q, R }` via Householder reflections. Default `mode: 'reduced'` gives `Q` of shape `m × k` and `R` of shape `k × n`; `mode: 'complete'` gives `m × m` and `m × n`. Columns of `Q` are orthonormal and `A ≈ Q @ R`. Rectangular and rank-deficient matrices are accepted. |
+| `cholesky(A, options?)` | Lower-triangular matrix `L`, with `A ≈ L @ transpose(L)`. Requires a square, symmetric, positive-definite matrix. |
+| `svd(A, options?)` | Reduced `{ U, S, Vt }`, with shapes `m × k`, length `k`, and `k × n`. `S` contains nonnegative singular values in descending order, and `A ≈ U @ diag(S) @ Vt`. Columns of `U` and rows of `Vt` are orthonormal, including for rank-deficient inputs. |
+| `eigh(A, options?)` | `{ values, vectors }` for a square symmetric matrix. Eigenvalues are sorted in ascending order, and each **column** of `vectors` is the matching unit eigenvector: `A @ vectors ≈ vectors @ diag(values)`. |
+
+Only symmetric real eigendecomposition is supported. `eigh` and `cholesky` accept `symmetryTolerance` (default `1e-12`), a finite nonnegative tolerance relative to the largest absolute entry of `A`. They reject matrices whose opposing entries differ beyond that tolerance, and average opposing entries when the difference is accepted.
+
+`svd` and `eigh` accept `tol` (default `4 * Number.EPSILON * max(m, n)`), a positive finite convergence tolerance, and `maxSweeps` (default `100`), a positive safe integer. SVD measures relative column correlations; symmetric eigendecomposition measures off-diagonal entries relative to the matrix scale. `svd` does not apply a numerical rank cutoff to `S`. QR does not enforce positive diagonal entries in `R`.
+
+Exported types are `LUResult`, `QROptions`, `QRResult`, `CholeskyOptions`, `SVDOptions`, `SVDResult`, `EighOptions`, and `EighResult`.
+
+```ts
+import { lu, qr, cholesky, eigh, matmul, selectRows } from '@kanaries/ml/matrix';
+
+const A = [[4, 2], [2, 3]];
+const { L, U, permutation } = lu(A);
+const pivoted = selectRows(A, permutation); // approximately matmul(L, U)
+const { Q, R } = qr(A);
+const lower = cholesky(A);
+const { values, vectors } = eigh(A);
+// values approximately [1.4384471872, 5.5615528128]
+// vectors[0][i], vectors[1][i] are the components of eigenvector i.
+```
+
+### Solvers, inverses, and matrix diagnostics
+
+For these functions, a right-hand side `b` may be a vector of length `m` or an `m × p` matrix. A vector returns a vector solution; a matrix returns a matrix solution with one column per right-hand side. A matrix with one column remains a matrix. Readonly inputs are supported by both overloads.
+
+| Function | Result and contract |
+| --- | --- |
+| `solve(A, b, options?)` | Solves `A @ x = b` by LU factorization; requires square nonsingular `A`. Returns length `n` or shape `n × p`. Throws `MatrixSingularError` when the singularity threshold is met. |
+| `lstsq(A, b, options?)` | SVD least-squares result `{ solution, residuals, rank, singularValues }`. Supports tall, wide, and rank-deficient matrices; among least-squares minimizers, returns the minimum Euclidean-norm solution. `solution` has length `n` or shape `n × p`. |
+| `inv(A, options?)` | Inverse of a square nonsingular matrix, via LU. Uses the same singularity policy as `solve`. Prefer `solve(A, b)` to multiplying `inv(A)` by `b`. |
+| `pinv(A, options?)` | `n × m` Moore–Penrose pseudoinverse via SVD, using the singular values retained by `rcond`. Supports rectangular and rank-deficient inputs. |
+| `det(A)` | Determinant of a square matrix from pivoted LU; singular matrices return `0`. |
+| `slogdet(A)` | `{ sign, logAbsDet }` for a square matrix, where `sign` is `-1`, `0`, or `1` and `logAbsDet` is the natural logarithm of the absolute determinant. Singular matrices return `{ sign: 0, logAbsDet: -Infinity }`. |
+| `matrixRank(A, options?)` | Numerical rank from the number of singular values retained by `rcond`. |
+| `cond(A, options?)` | 2-norm condition number, largest divided by smallest singular value. Returns `Infinity` when the computed smallest singular value is zero or the ratio overflows, including for an all-zero matrix. Rectangular matrices are supported. |
+
+`lstsq.residuals` contains the sum of squared errors for each right-hand side only when `m > n` and the numerical rank is `n`; otherwise it is `[]`. Thus an empty residual array does not itself establish a perfect fit. For a vector right-hand side it has length one when populated. This follows NumPy's least-squares residual convention. `singularValues` is the descending singular-value vector used to determine the rank.
+
+Residual sums follow the finite-output contract too. Large residuals, including errors from floating-point rounding at extreme scales, can overflow even when the solution itself is finite. In that case `lstsq` throws `MatrixValueError` rather than returning infinite residuals.
+
+`det` may underflow to zero or throw if its result overflows; use `slogdet` for a determinant whose magnitude is too large or too small to represent directly. `det` and `slogdet` use LU pivots without applying the SVD rank cutoff. Numerical rank is tolerance-dependent, so these diagnostics can disagree about a nearly singular matrix.
+
+```ts
+import { solve, lstsq, pinv, det, slogdet, matrixRank, cond } from '@kanaries/ml/matrix';
+
+const A = [[3, 1], [1, 2]] as const;
+const x: number[] = solve(A, [9, 8] as const);
+const X: number[][] = solve(A, [[9, 1], [8, 0]] as const);
+
+const wide = [[1, 0, 1], [0, 1, 1]];
+lstsq(wide, [1, 1]).solution; // approximately [1 / 3, 1 / 3, 2 / 3]
+pinv(wide); // 3 × 2 pseudoinverse
+det(A); // 5, up to floating-point rounding
+slogdet(A); // { sign: 1, logAbsDet: Math.log(5) }, up to rounding
+matrixRank([[1, 2], [2, 4]]); // 1
+cond([[1, 0], [0, 0]]); // Infinity
+```
+
+`solve` and `inv` accept `rcond` (default `Number.EPSILON * n`), a finite nonnegative pivot tolerance. They normally scale each row by its largest absolute entry before LU factorization, then reject a pivot at or below `rcond * largestAbsoluteDiagonalPivot`. If that normalization would turn any nonzero coefficient into a subnormal number or zero, they preserve the original coefficients instead; the pivot tolerance then refers to the original matrix's LU factors. `det` and `slogdet` use the same scaling and fallback, without a pivot tolerance. This is a pivot test, not an SVD numerical-rank test. `rcond: 0` rejects only exactly zero computed pivots; it does not make an ill-conditioned solve accurate.
+
+For SVD-based `lstsq`, `pinv`, and `matrixRank`, `rcond` is a finite nonnegative relative cutoff and defaults to `Number.EPSILON * max(m, n)`. Singular values are retained only when their ratio to the largest singular value is greater than `rcond`; an all-zero matrix has rank zero. Increasing `rcond` discards more small directions, which can stabilize a noisy problem but changes the solution. `rcond: 0` disables that relative cutoff, while exact zero singular values are still discarded. `cond` does not apply a rank cutoff: a matrix considered numerically rank-deficient by `matrixRank` may still have a large finite condition number.
+
+SVD and symmetric eigendecomposition use iterative sweeps. Their `tol` and `maxSweeps` options control convergence, whereas `rcond` controls rank and does not change the decomposition's convergence target. Exhausting the sweep limit throws `MatrixConvergenceError`; a partial decomposition is never returned as a successful result.
+
+`lstsq`, `pinv`, and `matrixRank` accept `rcond`, `tol`, and `maxSweeps`; `cond` accepts `tol` and `maxSweeps`. All inputs must remain finite, even when a diagnostic result can legitimately be infinite. These algorithms use JavaScript double-precision arithmetic; a successful factorization is not a guarantee that an ill-conditioned problem has an accurate solution.
+
+`SolveOptions`, `LeastSquaresOptions`, `LeastSquaresResult`, and `SlogdetResult` are exported. `LeastSquaresResult<number[]>` describes a vector fit and `LeastSquaresResult<number[][]>` describes a fit with matrix right-hand sides.

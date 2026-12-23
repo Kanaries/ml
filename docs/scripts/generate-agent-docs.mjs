@@ -135,6 +135,7 @@ const NAMESPACE_TO_SUBPATH = {
   KMath: 'math',
   Linear: 'linear',
   Manifold: 'manifold',
+  Matrix: 'matrix',
   Metrics: 'metrics',
   Mixture: 'mixture',
   MLPipeline: 'pipeline',

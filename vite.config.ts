@@ -29,6 +29,7 @@ const SUBPATH_MODULES = [
   'linear',
   'manifold',
   'math',
+  'matrix',
   'metrics',
   'mixture',
   'multiclass',

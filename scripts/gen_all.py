@@ -8,6 +8,8 @@ def run(script):
     subprocess.run([sys.executable, here / script], cwd=here.parent, check=True)
 
 scripts = [
+    'gen_matrix_basics.py',
+    'gen_matrix_linalg.py',
     'gen_linear_regression.py',
     'gen_decision_tree_classifier.py',
     'gen_extra_tree_classifier.py',
