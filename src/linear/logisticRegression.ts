@@ -68,7 +68,11 @@ export class LogisticRegression extends LinearClassifierBase {
         if (this.fitIntercept) for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) offset[j] += share[i] * X[i][j];
         const scale = new Float64Array(p);
         for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) scale[j] += share[i] * (X[i][j] - offset[j]) ** 2;
-        for (let j = 0; j < p; j++) scale[j] = 1 / (Math.sqrt(scale[j] / 4 + penalty) || 1);
+        for (let j = 0; j < p; j++) {
+            // a constant column only repeats the intercept; what is left of it is rounding
+            const constant = scale[j] <= (n * Number.EPSILON * offset[j]) ** 2;
+            scale[j] = constant && this.fitIntercept ? 0 : 1 / (Math.sqrt(scale[j] / 4 + penalty) || 1);
+        }
         const Z = new Float64Array(n * p);
         for (let i = 0; i < n; i++) for (let j = 0; j < p; j++) Z[i * p + j] = (X[i][j] - offset[j]) * scale[j];
 

@@ -9,7 +9,8 @@ import { mean } from '../utils/stat';
 export interface GradientBoostingRegressorProps {
     nEstimators?: number;
     learningRate?: number;
-    maxDepth?: number;
+    /** Largest depth of a tree, 3 by default; `null` for no limit. */
+    maxDepth?: number | null;
     minSamplesSplit?: number;
     subsample?: number;
     maxFeatures?: number | 'sqrt' | 'log2';
@@ -41,7 +42,7 @@ export class GradientBoostingRegressor extends RegressorBase {
         props = resolveProps(GradientBoostingRegressor, new.target, props);
         this.nEstimators = props.nEstimators ?? 100;
         this.learningRate = props.learningRate ?? 0.1;
-        this.maxDepth = props.maxDepth ?? 3;
+        this.maxDepth = props.maxDepth === undefined ? 3 : props.maxDepth ?? Infinity;
         this.minSamplesSplit = props.minSamplesSplit ?? 2;
         this.subsample = props.subsample ?? 1.0;
         this.maxFeatures = props.maxFeatures;
@@ -59,7 +60,7 @@ export class GradientBoostingRegressor extends RegressorBase {
             throw new InvalidParameterError('subsample must be in (0, 1]');
         }
         if (!(Number.isInteger(this.maxDepth) || this.maxDepth === Infinity) || this.maxDepth < 1) {
-            throw new InvalidParameterError('maxDepth must be an integer >= 1 (or Infinity)');
+            throw new InvalidParameterError('maxDepth must be null or an integer >= 1');
         }
         if (!Number.isInteger(this.minSamplesSplit) || this.minSamplesSplit < 2) {
             throw new InvalidParameterError('minSamplesSplit must be an integer >= 2');

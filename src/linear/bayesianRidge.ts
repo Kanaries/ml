@@ -1,3 +1,4 @@
+import { warnNotConverged } from '../base/warnings';
 import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
 import { Params, registerEstimator, resolveProps } from '../base/estimator';
@@ -63,6 +64,7 @@ export class BayesianRidge extends RegressorBase {
             previous = coef;
         }
         const { coef, sigma } = posterior(design, projected, alpha, new Array(p).fill(lambda));
+        if (iteration > this.maxIter) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
         this.nIterState = Math.min(iteration, this.maxIter);
         this.alphaState = alpha;
         this.lambdaState = lambda;
@@ -112,6 +114,7 @@ export class ARDRegression extends RegressorBase {
             if (active.length === 0 || (previous && coef.reduce((sum, value, i) => sum + Math.abs(value - previous![i]), 0) < this.tol)) break;
             previous = coef.slice();
         }
+        if (iteration > this.maxIter) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
         this.nIterState = Math.min(iteration, this.maxIter);
         this.coefState = coef;
         this.alphaState = alpha;

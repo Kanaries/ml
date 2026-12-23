@@ -14,11 +14,17 @@ export interface DBScanProps {
     metric?: Distance.IDistanceType;
 }
 
+/** Parameter names of 1.x that differ by more than casing. */
+interface DBScanPropsAliases {
+    /** @deprecated Use `metric`. */
+    distanceType?: DBScanProps['metric'];
+}
+
 export class DBScan extends ClusterBase {
     private eps: number;
     private minSamples: number;
     private metric: Distance.IDistanceType;
-    constructor(props?: ParamsInput<DBScanProps>);
+    constructor(props?: ParamsInput<DBScanProps> & DBScanPropsAliases);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(eps?: number, minSamples?: number, metric?: Distance.IDistanceType);
     constructor(arg0: DBScanProps | number = {}, minSamplesArg: number = 5, metricArg: Distance.IDistanceType = 'euclidean') {

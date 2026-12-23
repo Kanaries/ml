@@ -109,8 +109,8 @@ abstract class BasePLS extends BaseEstimator {
 
 export interface PLSRegressionProps extends PLSProps {}
 export class PLSRegression extends BasePLS { constructor(props: ParamsInput<PLSRegressionProps> = {}) { props = resolveProps(PLSRegression, new.target, props); super(props, 'A', false); } }
-registerEstimator('PLSRegression', PLSRegression);
+registerEstimator('PLSRegression', PLSRegression, { multiOutput: true });
 
 export interface CCAProps extends PLSProps {}
 export class CCA extends BasePLS { constructor(props: ParamsInput<CCAProps> = {}) { props = resolveProps(CCA, new.target, props); super(props, 'B', true); } }
-registerEstimator('CCA', CCA);
+registerEstimator('CCA', CCA, { multiOutput: true });

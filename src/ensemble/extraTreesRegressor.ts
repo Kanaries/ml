@@ -16,4 +16,4 @@ export class ExtraTreesRegressor extends BaseForestRegressor {
         return new ExtraTreeRegressor(props);
     }
 }
-registerEstimator('ExtraTreesRegressor', ExtraTreesRegressor);
+registerEstimator('ExtraTreesRegressor', ExtraTreesRegressor, { removed: { splitter: 'the splits are always random.' } });

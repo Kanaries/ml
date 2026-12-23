@@ -78,15 +78,22 @@ export function assertFitShape(caller: string, shape: [number, number]): void {
     if (shape[1] === 0) throw new InvalidInputError(`${caller}: X must have at least one feature.`);
 }
 
-/** Targets are finite numbers, or rows of them for multi-output models. */
-export function validateY(caller: string, y: unknown, rows: number): void {
+/** Targets are finite numbers, or equally long rows of them for multi-output models. */
+export function validateY(caller: string, y: unknown, rows: number, multiOutput = false): void {
     if (!Array.isArray(y) && !ArrayBuffer.isView(y)) throw new InvalidInputError(`${caller}: y must be an array.`);
     const values = y as ArrayLike<unknown>;
     if (values.length !== rows) {
         throw new InvalidInputError(`${caller}: X and y must have the same length, got ${rows} and ${values.length}.`);
     }
+    const width = Array.isArray(values[0]) ? values[0].length : null;
+    if (width !== null && !multiOutput) {
+        throw new InvalidInputError(`${caller}: y must be a flat array with one target per sample, but y[0] is an array.`);
+    }
     for (let i = 0; i < values.length; i++) {
         const target = values[i];
+        if ((Array.isArray(target) ? target.length : null) !== width) {
+            throw new InvalidInputError(`${caller}: every sample must have the same number of targets, but y[${i}] differs from y[0].`);
+        }
         const finite = Array.isArray(target) ? target.every(value => Number.isFinite(value)) : Number.isFinite(target);
         if (!finite) {
             throw new InvalidInputError(`${caller}: y must contain finite numbers, but y[${i}] is ${JSON.stringify(target) ?? 'undefined'}.`);

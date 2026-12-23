@@ -2,6 +2,7 @@ import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
 import { Params, registerEstimator, resolveProps } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
+import { warnNotConverged } from '../base/warnings';
 import { dot, pseudoInverseSymmetric, solveLinear, validateRegressionData } from '../utils/numerics';
 
 export type GLMLink = 'auto' | 'identity' | 'log';
@@ -105,6 +106,7 @@ class BaseGLM extends RegressorBase {
             if (!candidate) this.optimizationFailure('line search could not decrease the objective');
             weights = candidate;
         }
+        if (!this.converged) warnNotConverged(this, this.maxIter, 'increase maxIter or tol, or scale the features.');
         this.nIterState = Math.min(this.nIterState, this.maxIter); this.interceptState = this.fitIntercept ? weights[0] : 0; this.coefState = weights.slice(this.fitIntercept ? 1 : 0); if (this.coefState.length !== p) throw new Error('internal GLM shape mismatch');
     }
     public predict(X: number[][]): number[] { if (this.coefState.length === 0) throw new Error('GLM is not fitted'); return X.map(row => this.mean(this.interceptState + dot(row, this.coefState))); }

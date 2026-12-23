@@ -120,4 +120,4 @@ export class MultiOutputClassifier extends BaseEstimator {
         return exact / Y.length;
     }
 }
-registerEstimator('MultiOutputClassifier', MultiOutputClassifier, { input: 'any' });
+registerEstimator('MultiOutputClassifier', MultiOutputClassifier, { input: 'any', multiOutput: true });

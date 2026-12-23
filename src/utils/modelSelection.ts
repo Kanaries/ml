@@ -1,6 +1,6 @@
 import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { accuracyScore, f1Score, meanSquaredError, r2Score } from '../metrics';
-import { BaseEstimator, registerEstimator, resolveProps, registerSerializableClass, Params } from '../base/estimator';
+import { BaseEstimator, fitEstimator, registerEstimator, resolveProps, registerSerializableClass, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
 import { ClassifierBase } from '../base/classifier';
 import { createRandomGenerator } from './random';
@@ -174,7 +174,7 @@ function evaluateEstimator(
         const testX = fold.testIndices.map(i => X[i]);
         const testY = fold.testIndices.map(i => y[i]);
         const estimator = build(params);
-        estimator.fit(trainX, trainY);
+        fitEstimator(estimator, trainX, trainY);
         if (scoring) {
             return scoring(estimator.predict(testX), testY);
         }
@@ -379,7 +379,7 @@ export class GridSearchCV extends BaseEstimator {
 
         if (this.refit && this.bestParams) {
             this.bestEstimator = this.buildEstimator(this.bestParams);
-            this.bestEstimator.fit(X, y);
+            fitEstimator(this.bestEstimator, X, y);
         }
     }
 
@@ -486,7 +486,7 @@ export class RandomizedSearchCV extends BaseEstimator {
 
         if (this.refit && this.bestParams) {
             this.bestEstimator = this.buildEstimator(this.bestParams);
-            this.bestEstimator.fit(X, y);
+            fitEstimator(this.bestEstimator, X, y);
         }
     }
 
@@ -538,7 +538,7 @@ export function crossValScore(
         const testY = fold.testIndices.map(i => y[i]);
 
         const estimator = estimatorFactory();
-        estimator.fit(trainX, trainY);
+        fitEstimator(estimator, trainX, trainY);
 
         if (options.scoring) {
             const predY = estimator.predict(testX);
@@ -580,7 +580,7 @@ export function crossValPredict(
     const seen = new Array<boolean>(X.length).fill(false);
     for (const fold of folds) {
         const estimator = estimatorFactory();
-        estimator.fit(fold.trainIndices.map(i => X[i]), fold.trainIndices.map(i => y[i]));
+        fitEstimator(estimator, fold.trainIndices.map(i => X[i]), fold.trainIndices.map(i => y[i]));
         const values = estimator.predict(fold.testIndices.map(i => X[i]));
         if (values.length !== fold.testIndices.length) throw new Error('estimator returned the wrong number of predictions');
         for (let i = 0; i < values.length; i++) {

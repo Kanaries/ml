@@ -21,4 +21,4 @@ export class RegressorChain extends BaseEstimator {
     public get chainOrder(): number[] { return this.orderState.slice(); }
     public get estimators(): SingleOutputEstimator[] { return this.estimatorsState.slice(); }
 }
-registerEstimator('RegressorChain', RegressorChain, { input: 'any' });
+registerEstimator('RegressorChain', RegressorChain, { input: 'any', multiOutput: true });

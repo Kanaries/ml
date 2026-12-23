@@ -12,12 +12,18 @@ export interface MeanShiftProps {
     metric?: Distance.IDistanceType;
 }
 
+/** Parameter names of 1.x that differ by more than casing. */
+interface MeanShiftPropsAliases {
+    /** @deprecated Use `metric`. */
+    distanceType?: MeanShiftProps['metric'];
+}
+
 export class MeanShift extends ClusterBase {
     private bandwidth: number;
     private centersState: number[][] = [];
     private maxIter: number;
     private metric: Distance.IDistanceType;
-    constructor(props?: ParamsInput<MeanShiftProps>);
+    constructor(props?: ParamsInput<MeanShiftProps> & MeanShiftPropsAliases);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(bandwidth?: number, maxIter?: number, metric?: Distance.IDistanceType);
     constructor(arg0: MeanShiftProps | number = {}, maxIterArg: number = 300, metricArg: Distance.IDistanceType = 'euclidean') {

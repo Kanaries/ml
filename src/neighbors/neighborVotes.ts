@@ -41,8 +41,9 @@ export abstract class NeighborVoteClassifier extends ClassifierBase {
         const classes = Array.from(codes.keys());
         return testX.map(sample => {
             const votes = this.votes(sample, codes);
+            if (votes === null) return this.labelWithoutVoters();
             // a tie goes to the smaller label
-            return votes === null ? this.labelWithoutVoters() : classes[votes.indexOf(Math.max(...votes))];
+            return classes[votes.reduce((best, vote, code) => (vote > votes[best] ? code : best), 0)];
         });
     }
 

@@ -1,11 +1,12 @@
 import { InvalidParameterError } from '../base/errors';
 import { Params, registerEstimator, resolveProps } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
-import { warnNotConverged } from '../base/warnings';
+import { SOLVER_ADVICE, warnNotConverged } from '../base/warnings';
 import { LinearRegressorBase } from '../linear/linearModel';
 import { createRandomGenerator } from '../utils/random';
 import { denseBlock, solveRegressionDual } from './dualCoordinateDescent';
-import { LINEAR_SVM_ADVICE, validateLinearSVMParams } from './linearSVC';
+import { solveSquaredPrimal } from './primalNewton';
+import { validateLinearSVMParams } from './linearSVC';
 
 export interface LinearSVRProps {
     /** Errors up to this size cost nothing. */
@@ -26,8 +27,8 @@ export interface LinearSVRProps {
 }
 
 /**
- * Linear support vector regression. Solved by dual coordinate descent, the
- * algorithm of LIBLINEAR, for the same objective as scikit-learn's LinearSVR.
+ * Linear support vector regression, for the objective of scikit-learn's
+ * LinearSVR and with the choice of solver of LinearSVC.
  */
 export class LinearSVR extends LinearRegressorBase {
     private epsilon: number;
@@ -77,23 +78,24 @@ export class LinearSVR extends LinearRegressorBase {
 
     public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
         const p = X[0].length;
-        const { weights, nIter, converged } = solveRegressionDual({
-            data: denseBlock(X, this.fitIntercept ? this.interceptScaling : null),
-            y,
-            C: Float64Array.from(y, (_, i) => this.C * (sampleWeight ? sampleWeight[i] : 1)),
-            epsilon: this.epsilon,
-            squared: this.loss === 'squaredEpsilonInsensitive',
-            maxIter: this.maxIter,
-            tol: this.tol,
-            random: createRandomGenerator(this.randomState),
-        });
-        if (!converged) warnNotConverged(this, this.maxIter, LINEAR_SVM_ADVICE);
+        const data = denseBlock(X, this.fitIntercept ? this.interceptScaling : null);
+        const C = Float64Array.from(y, (_, i) => this.C * (sampleWeight ? sampleWeight[i] : 1));
+        const squared = this.loss === 'squaredEpsilonInsensitive';
+        const { epsilon, maxIter, tol } = this;
+        const violation = (i: number, score: number) => {
+            const error = score - y[i];
+            return Math.abs(error) <= epsilon ? 0 : error - Math.sign(error) * epsilon;
+        };
+        const { weights, nIter, converged } = squared && X.length >= p
+            ? solveSquaredPrimal({ data, C, violation, maxIter, tol })
+            : solveRegressionDual({ data, y, C, epsilon, squared, maxIter, tol, random: createRandomGenerator(this.randomState) });
+        if (!converged) warnNotConverged(this, this.maxIter, SOLVER_ADVICE);
         this.nIterState = nIter;
         this.coefState = Array.from(weights.subarray(0, p));
         this.intercept = this.fitIntercept ? weights[p] * this.interceptScaling : 0;
     }
 
-    /** Passes over the data in the last fit. */
+    /** Iterations of the solver in the last fit. */
     public get nIter(): number {
         return this.nIterState;
     }

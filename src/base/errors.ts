@@ -21,3 +21,10 @@ export class NotFittedError extends Error {
         this.name = 'NotFittedError';
     }
 }
+
+/** The same kind of error with a longer message, for errors passed on by a wrapper. */
+export function prefixError(prefix: string, error: unknown): Error {
+    const message = `${prefix}: ${error instanceof Error ? error.message : String(error)}`;
+    const Named = [InvalidParameterError, InvalidInputError, NotFittedError].find(ctor => error instanceof ctor) ?? Error;
+    return Object.assign(new Named(message), { cause: error });
+}

@@ -47,7 +47,11 @@ export class PolynomialRegression extends RegressorBase {
 
     public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
         const problem = centerProblem(this.transform(X), y, true, sampleWeight);
-        const coef = minimumNormLeastSquares(problem.rows, problem.target);
+        // Powers differ by many orders of magnitude. Solving for columns of unit
+        // length keeps the small ones from being taken for rounding errors.
+        const lengths = problem.xMean.map((_, j) => Math.sqrt(problem.rows.reduce((total, row) => total + row[j] ** 2, 0)) || 1);
+        const rows = problem.rows.map(row => row.map((value, j) => value / lengths[j]));
+        const coef = minimumNormLeastSquares(rows, problem.target).map((value, j) => value / lengths[j]);
         this.polynomialCoef = coef;
         this.intercept = centeredIntercept(problem, coef);
     }

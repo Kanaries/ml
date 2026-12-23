@@ -1,10 +1,10 @@
 import { ClassifierBase } from '../base/classifier';
 import type { Params } from '../base/estimator';
 import { createRandomGenerator } from '../utils/random';
-import { resolveTreeLimits } from './utils';
+import { resolveTreeLimits, validateCriterion } from './utils';
 import type { SubsetSizeOption } from '../utils/paramResolvers';
 import { normalizedTreeImportances, treeImportances } from './featureImportances';
-import { ClassificationCriterion, findLeaf, growTree, type IDTree } from './treeBuilder';
+import { ClassificationCriterion, findLeaf, growTree, treeLeaves, type IDTree } from './treeBuilder';
 
 export interface TreeClassifierProps {
     /** Largest depth; `null` (default) for no limit. */
@@ -45,9 +45,7 @@ export abstract class BaseTreeClassifier extends ClassifierBase {
     protected constructor(props: TreeClassifierProps) {
         super();
         const { maxDepth, minSamplesSplit = 2, criterion = 'gini', maxFeatures, randomState } = props;
-        if (criterion !== 'gini' && criterion !== 'entropy') {
-            throw new Error(`criterion must be 'gini' or 'entropy', got ${JSON.stringify(criterion)}`);
-        }
+        validateCriterion(criterion);
         const limits = resolveTreeLimits(maxDepth, minSamplesSplit);
         this.maxDepth = limits.maxDepth;
         this.minSamplesSplit = limits.minSamplesSplit;
@@ -98,7 +96,7 @@ export abstract class BaseTreeClassifier extends ClassifierBase {
         const classes = this.classes;
         return X.map(x => {
             const leaf = findLeaf(tree, x);
-            // trees saved by 1.x may hold only the majority label of a leaf
+            // a leaf with one class, or saved by an old release, holds only its label
             return leaf.classProbabilities?.length === classes.length
                 ? leaf.classProbabilities.slice()
                 : classes.map(label => (label === leaf.y ? 1 : 0));
@@ -108,16 +106,7 @@ export abstract class BaseTreeClassifier extends ClassifierBase {
     public get classes(): number[] {
         if (this.classesState.length > 0 || !this.dtree) return this.classesState.slice();
         // saved by 1.x without its classes: collect the labels of the leaves
-        const labels = new Set<number>();
-        const visit = (node: IDTree): void => {
-            if (node.splitIndex === -1) labels.add(node.y);
-            else {
-                visit(node.leftChild!);
-                visit(node.rightChild!);
-            }
-        };
-        visit(this.dtree);
-        return Array.from(labels).sort((a, b) => a - b);
+        return Array.from(new Set(treeLeaves(this.dtree).map(leaf => leaf.y))).sort((a, b) => a - b);
     }
 
     public getClasses(): number[] {

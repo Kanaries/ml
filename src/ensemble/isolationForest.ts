@@ -14,6 +14,14 @@ export interface IsolationForestProps {
     contamination?: 'auto' | number;
     randomState?: number;
 }
+
+/** Parameter names of 1.x that differ by more than casing. */
+interface IsolationForestPropsAliases {
+    /** @deprecated Use `maxSamples`. */
+    subsampling_size?: IsolationForestProps['maxSamples'];
+    /** @deprecated Use `nEstimators`. */
+    tree_num?: IsolationForestProps['nEstimators'];
+}
 interface IITree {
     field: number;
     exNode: boolean;
@@ -36,7 +44,7 @@ export class IsolationForest extends OutlierBase {
     // samples with scoreSamples below it are outliers: -0.5, or a quantile of
     // the training scores when contamination is a number (sklearn's offset_)
     private offset: number;
-    public constructor (props?: ParamsInput<IsolationForestProps>);
+    public constructor (props?: ParamsInput<IsolationForestProps> & IsolationForestPropsAliases);
     /** @deprecated positional form; prefer the props-object constructor */
     public constructor (maxSamples?: number, nEstimators?: number, contamination?: 'auto' | number, randomState?: number);
     public constructor (arg0: IsolationForestProps | number = {}, nEstimatorsArg: number = 100, contaminationArg: 'auto' | number = 'auto', randomStateArg?: number) {

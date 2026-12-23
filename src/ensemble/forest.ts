@@ -1,6 +1,7 @@
 import type { BaseEstimator } from '../base';
 import type { FeatureImportanceCapability } from '../base/capabilities';
 import { createRandomGenerator } from '../utils';
+import { validateEnsembleSize } from './utils';
 
 export interface ForestMember extends BaseEstimator, FeatureImportanceCapability {
     fit(X: number[][], y: number[], sampleWeight?: number[]): void;
@@ -27,9 +28,7 @@ export function fitForest<TMember extends ForestMember>(
     sampleWeight: number[] | undefined,
     options: ForestFitOptions<TMember>,
 ): TMember[] {
-    if (!Number.isInteger(options.nEstimators) || options.nEstimators < 1) {
-        throw new Error('nEstimators must be a positive integer');
-    }
+    validateEnsembleSize(options.nEstimators);
     const random = createRandomGenerator(options.randomState);
     const estimators: TMember[] = [];
     while (estimators.length < options.nEstimators) {

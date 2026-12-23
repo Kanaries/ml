@@ -10,7 +10,7 @@ import { InvalidInputError } from '../base/errors';
  * All value imports from `./modelSelection` are only referenced inside
  * function bodies so the circular re-export stays initialization-safe.
  */
-import { BaseEstimator, registerSerializableClass } from '../base/estimator';
+import { BaseEstimator, fitEstimator, registerSerializableClass } from '../base/estimator';
 import { createRandomGenerator } from './random';
 import {
     EstimatorLike,
@@ -699,7 +699,7 @@ export function crossValidate(
 
         const cloned = estimator.clone();
         const start = now();
-        cloned.fit(trainX, trainY);
+        fitEstimator(cloned, trainX, trainY);
         fitTimeMs.push(now() - start);
 
         for (const name of names) {
@@ -851,7 +851,7 @@ export function validationCurve(
             const testY = fold.testIndices.map(i => y[i]);
 
             const cloned = estimator.clone().setParams({ [paramName]: paramRange[p] });
-            cloned.fit(trainX, trainY);
+            fitEstimator(cloned, trainX, trainY);
             trainScores[p].push(scoreWith(cloned, trainX, trainY, scoring));
             testScores[p].push(scoreWith(cloned, testX, testY, scoring));
         }

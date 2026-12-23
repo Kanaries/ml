@@ -83,6 +83,8 @@ export class OneVsOneClassifier extends ClassifierBase {
     private estimator: ClassifierLike;
     private classes_: number[];
     private estimators_: ClassifierLike[];
+    /** Set for a model of 1.x whose members had no scores then. */
+    private votesOnly = false;
 
     constructor(props: ParamsInput<OneVsOneClassifierProps>) {
         super();
@@ -148,6 +150,7 @@ export class OneVsOneClassifier extends ClassifierBase {
             }
         }
         this.classes_ = classes;
+        this.votesOnly = false;
         this.estimators_ = estimators;
     }
 
@@ -161,10 +164,10 @@ export class OneVsOneClassifier extends ClassifierBase {
     private decisionMatrix(X: number[][]): number[][] {
         const predictions = this.estimators_.map((est) => est.predict(X));
         const confidences = this.estimators_.map((est) => {
-            if (typeof est.decisionFunction === 'function') {
+            if (!this.votesOnly && typeof est.decisionFunction === 'function') {
                 return flattenDecision(est.decisionFunction(X));
             }
-            if (typeof est.predictProba === 'function') {
+            if (!this.votesOnly && typeof est.predictProba === 'function') {
                 return est.predictProba(X).map((row) => row[row.length - 1]);
             }
             // no confidence source: ties fall back to the first tied class

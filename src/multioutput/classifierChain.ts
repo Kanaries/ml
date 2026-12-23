@@ -66,4 +66,4 @@ export class ClassifierChain extends BaseEstimator {
     public get chainOrder(): number[] { return this.orderState.slice(); }
     public get estimators(): SingleOutputEstimator[] { return this.estimatorsState.slice(); }
 }
-registerEstimator('ClassifierChain', ClassifierChain, { input: 'any' });
+registerEstimator('ClassifierChain', ClassifierChain, { input: 'any', multiOutput: true });

@@ -44,7 +44,10 @@ meta-estimators (pipelines, search), cloning, and JSON model persistence.
      `any` (not checked: text, categories, wrappers);
    - `aliases` — other names of a parameter; `removed` — why a parameter went;
    - `stateless` — predicts or transforms without `fit`;
+   - `multiOutput` — `y` may have one row of targets per sample;
    - `params` — parameter names, for a class that cannot be built without arguments.
+
+   A registered subclass inherits these options.
 
    Registration also wraps `fit`, `predict`, `transform` and the like with the
    shared checks, so estimators do not repeat them: `X` is rectangular and
@@ -54,7 +57,9 @@ meta-estimators (pipelines, search), cloning, and JSON model persistence.
 
    **`sampleWeight`.** Declare the parameter in `fit` only when it is used. A
    class whose `fit` does not declare it refuses weights. An integer weight must
-   have the effect of repeating the row.
+   have the effect of repeating the row. Code that fits an estimator given by the
+   caller uses `fitEstimator(model, X, y, sampleWeight)`, because clusterers take
+   no `y`.
 
    **Convergence.** An iterative solver that reaches `maxIter` calls
    `warnNotConverged(this, maxIter, advice)`.
@@ -151,5 +156,5 @@ class.
 Version 1 files come from 1.x. `LEGACY_STATE_KEYS` and `LEGACY_STATE_UPDATES` in
 `src/base/estimator.ts` map their private fields to the current ones; when you
 rename or restructure a field that existed in 1.x, add an entry there.
-`src/__test__/savedModels.test.ts` loads a model of every 1.2.0 estimator and
-compares its predictions with the recorded ones.
+`src/__test__/savedModels.test.ts` loads models of every 1.2.0 estimator and
+compares their results with the recorded ones.

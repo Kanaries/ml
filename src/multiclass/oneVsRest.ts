@@ -42,6 +42,8 @@ export class OneVsRestClassifier extends ClassifierBase {
     private estimator: ClassifierLike;
     private classes_: number[];
     private estimators_: ClassifierLike[];
+    /** Set for a model of 1.x whose members had no scores then. */
+    private votesOnly = false;
 
     constructor(props: ParamsInput<OneVsRestClassifierProps>) {
         super();
@@ -85,6 +87,7 @@ export class OneVsRestClassifier extends ClassifierBase {
             throw new Error('OneVsRestClassifier requires at least 2 classes in y');
         }
         this.classes_ = classes;
+        this.votesOnly = false;
         this.estimators_ = classes.map((cls) => {
             const member = this.estimator.clone() as ClassifierLike;
             member.fit(X, y.map((v) => (v === cls ? 1 : 0)), sampleWeight);
@@ -100,7 +103,7 @@ export class OneVsRestClassifier extends ClassifierBase {
 
     /** Per-class score matrix [nSamples][nClasses] used by predict. */
     private memberScores(X: number[][]): number[][] {
-        const cols = this.estimators_.map((est) => binaryScores(est, X));
+        const cols = this.estimators_.map((est) => binaryScores(est, X, this.votesOnly));
         return X.map((_, i) => cols.map((col) => col[i]));
     }
 

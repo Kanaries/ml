@@ -3,6 +3,11 @@ import { BaseEstimator, type EstimatorType } from './estimator';
 export abstract class ClusterBase extends BaseEstimator {
     protected labelsState: number[] = [];
 
+    /** `fit` takes `(X, sampleWeight)`: a clusterer has no targets. */
+    public get fitsWithoutTargets(): true {
+        return true;
+    }
+
     public get estimatorType(): EstimatorType {
         return 'cluster';
     }

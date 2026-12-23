@@ -1,3 +1,4 @@
+import { InvalidParameterError } from '../base/errors';
 import { BaseEstimator, RegressorBase } from '../base';
 import { Params, registerEstimator, resolveProps } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
@@ -50,7 +51,7 @@ export class BaggingRegressor extends RegressorBase {
     }
 
     public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
-        if (!Number.isInteger(this.nEstimators) || this.nEstimators < 1) throw new Error('nEstimators must be a positive integer');
+        if (!Number.isInteger(this.nEstimators) || this.nEstimators < 1) throw new InvalidParameterError('nEstimators must be a positive integer');
         const count = resolveSubsetSize(this.maxSamples, X.length, 'maxSamples');
         const random = createRandomGenerator(this.randomState);
         this.estimators = [];

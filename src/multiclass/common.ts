@@ -77,8 +77,10 @@ export function flattenDecision(d: number[] | number[][]): number[] {
  * predictProba's positive-class column, else the raw predict output (0/1
  * votes). decisionFunction comes first to mirror sklearn's _predict_binary
  * and to stay consistent with OneVsOneClassifier's confidence source.
+ * `votesOnly` keeps the predictions of a model saved when its members had no scores.
  */
-export function binaryScores(est: ClassifierLike, X: number[][]): number[] {
+export function binaryScores(est: ClassifierLike, X: number[][], votesOnly = false): number[] {
+    if (votesOnly) return est.predict(X);
     if (typeof est.decisionFunction === 'function') {
         return flattenDecision(est.decisionFunction(X));
     }

@@ -4,8 +4,10 @@ import { RegressorBase } from '../base/regressor';
 import { averageImportances } from '../tree/featureImportances';
 import { argmaxClass, encodeClasses, type TreeClassifierProps } from '../tree/baseTreeClassifier';
 import type { TreeRegressorProps } from '../tree/baseTreeRegressor';
+import { resolveTreeLimits, validateCriterion } from '../tree/utils';
 import type { SubsetSizeOption } from '../utils/paramResolvers';
 import { averageProbabilities, fitForest, memberClasses, predictForestRegression, type ForestMember } from './forest';
+import { validateEnsembleSize } from './utils';
 
 export interface ForestClassifierProps extends TreeClassifierProps {
     /** number of trees */
@@ -36,6 +38,9 @@ export abstract class BaseForestClassifier extends ClassifierBase {
     protected constructor(props: ForestClassifierProps) {
         super();
         const { nEstimators = 100, bootstrap = true, maxDepth, minSamplesSplit, criterion, maxFeatures = 'sqrt', randomState } = props;
+        validateEnsembleSize(nEstimators);
+        if (criterion !== undefined) validateCriterion(criterion);
+        resolveTreeLimits(maxDepth, minSamplesSplit ?? 2);
         this.nEstimators = nEstimators;
         this.bootstrap = bootstrap;
         this.maxDepth = maxDepth;
@@ -120,6 +125,8 @@ export abstract class BaseForestRegressor extends RegressorBase {
         super();
         // like scikit-learn, every feature is examined by default
         const { nEstimators = 100, bootstrap = true, maxDepth, minSamplesSplit, maxFeatures = 'all', randomState } = props;
+        validateEnsembleSize(nEstimators);
+        resolveTreeLimits(maxDepth, minSamplesSplit ?? 2);
         this.nEstimators = nEstimators;
         this.bootstrap = bootstrap;
         this.maxDepth = maxDepth;

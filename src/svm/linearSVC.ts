@@ -1,10 +1,11 @@
 import { InvalidParameterError } from '../base/errors';
 import { Params, registerEstimator, resolveProps } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
-import { warnNotConverged } from '../base/warnings';
+import { SOLVER_ADVICE, warnNotConverged } from '../base/warnings';
 import { LinearClassifierBase } from '../linear/linearModel';
 import { createRandomGenerator } from '../utils/random';
 import { denseBlock, solveClassificationDual } from './dualCoordinateDescent';
+import { solveSquaredPrimal } from './primalNewton';
 
 export interface LinearSVCProps {
     /** Inverse strength of the L2 penalty. */
@@ -22,20 +23,19 @@ export interface LinearSVCProps {
     randomState?: number;
 }
 
-export const LINEAR_SVM_ADVICE = 'increase maxIter or tol, or scale the features.';
-
 /** The checks shared by LinearSVC and LinearSVR. */
 export function validateLinearSVMParams({ C, interceptScaling, maxIter, tol }: { C: number; interceptScaling: number; maxIter: number; tol: number }): void {
-    if (!Number.isFinite(C) || C <= 0) throw new Error('C must be a finite number > 0');
-    if (!Number.isFinite(interceptScaling) || interceptScaling <= 0) throw new Error('interceptScaling must be a finite number > 0');
-    if (!Number.isInteger(maxIter) || maxIter < 1) throw new Error('maxIter must be a positive integer');
-    if (!Number.isFinite(tol) || tol <= 0) throw new Error('tol must be a finite number > 0');
+    if (!Number.isFinite(C) || C <= 0) throw new InvalidParameterError('C must be a finite number > 0');
+    if (!Number.isFinite(interceptScaling) || interceptScaling <= 0) throw new InvalidParameterError('interceptScaling must be a finite number > 0');
+    if (!Number.isInteger(maxIter) || maxIter < 1) throw new InvalidParameterError('maxIter must be a positive integer');
+    if (!Number.isFinite(tol) || tol <= 0) throw new InvalidParameterError('tol must be a finite number > 0');
 }
 
 /**
  * Linear support vector classifier, one-vs-rest for more than two classes.
- * Solved by dual coordinate descent, the algorithm of LIBLINEAR, for the same
- * objective as scikit-learn's LinearSVC.
+ * The objective is that of scikit-learn's LinearSVC. As there, the squared loss
+ * is minimized directly when there are at least as many samples as features;
+ * otherwise the dual problem is solved by coordinate descent, as in LIBLINEAR.
  */
 export class LinearSVC extends LinearClassifierBase {
     private C: number;
@@ -82,21 +82,24 @@ export class LinearSVC extends LinearClassifierBase {
         const data = denseBlock(X, this.fitIntercept ? this.interceptScaling : null);
         const C = Float64Array.from(y, (_, i) => this.C * (sampleWeight ? sampleWeight[i] : 1));
         const random = createRandomGenerator(this.randomState);
-        const solutions = positives.map(positive => solveClassificationDual({
-            data, C, random,
-            y: y.map(label => (label === positive ? 1 : -1)),
-            squared: this.loss === 'squaredHinge',
-            maxIter: this.maxIter,
-            tol: this.tol,
-        }));
-        if (solutions.some(solution => !solution.converged)) warnNotConverged(this, this.maxIter, LINEAR_SVM_ADVICE);
+        const squared = this.loss === 'squaredHinge';
+        const { maxIter, tol } = this;
+        const solutions = positives.map(positive => {
+            const signs = y.map(label => (label === positive ? 1 : -1));
+            // (1 - sign * score)^2 = (score - sign)^2
+            const violation = (i: number, score: number) => (signs[i] * score < 1 ? score - signs[i] : 0);
+            return squared && X.length >= p
+                ? solveSquaredPrimal({ data, C, violation, maxIter, tol })
+                : solveClassificationDual({ data, C, random, y: signs, squared, maxIter, tol });
+        });
+        if (solutions.some(solution => !solution.converged)) warnNotConverged(this, this.maxIter, SOLVER_ADVICE);
         this.classes = classes;
         this.nIterState = Math.max(...solutions.map(solution => solution.nIter));
         this.weights = solutions.map(({ weights }) => Array.from(weights.subarray(0, p)));
         this.biases = solutions.map(({ weights }) => this.fitIntercept ? weights[p] * this.interceptScaling : 0);
     }
 
-    /** Passes over the data in the last fit. */
+    /** Iterations of the solver in the last fit. */
     public get nIter(): number {
         return this.nIterState;
     }

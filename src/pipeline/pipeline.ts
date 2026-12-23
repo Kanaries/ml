@@ -1,4 +1,5 @@
-import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import { prefixError } from '../base/errors';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName, fitEstimator } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
 import type { FeatureData, FeatureDataKind, NumericMatrix } from '../data';
 import { CSRMatrix, isCSRMatrix } from '../data';
@@ -28,18 +29,17 @@ function transformAtStep(name: string, transformer: TransformerLike, X: FeatureD
     try {
         return transformer.transform(X);
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new Error(`Pipeline step "${name}" failed to transform ${kind} input: ${message}`);
+        throw prefixError(`Pipeline step "${name}" failed to transform ${kind} input`, error);
     }
 }
 
-function fitTransformerAtStep(name: string, transformer: TransformerLike, X: FeatureData, y?: number[]): void {
+function fitTransformerAtStep(name: string, transformer: TransformerLike, X: FeatureData, y?: number[], sampleWeight?: number[]): void {
     const kind = featureDataKind(X);
     const accepted = transformer.acceptedInputKinds ?? ['dense'];
     if (!accepted.includes(kind)) {
         throw new Error(`Pipeline step "${name}" does not accept ${kind} input`);
     }
-    transformer.fit(X, y);
+    fitEstimator(transformer, X, y, sampleWeight);
 }
 interface PredictorLike extends BaseEstimator {
     readonly acceptedInputKinds?: readonly FeatureDataKind[];
@@ -180,11 +180,11 @@ export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly Pi
         const finalStep = this.finalStep;
         const name = this.steps[this.steps.length - 1][0];
         if (isTransformer(finalStep)) {
-            fitTransformerAtStep(name, finalStep, Xt, y);
+            fitTransformerAtStep(name, finalStep, Xt, y, sampleWeight);
             return;
         }
         const final = finalStep as PredictorLike;
-        final.fit(numericAtFinalStep(name, final, Xt), y, sampleWeight);
+        fitEstimator(final, numericAtFinalStep(name, final, Xt), y, sampleWeight);
     }
 
     private fitIntermediate(X: FeatureData, y?: number[]): FeatureData {
@@ -232,14 +232,14 @@ export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly Pi
         return transformAtStep(this.steps[this.steps.length - 1][0], final, this.applyIntermediate(X)) as PipelineOutput<TSteps>;
     }
 
-    public fitTransform(X: FeatureData, y?: number[]): PipelineOutput<TSteps> {
+    public fitTransform(X: FeatureData, y?: number[], sampleWeight?: number[]): PipelineOutput<TSteps> {
         const final = this.finalStep;
         if (!isTransformer(final)) {
             throw new Error('The final pipeline step does not implement transform()');
         }
         const Xt = this.fitIntermediate(X, y);
         const name = this.steps[this.steps.length - 1][0];
-        fitTransformerAtStep(name, final, Xt, y);
+        fitTransformerAtStep(name, final, Xt, y, sampleWeight);
         return transformAtStep(name, final, Xt) as PipelineOutput<TSteps>;
     }
 

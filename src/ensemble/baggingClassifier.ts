@@ -7,7 +7,7 @@ import { DecisionTreeClassifier, DecisionTreeProps } from '../tree';
 import { argmaxClass, encodeClasses } from '../tree/baseTreeClassifier';
 import { drawRows } from './bagging';
 import { averageProbabilities, memberClasses, type ClassifierMember } from './forest';
-import { definedProps } from './utils';
+import { definedProps, validateEnsembleSize } from './utils';
 
 export interface BaggingMember extends ClassifierMember {
     fit(X: number[][], y: number[]): void;
@@ -37,6 +37,7 @@ export class BaggingClassifier extends ClassifierBase {
         super();
         props = resolveProps(BaggingClassifier, new.target, props);
         const { nEstimators = 10, maxSamples, bootstrap = true, randomState, estimatorFactory, ...treeProps } = props;
+        validateEnsembleSize(nEstimators);
         this.nEstimators = nEstimators;
         this.maxSamples = maxSamples;
         this.bootstrap = bootstrap;

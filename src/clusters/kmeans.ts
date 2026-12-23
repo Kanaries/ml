@@ -152,7 +152,10 @@ export class KMeans extends CenterClusterBase {
             const next = this.assignLabels(samplesX, nextCenters, sampleWeights);
             let movement = 0;
             nextCenters.forEach((center, k) => center.forEach((value, j) => { movement += (value - centers[k][j]) ** 2; }));
-            const settled = next.labels.every((label, i) => label === assignment.labels[i]);
+            // the center of an empty cluster has just moved to a sample of another
+            // cluster, which has to be updated without it
+            const relocated = new Set(assignment.labels.filter((_, i) => sampleWeights[i] > 0)).size < this.nClusters;
+            const settled = !relocated && next.labels.every((label, i) => label === assignment.labels[i]);
             centers = nextCenters;
             assignment = next;
             if (settled || movement <= tolerance) break;

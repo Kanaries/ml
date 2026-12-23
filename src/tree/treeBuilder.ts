@@ -12,7 +12,7 @@ export interface IDTree {
     rightChild: IDTree | null;
     /** sample-weighted impurity decrease contributed by this split */
     weightedImpurityDecrease?: number;
-    /** Class probabilities at this node, ordered by the fitted tree classes. */
+    /** Class probabilities of a leaf that holds several classes, ordered by the fitted tree classes. */
     classProbabilities?: number[];
 }
 
@@ -26,11 +26,15 @@ interface SplitCriterion {
     /** Put all samples of the node back on the right side. */
     reset(): void;
     moveLeft(row: number): void;
+    /** Not finite when rounding leaves one side without weight; such a split is skipped. */
     score(): number;
     isPure(): boolean;
     /** Weighted impurity of the node minus that of its children. */
     impurityDecrease(score: number): number;
-    leaf(): IDTree;
+    /** The prediction for the samples of the node. */
+    value(): number;
+    /** Their class probabilities, when they are worth storing. */
+    probabilities?(): number[];
 }
 
 const newLeaf = (y: number): IDTree => ({ splitIndex: -1, nodeValue: 0, y, leftChild: null, rightChild: null });
@@ -100,7 +104,9 @@ export class ClassificationCriterion implements SplitCriterion {
     }
 
     public score(): number {
-        return this.purity(this.right, this.weight - this.weightLeft) + this.purity(this.left, this.weightLeft);
+        const weightRight = this.weight - this.weightLeft;
+        if (!(this.weightLeft > 0 && weightRight > 0)) return NaN;
+        return this.purity(this.right, weightRight) + this.purity(this.left, this.weightLeft);
     }
 
     public isPure(): boolean {
@@ -113,10 +119,14 @@ export class ClassificationCriterion implements SplitCriterion {
         return score - this.purity(this.total, this.weight);
     }
 
-    public leaf(): IDTree {
+    public value(): number {
         let best = 0;
         for (let k = 1; k < this.total.length; k++) if (this.total[k] > this.total[best]) best = k;
-        return { ...newLeaf(this.classes[best]), classProbabilities: Array.from(this.total, count => count / this.weight) };
+        return this.classes[best];
+    }
+
+    public probabilities(): number[] {
+        return Array.from(this.total, count => count / this.weight);
     }
 }
 
@@ -158,7 +168,9 @@ export class RegressionCriterion implements SplitCriterion {
      * mean, so the right side sums to -sumLeft.
      */
     public score(): number {
-        return this.sumLeft * this.sumLeft * (1 / this.weightLeft + 1 / (this.weight - this.weightLeft));
+        const weightRight = this.weight - this.weightLeft;
+        if (!(this.weightLeft > 0 && weightRight > 0)) return NaN;
+        return this.sumLeft * this.sumLeft * (1 / this.weightLeft + 1 / weightRight);
     }
 
     public isPure(): boolean {
@@ -169,8 +181,8 @@ export class RegressionCriterion implements SplitCriterion {
         return score;
     }
 
-    public leaf(): IDTree {
-        return newLeaf(this.mean);
+    public value(): number {
+        return this.mean;
     }
 }
 
@@ -220,7 +232,7 @@ export function growTree(X: number[][], weights: ArrayLike<number>, criterion: S
                 if (!(cut < high)) cut = low;
                 for (let i = start; i < end; i++) if (column[rows[i]] <= cut) criterion.moveLeft(rows[i]);
                 const score = criterion.score();
-                if (score > best) {
+                if (score > best && score < Infinity) {
                     best = score;
                     feature = candidate;
                     threshold = cut;
@@ -234,7 +246,7 @@ export function growTree(X: number[][], weights: ArrayLike<number>, criterion: S
                 const next = column[order[i + 1]];
                 if (value === next) continue;
                 const score = criterion.score();
-                if (score > best) {
+                if (score > best && score < Infinity) {
                     best = score;
                     feature = candidate;
                     // a/2 + b/2 avoids overflow; rounding up to b would leave
@@ -247,13 +259,22 @@ export function growTree(X: number[][], weights: ArrayLike<number>, criterion: S
         return { feature, threshold, score: best };
     };
 
-    const grow = (start: number, end: number, depth: number): IDTree => {
+    // Left subtrees first, with a stack instead of recursion: a tree can be
+    // as deep as it has samples.
+    const root = newLeaf(0);
+    const pending = [{ node: root, start: 0, end: rows.length, depth: 0 }];
+    while (pending.length > 0) {
+        const { node, start, end, depth } = pending.pop()!;
         criterion.startNode(rows, start, end);
-        const node = criterion.leaf();
-        if (depth >= maxDepth || end - start < minSamplesSplit || criterion.isPure()) return node;
-        const { feature, threshold, score } = findSplit(start, end);
+        node.y = criterion.value();
+        if (criterion.isPure()) continue;
         // no feature separates the samples, e.g. equal rows with different targets
-        if (feature === -1) return node;
+        const none = { feature: -1, threshold: 0, score: 0 };
+        const { feature, threshold, score } = depth >= maxDepth || end - start < minSamplesSplit ? none : findSplit(start, end);
+        if (feature === -1) {
+            if (criterion.probabilities) node.classProbabilities = criterion.probabilities();
+            continue;
+        }
         node.splitIndex = feature;
         node.nodeValue = threshold;
         node.weightedImpurityDecrease = Math.max(0, criterion.impurityDecrease(score));
@@ -265,12 +286,30 @@ export function growTree(X: number[][], weights: ArrayLike<number>, criterion: S
             else right.push(rows[i]);
         }
         rows.set(right, middle);
-        node.leftChild = grow(start, middle, depth + 1);
-        node.rightChild = grow(middle, end, depth + 1);
-        return node;
-    };
-    return grow(0, rows.length, 0);
+        node.leftChild = newLeaf(0);
+        node.rightChild = newLeaf(0);
+        pending.push(
+            { node: node.rightChild, start: middle, end, depth: depth + 1 },
+            { node: node.leftChild, start, end: middle, depth: depth + 1 },
+        );
+    }
+    return root;
 }
+
+/** All nodes in depth-first order, left subtrees first. */
+export function treeNodes(root: IDTree | null): IDTree[] {
+    const nodes: IDTree[] = [];
+    const pending = root ? [root] : [];
+    while (pending.length > 0) {
+        const node = pending.pop()!;
+        nodes.push(node);
+        if (node.rightChild) pending.push(node.rightChild);
+        if (node.leftChild) pending.push(node.leftChild);
+    }
+    return nodes;
+}
+
+export const treeLeaves = (root: IDTree): IDTree[] => treeNodes(root).filter(node => node.splitIndex === -1);
 
 export function findLeaf(tree: IDTree, x: ArrayLike<number>): IDTree {
     let node = tree;

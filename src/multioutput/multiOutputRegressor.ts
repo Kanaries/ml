@@ -105,4 +105,4 @@ export class MultiOutputRegressor extends BaseEstimator {
         return total / nOutputs;
     }
 }
-registerEstimator('MultiOutputRegressor', MultiOutputRegressor, { input: 'any' });
+registerEstimator('MultiOutputRegressor', MultiOutputRegressor, { input: 'any', multiOutput: true });

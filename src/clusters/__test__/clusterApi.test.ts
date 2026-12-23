@@ -68,3 +68,9 @@ test('IsolationForest ignores a constant column', () => {
     };
     expect(scores(data.map(row => [...row, 1, 1, 1]))).toEqual(scores(data));
 });
+
+test('KMeans goes on after moving the center of an empty cluster', () => {
+    const model = new KMeans({ nClusters: 3, initCenters: [[-1], [15], [-1]] });
+    model.fit([[4], [3], [9]]);
+    expect(model.inertia).toBe(0);
+});

@@ -25,3 +25,9 @@ export function resolveTreeLimits(maxDepth: number | null | undefined, minSample
     }
     return { maxDepth: depth, minSamplesSplit };
 }
+
+export function validateCriterion(criterion: unknown): void {
+    if (criterion !== 'gini' && criterion !== 'entropy') {
+        throw new InvalidParameterError(`criterion must be 'gini' or 'entropy', got ${JSON.stringify(criterion)}`);
+    }
+}

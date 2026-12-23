@@ -2,6 +2,7 @@ import { InvalidInputError } from '../base/errors';
 import { RegressorBase } from '../base';
 import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
+import { validateEnsembleSize, validateLearningRate } from './utils';
 import { DecisionTreeRegressor } from '../tree/decisionTreeRegressor';
 import { weightedImportances } from '../tree/featureImportances';
 import { createRandomGenerator } from '../utils';
@@ -16,11 +17,15 @@ function weightedSampleIndices(weights: number[], size: number, random: () => nu
     const result: number[] = [];
     for (let i = 0; i < size; i++) {
         const r = random() * sum;
-        let idx = 0;
-        while (idx < cumulative.length - 1 && r > cumulative[idx]) {
-            idx++;
+        // first position whose cumulative weight reaches r
+        let low = 0;
+        let high = cumulative.length - 1;
+        while (low < high) {
+            const middle = (low + high) >> 1;
+            if (r > cumulative[middle]) low = middle + 1;
+            else high = middle;
         }
-        result.push(Math.min(idx, weights.length - 1));
+        result.push(low);
     }
     return result;
 }
@@ -51,6 +56,8 @@ export class AdaBoostRegressor extends RegressorBase {
         const nEstimators = props.nEstimators ?? 50;
         const learningRate = props.learningRate ?? 1.0;
         this.estimator = estimator;
+        validateEnsembleSize(nEstimators);
+        validateLearningRate(learningRate);
         this.nEstimators = nEstimators;
         this.learningRate = learningRate;
         this.randomState = props.randomState;
@@ -87,7 +94,7 @@ export class AdaBoostRegressor extends RegressorBase {
             est.fit(sampleX, sampleY);
             const pred = est.predict(X);
             const errors = pred.map((p, i) => Math.abs(p - y[i]));
-            const maxErr = Math.max(...errors);
+            const maxErr = errors.reduce((largest, error) => Math.max(largest, error), 0);
             if (maxErr === 0) {
                 // perfect fit: keep the estimator and stop boosting
                 this.estimators.push(est);

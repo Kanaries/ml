@@ -1,4 +1,4 @@
-import { InvalidInputError } from '../base/errors';
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { Distance } from '../metrics';
 
 export type IWeightType = 'uniform' | 'distance';
@@ -6,6 +6,13 @@ export type IWeightType = 'uniform' | 'distance';
 export interface NeighborHit {
     index: number;
     distance: number;
+}
+
+export function validateNeighborParams(weights: unknown, metric: Distance.IDistanceType): void {
+    if (weights !== 'uniform' && weights !== 'distance') {
+        throw new InvalidParameterError(`weights must be 'uniform' or 'distance', got ${JSON.stringify(weights)}`);
+    }
+    Distance.useDistance(metric);
 }
 
 function validateRectangularMatrix(X: number[][]): void {

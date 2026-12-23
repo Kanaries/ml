@@ -1,3 +1,4 @@
+import { SOLVER_ADVICE, warnNotConverged } from '../base/warnings';
 import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
 import { Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
@@ -123,6 +124,7 @@ export class SVR extends RegressorBase {
         this.gammaValue = resolveGammaValue(this.gamma, X);
         const K = new KernelMatrix(X, this.kernelConfig());
         const sol = this.solveDual(K, trainY);
+        if (!sol.converged) warnNotConverged(this, sol.iterations, SOLVER_ADVICE);
         this.svX = [];
         this.supportIndices = [];
         this.dualCoef = [];

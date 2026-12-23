@@ -3,7 +3,7 @@ import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 import { NeighborVoteClassifier } from './neighborVotes';
-import { getNeighborHits, IWeightType, type NeighborHit } from './utils';
+import { validateNeighborParams, getNeighborHits, IWeightType, type NeighborHit } from './utils';
 
 export interface KNearestNeighborsProps {
     nNeighbors?: number;
@@ -12,12 +12,24 @@ export interface KNearestNeighborsProps {
     p?: number;
 }
 
+/** Parameter names of 1.x that differ by more than casing. */
+interface KNearestNeighborsPropsAliases {
+    /** @deprecated Use `nNeighbors`. */
+    kNeighbors?: KNearestNeighborsProps['nNeighbors'];
+    /** @deprecated Use `weights`. */
+    weightType?: KNearestNeighborsProps['weights'];
+    /** @deprecated Use `metric`. */
+    distanceType?: KNearestNeighborsProps['metric'];
+    /** @deprecated Use `p`. */
+    pNorm?: KNearestNeighborsProps['p'];
+}
+
 export class KNearestNeighbors extends NeighborVoteClassifier {
     private metric: Distance.IDistanceType;
     private nNeighbors: number;
     protected weights: IWeightType;
     private p: number;
-    public constructor(props?: ParamsInput<KNearestNeighborsProps>);
+    public constructor(props?: ParamsInput<KNearestNeighborsProps> & KNearestNeighborsPropsAliases);
     /** @deprecated positional form; prefer the props-object constructor */
     public constructor(nNeighbors?: number, weights?: IWeightType, metric?: Distance.IDistanceType, p?: number);
     public constructor(
@@ -39,9 +51,7 @@ export class KNearestNeighbors extends NeighborVoteClassifier {
         if (!Number.isInteger(nNeighbors) || nNeighbors <= 0) {
             throw new InvalidParameterError('nNeighbors must be an integer > 0');
         }
-        if (weights !== 'uniform' && weights !== 'distance') {
-            throw new InvalidParameterError(`Do not support weights: ${weights}. Use 'uniform' or 'distance' instead.`);
-        }
+        validateNeighborParams(weights, metric);
         this.metric = metric;
         this.nNeighbors = nNeighbors;
         this.weights = weights;

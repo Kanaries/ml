@@ -1,3 +1,4 @@
+import { InvalidParameterError } from '../../base/errors';
 import { InvalidInputError } from '../../base/errors';
 import { createRandomGenerator } from '../../utils';
 import { XGBTree } from './xgbTree';
@@ -53,31 +54,31 @@ export function resolveXGBoostProps(props: XGBoostProps = {}): XGBoostParams {
     };
 
     if (!Number.isInteger(params.nEstimators) || params.nEstimators < 1) {
-        throw new Error('nEstimators must be a positive integer');
+        throw new InvalidParameterError('nEstimators must be a positive integer');
     }
     if (!(params.learningRate > 0 && params.learningRate <= 1)) {
-        throw new Error('learningRate (eta) must be in (0, 1]');
+        throw new InvalidParameterError('learningRate (eta) must be in (0, 1]');
     }
     if (!(Number.isInteger(params.maxDepth) || params.maxDepth === Infinity) || params.maxDepth < 1) {
-        throw new Error('maxDepth must be an integer >= 1 (or Infinity)');
+        throw new InvalidParameterError('maxDepth must be an integer >= 1 (or Infinity)');
     }
     if (!Number.isFinite(params.lambda) || params.lambda < 0) {
-        throw new Error('lambda must be a non-negative finite number');
+        throw new InvalidParameterError('lambda must be a non-negative finite number');
     }
     if (!Number.isFinite(params.gamma) || params.gamma < 0) {
-        throw new Error('gamma must be a non-negative finite number');
+        throw new InvalidParameterError('gamma must be a non-negative finite number');
     }
     if (!Number.isFinite(params.minChildWeight) || params.minChildWeight < 0) {
-        throw new Error('minChildWeight must be a non-negative finite number');
+        throw new InvalidParameterError('minChildWeight must be a non-negative finite number');
     }
     if (!(params.subsample > 0 && params.subsample <= 1)) {
-        throw new Error('subsample must be in (0, 1]');
+        throw new InvalidParameterError('subsample must be in (0, 1]');
     }
     if (!(params.colsampleByTree > 0 && params.colsampleByTree <= 1)) {
-        throw new Error('colsampleByTree must be in (0, 1]');
+        throw new InvalidParameterError('colsampleByTree must be in (0, 1]');
     }
     if (!Number.isFinite(params.baseScore)) {
-        throw new Error('baseScore must be finite');
+        throw new InvalidParameterError('baseScore must be finite');
     }
     return params;
 }

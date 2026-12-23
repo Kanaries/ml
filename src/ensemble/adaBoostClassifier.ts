@@ -2,6 +2,7 @@ import { InvalidInputError } from '../base/errors';
 import { ClassifierBase } from '../base';
 import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
+import { validateEnsembleSize, validateLearningRate } from './utils';
 
 export interface AdaBoostClassifierProps {
     nEstimators?: number;
@@ -60,6 +61,8 @@ export class AdaBoostClassifier extends ClassifierBase {
         props = resolveProps(AdaBoostClassifier, new.target, props);
         const nEstimators = props.nEstimators ?? 50;
         const learningRate = props.learningRate ?? 1.0;
+        validateEnsembleSize(nEstimators);
+        validateLearningRate(learningRate);
         this.nEstimators = nEstimators;
         this.learningRate = learningRate;
         this.estimators = [];

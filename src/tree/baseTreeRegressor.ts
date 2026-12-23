@@ -4,7 +4,7 @@ import { createRandomGenerator } from '../utils/random';
 import { resolveTreeLimits } from './utils';
 import type { SubsetSizeOption } from '../utils/paramResolvers';
 import { normalizedTreeImportances, treeImportances } from './featureImportances';
-import { findLeaf, growTree, RegressionCriterion, type IDTree } from './treeBuilder';
+import { findLeaf, growTree, RegressionCriterion, treeLeaves, type IDTree } from './treeBuilder';
 
 export interface TreeRegressorProps {
     /** Largest depth; `null` (default) for no limit. */
@@ -77,16 +77,7 @@ export abstract class BaseTreeRegressor extends RegressorBase {
     }
 
     private leaves(): IDTree[] {
-        const leaves: IDTree[] = [];
-        const visit = (node: IDTree): void => {
-            if (node.splitIndex === -1) leaves.push(node);
-            else {
-                visit(node.leftChild!);
-                visit(node.rightChild!);
-            }
-        };
-        visit(this.fittedTree());
-        return leaves;
+        return treeLeaves(this.fittedTree());
     }
 
     /** Index of the leaf (in depth-first order) each sample falls into. */

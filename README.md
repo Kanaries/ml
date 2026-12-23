@@ -70,7 +70,7 @@ const trainY = [0, 0, 0, 1, 1, 1];
 const pipe = new Pipeline({
     steps: [
         ['scaler', new utils.Preprocessing.StandardScaler()],
-        ['clf', new Linear.LogisticRegression({ learningRate: 0.1, maxIter: 400 })],
+        ['clf', new Linear.LogisticRegression({ maxIter: 400 })],
     ],
 });
 pipe.fit(trainX, trainY);

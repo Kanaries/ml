@@ -3,7 +3,7 @@ import { RegressorBase } from '../base';
 import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
-import { getNeighborHits, resolveDistanceWeights, validateFitData, validatePredictData, weightedAverage } from './utils';
+import { validateNeighborParams, getNeighborHits, resolveDistanceWeights, validateFitData, validatePredictData, weightedAverage } from './utils';
 
 export interface KNeighborsRegressorProps {
     nNeighbors?: number;
@@ -38,6 +38,7 @@ export class KNeighborsRegressor extends RegressorBase {
         if (!Number.isInteger(nNeighbors) || nNeighbors <= 0) {
             throw new InvalidParameterError('nNeighbors must be an integer > 0');
         }
+        validateNeighborParams(weights, metric);
         this.nNeighbors = nNeighbors;
         this.weights = weights;
         this.metric = metric;

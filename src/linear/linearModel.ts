@@ -112,8 +112,10 @@ export function centerProblem(X: number[][], y: number[], fitIntercept: boolean,
         }
     }
     const root = Array.from({ length: n }, (_, i) => sampleWeight ? Math.sqrt(sampleWeight[i]) : 1);
+    // What is left of a constant column is rounding, not something to fit.
+    const constant = xMean.map((mean, j) => fitIntercept && X.every(row => Math.abs(row[j] - mean) <= n * Number.EPSILON * Math.abs(mean)));
     return {
-        rows: X.map((row, i) => row.map((value, j) => root[i] * (value - xMean[j]))),
+        rows: X.map((row, i) => row.map((value, j) => constant[j] ? 0 : root[i] * (value - xMean[j]))),
         target: y.map((value, i) => root[i] * (value - yMean)),
         xMean,
         yMean,
@@ -162,6 +164,9 @@ export function ridgeLeastSquares({ rows, target }: CenteredProblem, alpha: numb
 /**
  * Cyclic coordinate descent for
  * `|target - rows w|^2 / (2 totalWeight) + l1 |w|_1 + l2 / 2 |w|^2`.
+ * It stops when a pass moves no prediction by more than `tol` standard
+ * deviations of the target and, with an L1 penalty, the duality gap is at most
+ * `tol` times the variance of the target. Neither depends on the units.
  */
 export function coordinateDescent(
     { rows, target, totalWeight }: CenteredProblem,
@@ -176,6 +181,31 @@ export function coordinateDescent(
     const curvature = columns.map(column => column.reduce((total, value) => total + value * value, 0) / totalWeight);
     const residual = Float64Array.from(target);
     const coef = new Array<number>(p).fill(0);
+    const variance = residual.reduce((total, value) => total + value * value, 0) / totalWeight;
+    const smallestChange = tol * Math.sqrt(variance);
+
+    /** Upper bound of the distance to the optimum, after scikit-learn. */
+    const dualityGap = (): number => {
+        let norm = 0;
+        let product = 0;
+        for (let i = 0; i < n; i++) {
+            norm += residual[i] * residual[i] / totalWeight;
+            product += residual[i] * target[i] / totalWeight;
+        }
+        let steepest = 0;
+        let l1Norm = 0;
+        let l2Norm = 0;
+        for (let j = 0; j < p; j++) {
+            let slope = -l2 * coef[j];
+            for (let i = 0; i < n; i++) slope += columns[j][i] * residual[i] / totalWeight;
+            steepest = Math.max(steepest, Math.abs(slope));
+            l1Norm += Math.abs(coef[j]);
+            l2Norm += coef[j] * coef[j];
+        }
+        const shrink = steepest > l1 ? l1 / steepest : 1;
+        return norm * (1 + shrink * shrink) / 2 + l1 * l1Norm - shrink * product + l2 * (1 + shrink * shrink) * l2Norm / 2;
+    };
+
     for (let nIter = 1; nIter <= maxIter; nIter++) {
         let largestChange = 0;
         for (let j = 0; j < p; j++) {
@@ -190,9 +220,9 @@ export function coordinateDescent(
             if (change === 0) continue;
             for (let i = 0; i < n; i++) residual[i] -= change * column[i];
             coef[j] = next;
-            largestChange = Math.max(largestChange, Math.abs(change));
+            largestChange = Math.max(largestChange, Math.abs(change) * Math.sqrt(curvature[j]));
         }
-        if (largestChange < tol) return { coef, nIter, converged: true };
+        if (largestChange <= smallestChange && (l1 === 0 || dualityGap() <= tol * variance)) return { coef, nIter, converged: true };
     }
     return { coef, nIter: maxIter, converged: false };
 }

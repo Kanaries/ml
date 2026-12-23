@@ -1,3 +1,4 @@
+import { SOLVER_ADVICE, warnNotConverged } from '../base/warnings';
 import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { ClassifierBase } from '../base';
 import { Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
@@ -120,6 +121,7 @@ export class SVC extends ClassifierBase {
         }
         this.gammaValue = this.resolveGamma(this.trainX);
         this.models = [];
+        let stoppedAfter: number | null = null;
         // one-vs-one: one binary classifier per unordered class pair
         for (let a = 0; a < this.classes.length; a++) {
             for (let b = a + 1; b < this.classes.length; b++) {
@@ -132,6 +134,7 @@ export class SVC extends ClassifierBase {
                 const subX = indices.map(t => this.trainX[t]);
                 const subY = indices.map(t => (this.trainY[t] === this.classes[a] ? 1 : -1));
                 const sol = this.solveBinary(subX, subY);
+                if (!sol.converged) stoppedAfter = sol.iterations;
                 const svIndices: number[] = [];
                 const dualCoef: number[] = [];
                 for (let t = 0; t < indices.length; t++) {
@@ -149,6 +152,7 @@ export class SVC extends ClassifierBase {
                 });
             }
         }
+        if (stoppedAfter !== null) warnNotConverged(this, stoppedAfter, SOLVER_ADVICE);
     }
 
     protected checkFitted(): void {

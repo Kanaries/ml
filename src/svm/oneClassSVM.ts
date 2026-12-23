@@ -1,3 +1,4 @@
+import { SOLVER_ADVICE, warnNotConverged } from '../base/warnings';
 import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { OutlierBase } from '../base';
 import { Params, registerEstimator, resolveProps } from '../base/estimator';
@@ -115,6 +116,7 @@ export class OneClassSVM extends OutlierBase {
         this.gammaValue = resolveGammaValue(this.gamma, X);
         const K = new KernelMatrix(X, this.kernelConfig());
         const sol = solveOneClass(K, this.nu, this.tol, this.maxIter);
+        if (!sol.converged) warnNotConverged(this, sol.iterations, SOLVER_ADVICE);
         this.svX = [];
         this.supportIndices = [];
         this.dualCoef = [];

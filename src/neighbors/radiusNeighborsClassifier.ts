@@ -3,7 +3,7 @@ import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { NeighborVoteClassifier } from './neighborVotes';
-import { getRadiusHits, type NeighborHit } from './utils';
+import { validateNeighborParams, getRadiusHits, type NeighborHit } from './utils';
 
 export interface RadiusNeighborsClassifierProps {
     radius?: number;
@@ -28,6 +28,7 @@ export class RadiusNeighborsClassifier extends NeighborVoteClassifier {
         if (!Number.isFinite(radius) || radius < 0) {
             throw new InvalidParameterError('radius must be a finite number >= 0');
         }
+        validateNeighborParams(weights, metric);
         this.radius = radius;
         this.weights = weights;
         this.metric = metric;
