@@ -1,14 +1,23 @@
 .playground {
   --reg-accent: #2563eb;
+  --reg-on-accent: #fff;
+  --reg-training: #334155;
   --reg-accent-soft: color-mix(in srgb, var(--reg-accent) 14%, transparent);
   --reg-border: color-mix(in srgb, currentColor 14%, transparent);
-  --reg-muted: color-mix(in srgb, currentColor 64%, transparent);
+  --reg-muted: color-mix(in srgb, currentColor 72%, transparent);
   margin: 1.5rem 0 2rem;
   overflow: hidden;
   border: 1px solid var(--reg-border);
   border-radius: 18px;
   background: color-mix(in srgb, var(--color-fd-background) 96%, var(--reg-accent) 4%);
   box-shadow: 0 16px 42px rgb(15 23 42 / 8%);
+}
+
+:global(.dark) .playground {
+  --reg-accent: #7fa9f5;
+  --reg-on-accent: #14120e;
+  --reg-training: #b3bfd0;
+  box-shadow: 0 16px 42px rgb(0 0 0 / 20%);
 }
 
 .header {
@@ -52,7 +61,7 @@
   border: 1px solid color-mix(in srgb, #16a34a 28%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, #16a34a 9%, transparent);
-  color: color-mix(in srgb, #16a34a 82%, currentColor);
+  color: color-mix(in srgb, #16a34a 60%, currentColor);
   font-size: 0.7rem;
   font-weight: 650;
   white-space: nowrap;
@@ -70,7 +79,7 @@
 .statusError {
   border-color: color-mix(in srgb, #dc2626 28%, transparent);
   background: color-mix(in srgb, #dc2626 9%, transparent);
-  color: #dc2626;
+  color: var(--error-text);
 }
 
 .statusError span {
@@ -141,7 +150,7 @@
   pointer-events: none;
 }
 
-.trainingPoint { fill: #334155; }
+.trainingPoint { fill: var(--reg-training); }
 .validationPoint { fill: #f59e0b; }
 .customPoint { fill: #ec4899; }
 
@@ -174,7 +183,7 @@
   background: var(--reg-accent);
 }
 
-.trainKey { background: #334155; }
+.trainKey { background: var(--reg-training); }
 .validationKey { background: #f59e0b; }
 .customKey { background: #ec4899; }
 
@@ -239,7 +248,7 @@
   border: 1px solid var(--reg-accent);
   border-radius: 8px;
   background: var(--reg-accent);
-  color: white;
+  color: var(--reg-on-accent);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 650;
@@ -280,7 +289,7 @@
 .coordinateError {
   grid-column: 1 / -1;
   margin: 0;
-  color: #dc2626;
+  color: var(--error-text);
   font-size: 0.7rem;
 }
 
@@ -308,7 +317,7 @@
   border: 1px solid color-mix(in srgb, #dc2626 28%, transparent);
   border-radius: 9px;
   background: color-mix(in srgb, #dc2626 8%, transparent);
-  color: #dc2626;
+  color: var(--error-text);
   font-size: 0.74rem;
 }
 

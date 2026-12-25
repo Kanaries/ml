@@ -55,30 +55,30 @@ function Plot({
                 role="img"
                 aria-label={`${title}. ${points.length} observations. ${xLabel} versus ${yLabel}.`}
             >
-                <rect width="640" height="330" fill="#fff" />
-                <path d="M65 35V265H600" fill="none" stroke="#64748b" />
-                <text x="65" y="288" fill="#334155" fontSize="13">
+                <rect width="640" height="330" fill="var(--wf-surface)" />
+                <path d="M65 35V265H600" fill="none" stroke="var(--wf-axis)" />
+                <text x="65" y="288" fill="var(--wf-label)" fontSize="13">
                     {fmt(xmin)}
                 </text>
-                <text x="595" y="288" textAnchor="end" fill="#334155" fontSize="13">
+                <text x="595" y="288" textAnchor="end" fill="var(--wf-label)" fontSize="13">
                     {fmt(xmax)}
                 </text>
-                <text x="58" y="50" textAnchor="end" fill="#334155" fontSize="12">
+                <text x="58" y="50" textAnchor="end" fill="var(--wf-label)" fontSize="12">
                     {fmt(ymax)}
                 </text>
-                <text x="58" y="265" textAnchor="end" fill="#334155" fontSize="12">
+                <text x="58" y="265" textAnchor="end" fill="var(--wf-label)" fontSize="12">
                     {fmt(ymin)}
                 </text>
-                <text x="330" y="315" textAnchor="middle" fill="#334155" fontSize="14">
+                <text x="330" y="315" textAnchor="middle" fill="var(--wf-label)" fontSize="14">
                     {xLabel}
                 </text>
-                <text x="65" y="22" fill="#334155" fontSize="14">
+                <text x="65" y="22" fill="var(--wf-label)" fontSize="14">
                     {yLabel}
                 </text>
                 {line.length > 0 && (
                     <polyline
                         points={line.map(([x, y]) => `${px(x)},${py(y)}`).join(' ')}
-                        stroke="#059669"
+                        stroke="var(--wf-line)"
                         strokeWidth="2"
                         fill="none"
                     />
@@ -89,7 +89,7 @@ function Plot({
                         cx={px(x)}
                         cy={py(y)}
                         r={flag ? 5 : 3.5}
-                        fill={flag ? '#dc2626' : '#2563eb'}
+                        fill={flag ? 'var(--wf-flag)' : 'var(--wf-point)'}
                         fillOpacity=".8"
                     >
                         <title>{`Row ${i + 1}: ${xLabel}=${x}, ${yLabel}=${y}${flag ? ', flagged' : ''}`}</title>
@@ -118,21 +118,21 @@ function BoxPlot({ values }: { values: number[] }) {
                 role="img"
                 aria-label={`IQR box plot: lower whisker ${lo}, Q1 ${q1}, median ${med}, Q3 ${q3}, upper whisker ${hi}`}
             >
-                <rect width="640" height="125" fill="white" />
-                <path d={`M${px(lo)} 60H${px(hi)} M${px(lo)} 45V75 M${px(hi)} 45V75`} stroke="#334155" fill="none" />
+                <rect width="640" height="125" fill="var(--wf-surface)" />
+                <path d={`M${px(lo)} 60H${px(hi)} M${px(lo)} 45V75 M${px(hi)} 45V75`} stroke="var(--wf-label)" fill="none" />
                 <rect
                     x={px(q1)}
                     y="35"
                     width={Math.max(1, px(q3) - px(q1))}
                     height="50"
-                    fill="#dbeafe"
-                    stroke="#2563eb"
+                    fill="var(--wf-box)"
+                    stroke="var(--wf-point)"
                 />
-                <path d={`M${px(med)} 35V85`} stroke="#2563eb" strokeWidth="3" />
+                <path d={`M${px(med)} 35V85`} stroke="var(--wf-point)" strokeWidth="3" />
                 <text
                     x="65"
                     y="112"
-                    fill="#334155"
+                    fill="var(--wf-label)"
                     fontSize="14"
                 >{`Whiskers ${fmt(lo)}–${fmt(hi)} · Q1 ${fmt(q1)} · Median ${fmt(med)} · Q3 ${fmt(q3)}`}</text>
             </svg>

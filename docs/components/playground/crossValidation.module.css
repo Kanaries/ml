@@ -1,0 +1,31 @@
+.diagram {
+  --cv-label: #252b31;
+  --cv-train: #adc2d6;
+  --cv-test: #1d3f72;
+  --cv-unused: #e9e6df;
+  --cv-shared: #b33e12;
+  --cv-positive: #e8ae61;
+  --cv-negative: #eeeae0;
+  --cv-group-1: #cbe2cc;
+  --cv-group-2: #f2d6bd;
+  --cv-group-3: #dcd4e9;
+  --cv-group-4: #dbdfbb;
+  --cv-group-5: #bcdedc;
+  --cv-group-6: #edd2d8;
+}
+
+:global(.dark) .diagram {
+  --cv-label: #ece4d4;
+  --cv-train: #3b5878;
+  --cv-test: #a3c2ef;
+  --cv-unused: #2a261f;
+  --cv-shared: #f0814f;
+  --cv-positive: #87591c;
+  --cv-negative: #2a261f;
+  --cv-group-1: #2f4b34;
+  --cv-group-2: #5a3d26;
+  --cv-group-3: #43385f;
+  --cv-group-4: #484d24;
+  --cv-group-5: #234a49;
+  --cv-group-6: #57343d;
+}

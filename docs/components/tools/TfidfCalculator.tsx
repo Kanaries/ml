@@ -194,8 +194,8 @@ export function TfidfCalculator() {
                   <text x={17} y={61 + 42 * i} fill="currentColor">D{i + 1}</text>
                   {row.map((score, j) => <g key={j}>
                     <title>{`D${i + 1} × D${j + 1}: ${score.toFixed(4)}`}</title>
-                    <rect x={36 + 42 * j} y={36 + 42 * i} width={41} height={41} rx={2} fill={`rgb(${239 - Math.round(210 * score)},${244 - Math.round(181 * score)},${249 - Math.round(135 * score)})`} />
-                    <text x={57 + 42 * j} y={61 + 42 * i} fill={score > 0.6 ? 'white' : '#172f4e'}>{score.toFixed(2)}</text>
+                    <rect x={36 + 42 * j} y={36 + 42 * i} width={41} height={41} rx={2} fill={`color-mix(in srgb, var(--viz-heat) ${(100 * score).toFixed(1)}%, var(--viz-heat-low))`} />
+                    <text x={57 + 42 * j} y={61 + 42 * i} fill={score > 0.6 ? 'white' : 'var(--viz-heat-label)'}>{score.toFixed(2)}</text>
                   </g>)}
                 </g>)}
               </svg>

@@ -1,7 +1,23 @@
 .root {
+    --wf-surface: #fff;
+    --wf-axis: #64748b;
+    --wf-label: #334155;
+    --wf-point: #2563eb;
+    --wf-flag: #dc2626;
+    --wf-line: #059669;
+    --wf-box: #dbeafe;
     padding: clamp(16px, 3vw, 32px);
     font-size: 15px;
     line-height: 1.65;
+}
+:global(.dark) .root {
+    --wf-surface: var(--viz-surface);
+    --wf-axis: var(--viz-axis);
+    --wf-label: var(--viz-label);
+    --wf-point: #7fa9f5;
+    --wf-flag: #f47c70;
+    --wf-line: #4cc79a;
+    --wf-box: #22344f;
 }
 .root label {
     display: grid;
@@ -65,7 +81,7 @@
     margin: 12px 0;
 }
 .root a {
-    color: #2563eb;
+    color: var(--wf-point);
     text-decoration: underline;
 }
 .root p {
@@ -121,8 +137,8 @@
 }
 .error {
     padding: 12px;
-    border: 1px solid #dc2626;
-    color: #dc2626;
+    border: 1px solid var(--wf-flag);
+    color: var(--error-text);
     border-radius: 7px;
 }
 .root summary {

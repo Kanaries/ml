@@ -47,7 +47,7 @@ export function MatrixHeatmap({ matrix, labels, svgRef }: MatrixHeatmapProps) {
       ))}
       {matrix.flatMap((row, rowIndex) => row.map((value, columnIndex) => {
         const intensity = 0.12 + (value / max) * 0.78;
-        const textColor = intensity > 0.55 ? '#fff' : 'currentColor';
+        const textColor = intensity > 0.62 ? '#fff' : 'currentColor';
         return (
           <g key={`${rowIndex}-${columnIndex}`}>
             <rect
@@ -56,7 +56,7 @@ export function MatrixHeatmap({ matrix, labels, svgRef }: MatrixHeatmapProps) {
               width={cell - 2}
               height={cell - 2}
               rx={4}
-              fill={`color-mix(in srgb, var(--tool-accent, #1d3f72) ${Math.round(intensity * 100)}%, var(--color-fd-card))`}
+              fill={`color-mix(in srgb, var(--viz-heat) ${Math.round(intensity * 100)}%, var(--color-fd-card))`}
             >
               <title>{`True ${labels[rowIndex]}, predicted ${labels[columnIndex]}: ${value}`}</title>
             </rect>

@@ -486,7 +486,7 @@ print({
                         y1={fitPlot.line.y1}
                         x2={fitPlot.line.x2}
                         y2={fitPlot.line.y2}
-                        stroke={fitPlot.kind === '1d' ? '#1d3f72' : '#8a8275'}
+                        stroke={fitPlot.kind === '1d' ? 'var(--viz-blue)' : '#8a8275'}
                         strokeWidth={fitPlot.kind === '1d' ? '2.4' : '1.4'}
                         strokeDasharray={fitPlot.kind === '1d' ? undefined : '4 4'}
                       />
@@ -503,7 +503,7 @@ print({
                               strokeWidth="1.2"
                             />
                           )}
-                          <circle cx={pt.cx} cy={pt.cy} r="4.2" fill="#1d3f72" fillOpacity="0.88" />
+                          <circle cx={pt.cx} cy={pt.cy} r="4.2" fill="var(--viz-blue)" fillOpacity="0.88" />
                         </g>
                       ))}
                       <text className={styles.axisLabel} x={pad.left} y={H - 22}>{formatMetric(fitPlot.xMin, 1)}</text>

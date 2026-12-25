@@ -71,7 +71,8 @@ const presets = [
 63,77` },
 ];
 
-const colors = ['#1d5281', '#bd521e', '#28836a', '#995398', '#896323', '#5084ac', '#a33e5a', '#63693b'];
+const colors = ['#1d5281', '#bd521e', '#28836a', '#995398', '#896323', '#5084ac', '#a33e5a', '#63693b']
+  .map((light, i) => `var(--viz-series-${i + 1}, ${light})`);
 const options = { n_init: 10, max_iter: 300, tol: 0.0001 };
 
 function sweep(csv: string, standardize: boolean, randomState: number) {
@@ -240,9 +241,9 @@ export function KMeansCsvCalculator() {
         <section className={styles.chartCard}>
           <h3 className={styles.chartTitle}>Cluster Scatter Plot</h3>
           <svg ref={scatterRef} className={styles.chartSvg} viewBox="0 0 390 248" role="img" aria-label="Samples colored by cluster with centroid crosses">
-            <rect width="390" height="248" fill="#fffdf8" />
-            <path d="M56 24V198H360" fill="none" stroke="#938c80" />
-            <g fontSize="10" fill="#514c44">
+            <rect width="390" height="248" fill="var(--viz-surface)" />
+            <path d="M56 24V198H360" fill="none" stroke="var(--viz-axis)" />
+            <g fontSize="10" fill="var(--viz-label)">
               {[...new Set([x.min, x.max])].map(v => <text key={v} x={x.pos(v)} y="214" textAnchor="middle">{Number(v.toPrecision(4))}</text>)}
               {[...new Set([y.min, y.max])].map(v => <text key={v} x="52" y={y.pos(v)} textAnchor="end">{Number(v.toPrecision(4))}</text>)}
               <text x="208" y="237" textAnchor="middle">{scatter.axisLabels[0]}</text>
@@ -252,26 +253,26 @@ export function KMeansCsvCalculator() {
               <title>{`Row ${i + 1}, cluster ${fit.labels[i]}`}</title></circle>)}
             {scatter.centers.map(([a, b], i) => fit.groups[i].count > 0 && <g key={i} transform={`translate(${x.pos(a)} ${y.pos(b)})`}>
               <title>{`Cluster ${i} centroid`}</title>
-              <path d="M-6 0H6M0 -6V6" stroke="white" strokeWidth="5" />
-              <path d="M-6 0H6M0 -6V6" stroke="#211e1a" strokeWidth="2.5" />
+              <path d="M-6 0H6M0 -6V6" stroke="var(--viz-surface)" strokeWidth="5" />
+              <path d="M-6 0H6M0 -6V6" stroke="var(--color-fd-foreground)" strokeWidth="2.5" />
             </g>)}
           </svg>
         </section>
         <section className={styles.chartCard}>
           <h3 className={styles.chartTitle}>Elbow &amp; Silhouette Plot</h3>
           <svg ref={elbowRef} className={styles.chartSvg} viewBox="0 0 390 248" role="img" aria-label="Inertia by cluster count with silhouette scores beside each point">
-            <rect width="390" height="248" fill="#fffdf8" />
-            <path d="M56 24V198H360" fill="none" stroke="#938c80" />
-            <g fontSize="10" fill="#514c44">
+            <rect width="390" height="248" fill="var(--viz-surface)" />
+            <path d="M56 24V198H360" fill="none" stroke="var(--viz-axis)" />
+            <g fontSize="10" fill="var(--viz-label)">
               <text x="12" y="18">WCSS</text><text x="51" y="43" textAnchor="end">{Number(maxInertia.toPrecision(3))}</text>
               <text x="51" y="201" textAnchor="end">0</text><text x="208" y="237" textAnchor="middle">Cluster count (k)</text>
             </g>
-            <line x1={kx(k)} x2={kx(k)} y1="29" y2="198" stroke="#ac5225" strokeDasharray="3 4" />
-            <polyline points={data.fits.map(p => `${kx(p.k)},${iy(p.inertia)}`).join(' ')} fill="none" stroke="#1d3f72" strokeWidth="2" />
+            <line x1={kx(k)} x2={kx(k)} y1="29" y2="198" stroke="var(--viz-orange)" strokeDasharray="3 4" />
+            <polyline points={data.fits.map(p => `${kx(p.k)},${iy(p.inertia)}`).join(' ')} fill="none" stroke="var(--viz-blue)" strokeWidth="2" />
             {data.fits.map(p => <g key={p.k} textAnchor="middle" fontSize="11">
-              <circle cx={kx(p.k)} cy={iy(p.inertia)} r={p.k === k ? 6 : 4} fill={p.k === k ? '#ac5225' : '#1d3f72'} />
-              <text x={kx(p.k)} y={iy(p.inertia) - 10} fill="#175949">{p.silhouette?.toFixed(2) ?? '—'}</text>
-              <text x={kx(p.k)} y="215" fill="#514c44">{p.k}</text>
+              <circle cx={kx(p.k)} cy={iy(p.inertia)} r={p.k === k ? 6 : 4} fill={p.k === k ? 'var(--viz-orange)' : 'var(--viz-blue)'} />
+              <text x={kx(p.k)} y={iy(p.inertia) - 10} fill="var(--viz-green)">{p.silhouette?.toFixed(2) ?? '—'}</text>
+              <text x={kx(p.k)} y="215" fill="var(--viz-label)">{p.k}</text>
             </g>)}
           </svg>
           <p className={styles.hint}>The line shows inertia. Numbers above the points show silhouette. Orange marks the selected k.</p>

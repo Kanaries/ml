@@ -43,6 +43,7 @@ export function downloadSvgAsPng(svg: SVGSVGElement | null, filename: string) {
       .join(';');
     targetElement.setAttribute('style', inlined);
   });
+  const background = getComputedStyle(svg).getPropertyValue('--viz-surface').trim() || '#fffdf8';
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   const viewBox = svg.viewBox.baseVal;
   const width = Math.max(600, viewBox.width * 2);
@@ -57,7 +58,8 @@ export function downloadSvgAsPng(svg: SVGSVGElement | null, filename: string) {
     canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) return;
-    context.fillStyle = '#fffdf8';
+    // Match the page theme: the inlined text and stroke colors were computed for it.
+    context.fillStyle = background;
     context.fillRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);
     URL.revokeObjectURL(url);

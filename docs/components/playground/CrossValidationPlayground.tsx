@@ -6,6 +6,7 @@ import { StatCards } from '@/components/tools/StatCards';
 import { CodeTabs } from '@/components/tools/CodeTabs';
 import { downloadSvgAsPng, downloadText, readUrlToolState, writeUrlToolState } from '@/components/tools/clientUtils';
 import styles from '@/components/tools/interactive.module.css';
+import diagramStyles from './crossValidation.module.css';
 import { auditFolds, generateGroupedDataset } from './crossValidationEngine';
 
 const splitters = ['KFold', 'StratifiedKFold', 'GroupKFold', 'StratifiedGroupKFold', 'GroupShuffleSplit', 'TimeSeriesSplit'] as const;
@@ -19,8 +20,8 @@ const sliders = [
   { key: 'positiveRate', label: 'Positive class rate', min: 15, max: 50 },
 ] as const;
 const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
-const colors = { Train: '#adc2d6', Test: '#1d3f72', Unused: '#e9e6df', 'Shared group': '#b33e12' };
-const groupColors = ['#cbe2cc', '#f2d6bd', '#dcd4e9', '#dbdfbb', '#bcdedc', '#edd2d8'];
+const colors = { Train: 'var(--cv-train)', Test: 'var(--cv-test)', Unused: 'var(--cv-unused)', 'Shared group': 'var(--cv-shared)' };
+const groupColors = Array.from({ length: 6 }, (_, i) => `var(--cv-group-${i + 1})`);
 
 function restore(): Settings {
   const raw = readUrlToolState() ?? {};
@@ -126,9 +127,9 @@ for train, test in cv.split(${jsArgs}):
     <div className={styles.chartCard}>
       <h3 className={styles.chartTitle}>Cross-validation split diagram</h3>
       <div style={{ overflowX: 'auto' }}>
-        <svg ref={svg} xmlns="http://www.w3.org/2000/svg" className={styles.chartSvg} style={{ minWidth: 680 }} viewBox={`0 0 900 ${height}`}
-          role="img" aria-label={`${splitter} sample assignments, class labels and entity groups`} fontFamily="sans-serif" fontSize="12" fill="#252b31">
-          <rect width="900" height={height} fill="#fffdf8" />
+        <svg ref={svg} xmlns="http://www.w3.org/2000/svg" className={`${styles.chartSvg} ${diagramStyles.diagram}`} style={{ minWidth: 680 }} viewBox={`0 0 900 ${height}`}
+          role="img" aria-label={`${splitter} sample assignments, class labels and entity groups`} fontFamily="sans-serif" fontSize="12" fill="var(--cv-label)">
+          <rect width="900" height={height} fill="var(--viz-surface)" />
           <text x="12" y="20" fontWeight="bold">{splitter}</text>
           <text x="112" y="20">Sample 0</text><text x="880" y="20" textAnchor="end">Sample {samples.length - 1}</text>
           {['Class label (y)', 'Entity group', ...folds.map((_, i) => `Fold ${i + 1}`)].map((label, row) => {
@@ -140,7 +141,7 @@ for train, test in cv.split(${jsArgs}):
                 const groupNumber = Number(group.slice(1));
                 const role = fold?.testIndices.includes(index) ? 'Test' : fold?.trainIndices.includes(index) ? 'Train' : 'Unused';
                 const shared = role !== 'Unused' && audit.folds[row - 2]?.leakedGroups.includes(group);
-                const fill = row === 0 ? (target ? '#e8ae61' : '#eeeae0') : row === 1 ? groupColors[(groupNumber - 1) % groupColors.length] : colors[role];
+                const fill = row === 0 ? (target ? 'var(--cv-positive)' : 'var(--cv-negative)') : row === 1 ? groupColors[(groupNumber - 1) % groupColors.length] : colors[role];
                 const x = 112 + index * cell;
                 return <g key={index}>
                   <title>{`Sample ${index} · y=${target} · ${group}${fold ? ' · ' + role : ''}${shared ? ' · shared group' : ''}`}</title>

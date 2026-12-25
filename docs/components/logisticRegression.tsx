@@ -27,8 +27,9 @@ export default function LogisticRegressionDemo() {
         const { X, Y } = generateData();
         const lr = new LogisticRegression({ learningRate: 0.2, maxIter: 800 });
         lr.fit(X, Y);
-        const weights = (lr as any).weights as number[];
-        const bias = (lr as any).bias as number;
+        // Two classes, so coef is one weight per feature and the score at the origin is the intercept.
+        const weights = lr.coef as number[];
+        const bias = (lr.decisionFunction([[0, 0]]) as number[])[0];
         const preds = lr.predict(X);
         const data = X.map((p, idx) => ({ x: p[0], y: p[1], label: preds[idx] }));
 
@@ -54,7 +55,7 @@ export default function LogisticRegressionDemo() {
                     r: 4,
                     opacity: 0.8,
                 }),
-                Plot.line(linePoints, { x: 'x', y: 'y', stroke: 'black' }),
+                Plot.line(linePoints, { x: 'x', y: 'y', stroke: 'currentColor' }),
             ],
         });
 
@@ -65,7 +66,7 @@ export default function LogisticRegressionDemo() {
         <div className="p-4">
             <button
                 onClick={() => setSeed((s) => s + 1)}
-                className="mb-4 px-3 py-1 rounded bg-blue-500 text-white"
+                className="mb-4 px-3 py-1 rounded bg-fd-primary text-fd-primary-foreground"
             >
                 New Data
             </button>

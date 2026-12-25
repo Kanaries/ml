@@ -1,6 +1,6 @@
 .playground {
   --cluster-ink: #1f2937;
-  --cluster-muted: #6b7280;
+  --cluster-muted: #5c6370;
   --cluster-line: rgba(35, 106, 157, 0.2);
   --cluster-grid: rgba(35, 106, 157, 0.1);
   --cluster-blue: #236a9d;
@@ -420,7 +420,7 @@
 .error {
   border-color: #c66;
   background: color-mix(in srgb, #c44 8%, var(--cluster-paper));
-  color: #a33;
+  color: var(--error-text);
 }
 
 @container (min-width: 780px) {

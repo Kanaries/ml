@@ -358,8 +358,8 @@ print({"roc_auc": roc_auc, "ap": ap, "f1": f1_score(y_true, y_pred)})`
                       </g>
                     ))}
                     <line x1={sx(0)} y1={sy(0)} x2={sx(1)} y2={sy(1)} stroke="#8a8275" strokeDasharray="4 4" strokeWidth="1.2" />
-                    <polygon points={rocArea} fill="#1d3f72" fillOpacity="0.14" />
-                    <polyline points={rocPolyline} fill="none" stroke="#1d3f72" strokeWidth="2.4" />
+                    <polygon points={rocArea} fill="var(--viz-blue)" fillOpacity="0.14" />
+                    <polyline points={rocPolyline} fill="none" stroke="var(--viz-blue)" strokeWidth="2.4" />
                     <circle
                       cx={sx(analysis.atThreshold!.fpr)}
                       cy={sy(analysis.atThreshold!.recall)}

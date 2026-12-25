@@ -48,7 +48,7 @@
 .button {
   border-color: var(--tool-accent, #1d3f72);
   background: var(--tool-accent, #1d3f72);
-  color: #fff;
+  color: var(--tool-accent-foreground, #fff);
 }
 
 .grid {
@@ -266,7 +266,7 @@
   border: 1px solid color-mix(in srgb, #c43b3b 45%, var(--color-fd-border));
   border-radius: 0.55rem;
   background: color-mix(in srgb, #c43b3b 8%, transparent);
-  color: #a62f2f;
+  color: var(--error-text);
   padding: 0.7rem 0.8rem;
   font-size: 0.8rem;
 }

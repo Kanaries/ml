@@ -1,5 +1,6 @@
 .page {
   --tool-accent: #1d3f72;
+  --tool-accent-foreground: #fff;
   --tool-accent-soft: color-mix(in srgb, var(--tool-accent) 10%, transparent);
   min-height: 100vh;
   color: var(--color-fd-foreground);
@@ -10,6 +11,7 @@
 
 :global(.dark) .page {
   --tool-accent: #a3c2ef;
+  --tool-accent-foreground: #14120e;
 }
 
 .shell {

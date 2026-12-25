@@ -1,4 +1,6 @@
 .root {
+  /* Each playground sets its own dark accent, which needs light text in both themes. */
+  --tool-accent-foreground: #fff;
   padding: clamp(0.7rem, 2vw, 1.25rem);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
@@ -97,6 +99,11 @@
   outline-offset: 1px;
 }
 
+:global(.dark) :is(.select, .number, .button, .buttonPrimary, .chip):focus-visible {
+  border-color: var(--color-fd-ring);
+  outline-color: color-mix(in srgb, var(--color-fd-ring) 40%, transparent);
+}
+
 .button,
 .buttonPrimary,
 .chip {
@@ -107,7 +114,7 @@
 .chipActive {
   border-color: var(--tool-accent, #1d3f72);
   background: var(--tool-accent, #1d3f72);
-  color: #fff;
+  color: var(--tool-accent-foreground);
 }
 
 .buttonRow,
@@ -223,7 +230,7 @@
   border: 1px solid #c66;
   border-radius: 0.55rem;
   background: color-mix(in srgb, #c44 8%, transparent);
-  color: #a33;
+  color: var(--error-text);
   padding: 0.65rem;
   font-size: 0.76rem;
 }

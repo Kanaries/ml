@@ -52,6 +52,57 @@
   --color-fd-muted-foreground: #b6ab97;
 }
 
+/* ------------------------------------------------------------------ *
+ *  Chart tokens shared by the interactive tools and playgrounds.
+ *  Use these instead of literal colors so SVG charts follow the theme.
+ *  --viz-series-* exists only in dark mode: each chart keeps its own
+ *  light palette as the var() fallback.
+ * ------------------------------------------------------------------ */
+:root {
+  --viz-surface: #fffdf8;
+  --viz-axis: #938c80;
+  --viz-label: #514c44;
+  --viz-noise: #8b8f95;
+  --viz-blue: #1d3f72;
+  --viz-orange: #ac5225;
+  --viz-green: #175949;
+  --viz-heat: #1d3f72;
+  --viz-heat-low: #eff4f9;
+  --viz-heat-label: #172f4e;
+  --error-text: #a62f2f;
+}
+
+.dark {
+  --viz-surface: #14120e;
+  --viz-axis: #7d7566;
+  --viz-label: #b6ab97;
+  --viz-noise: #8b8f95;
+  --viz-blue: #8fb8ec;
+  --viz-orange: #ea9462;
+  --viz-green: #7fcfb5;
+  --viz-heat: #3a6db5;
+  --viz-heat-low: #1f242c;
+  --viz-heat-label: #dce6f3;
+  --error-text: #f0a39b;
+  --viz-series-1: #6db1e4;
+  --viz-series-2: #ee8a6c;
+  --viz-series-3: #62bd96;
+  --viz-series-4: #c39ad8;
+  --viz-series-5: #e5ae56;
+  --viz-series-6: #62bac4;
+  --viz-series-7: #e28aa8;
+  --viz-series-8: #a9bd62;
+}
+
+/* These code theme colors are too faint on the warm card color. */
+.shiki span[style*='--shiki-light:#E36209'] {
+  --shiki-light: #b34a00 !important;
+}
+
+.dark .shiki span[style*='--shiki-dark:#6A737D'] {
+  --shiki-dark: #8f98a3 !important;
+}
+
 @layer base {
   body {
     font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,

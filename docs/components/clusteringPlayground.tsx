@@ -48,8 +48,9 @@ const VIEW = {
 
 const X_DOMAIN: [number, number] = [-3.2, 3.2];
 const Y_DOMAIN: [number, number] = [-3, 3];
-const COLORS = ['#236a9d', '#c65f46', '#378665', '#9a6ab1', '#d1902d', '#327f89', '#b65a78', '#6d7f35'];
-const NOISE_COLOR = '#8b8f95';
+const COLORS = ['#236a9d', '#c65f46', '#378665', '#9a6ab1', '#d1902d', '#327f89', '#b65a78', '#6d7f35']
+  .map((light, i) => `var(--viz-series-${i + 1}, ${light})`);
+const NOISE_COLOR = 'var(--viz-noise)';
 
 function clusterColor(label: number) {
   if (label < COLORS.length) return COLORS[label];
