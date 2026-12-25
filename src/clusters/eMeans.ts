@@ -69,9 +69,7 @@ export class EMeans extends CenterClusterBase {
         if (n < k || !d) throw new InvalidInputError('EMeans: expected at least nClusters rows with one or more features');
         validateRows(X, d);
         if (initCenters && initCenters[0].length !== d) throw new Error('EMeans: initial center feature dimension differs from data');
-        // Map signed seeds into the nonnegative input range of the shared generator.
-        const seed = randomState === undefined ? undefined : ((randomState % 2147483647) + 2147483647) % 2147483647;
-        const random = createRandomGenerator(seed);
+        const random = createRandomGenerator(randomState);
         const order = Uint32Array.from({ length: n }, (_, i) => i);
         if (!initCenters && k < n) shufflePrefix(order, k, random);
         const initial = initCenters ?? Array.from(order.subarray(0, k), i => X[i]);

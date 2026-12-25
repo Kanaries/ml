@@ -61,10 +61,20 @@ test('ExtraTreesClassifier averages leaf probabilities instead of hard tree vote
     ];
     const shallowY = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0];
     const query = [[0.37427340482759597, 0.4131198343011735]];
-    const model = new ExtraTreesClassifier({ nEstimators: 3, max_depth: 1, max_features: 'all', randomState: 2 });
-    model.fit(shallowX, shallowY);
-    const probabilities = model.predictProba(query)[0];
-    expect(probabilities[0]).toBeCloseTo(0.5100585688820983, 12);
-    expect(probabilities[1]).toBeCloseTo(0.4899414311179017, 12);
-    expect(model.predict(query)).toEqual([0]);
+    let votesDisagree = 0;
+    for (let randomState = 0; randomState < 50; randomState++) {
+        const model = new ExtraTreesClassifier({ nEstimators: 3, max_depth: 1, max_features: 'all', randomState });
+        model.fit(shallowX, shallowY);
+        const trees = (model as unknown as { estimators: { predict(X: number[][]): number[]; predictProba(X: number[][]): number[][] }[] }).estimators;
+        expect(trees).toHaveLength(3);
+        const probabilities = model.predictProba(query)[0];
+        probabilities.forEach((p, k) => {
+            expect(p).toBeCloseTo(trees.reduce((sum, tree) => sum + tree.predictProba(query)[0][k], 0) / 3, 12);
+        });
+        expect(model.predict(query)).toEqual([probabilities[1] > probabilities[0] ? 1 : 0]);
+        const majority = trees.filter(tree => tree.predict(query)[0] === 1).length >= 2 ? 1 : 0;
+        if (majority !== model.predict(query)[0]) votesDisagree++;
+    }
+    // without such a seed this test could not tell the two rules apart
+    expect(votesDisagree).toBeGreaterThan(0);
 });

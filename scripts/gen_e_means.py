@@ -15,13 +15,14 @@ class FixedDonorDraws:
         return np.full(size, 0.4)
 
 
-def orders(n, epochs, seed):
-    # Match the library's seeded shuffle, keeping the numerical oracle independent.
+def orders(n, epochs, state):
+    # Match the library's shuffle, keeping the numerical oracle independent. `state`
+    # is the state of its generator, which the library derives from a seed.
     order = list(range(n))
     for _ in range(epochs):
         for i in range(n):
-            seed = seed * 16807 % 2147483647
-            j = i + int((seed - 1) / 2147483646 * (n - i))
+            state = state * 16807 % 2147483647
+            j = i + int((state - 1) / 2147483646 * (n - i))
             order[i], order[j] = order[j], order[i]
         yield order.copy()
 

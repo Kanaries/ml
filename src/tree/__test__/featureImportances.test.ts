@@ -8,13 +8,22 @@ const X = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1]];
 const y = [0, 0, 0, 1, 1, 1, 1, 1];
 
 test.each([
-    ['gini', [0.7333333333333333, 0.26666666666666666]],
-    ['entropy', [0.7380646548280465, 0.26193534517195355]],
+    ['gini', [0.7333333333333333, 0.8666666666666667]],
+    ['entropy', [0.7380646548280465, 0.8369305140506375]],
 ] as const)('DecisionTreeClassifier %s feature importances match sklearn 1.5', (criterion, expected) => {
-    const tree = new DecisionTreeClassifier({ criterion, max_depth: 3, randomState: 0 });
-    tree.fit(X, y);
-    expect(tree.featureImportances[0]).toBeCloseTo(expected[0], 12);
-    expect(tree.featureImportances[1]).toBeCloseTo(expected[1], 12);
+    // After the first split both features are equally good, and the seed decides.
+    // sklearn also returns one of these two values, each for about half of the seeds.
+    const found = new Set<number>();
+    for (let randomState = 0; randomState < 20; randomState++) {
+        const tree = new DecisionTreeClassifier({ criterion, max_depth: 3, randomState });
+        tree.fit(X, y);
+        const [first, second] = tree.featureImportances;
+        const match = expected.findIndex(value => Math.abs(value - first) < 1e-12);
+        expect(match).not.toBe(-1);
+        expect(first + second).toBeCloseTo(1, 12);
+        found.add(match);
+    }
+    expect(found.size).toBe(2);
 });
 
 test('DecisionTreeRegressor feature importances match sklearn 1.5', () => {

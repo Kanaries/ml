@@ -20,7 +20,8 @@ export interface NuSVCProps {
  * nu-Support Vector Classification (libsvm Solver_NU semantics): `nu`
  * replaces `C` and directly trades off support-vector fraction against
  * margin errors. Multiclass problems are one-vs-one; each pairwise
- * subproblem must satisfy nu <= 2 * min(n+, n-) / (n+ + n-).
+ * subproblem must satisfy nu <= 2 * min(n+, n-) / (n+ + n-). At that limit
+ * the intercept is usually undefined; `fit` then throws, like scikit-learn.
  */
 export class NuSVC extends SVC {
     private nu: number;

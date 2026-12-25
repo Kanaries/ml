@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Clusters, loadModel } from '../../index';
+import { initialRandomState } from '../../utils/random';
 import { EMeansTraining, nearestCenter, resolveEMeansRecipe, squaredDistance } from '../eMeansTraining';
 
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../test_data/e_means.json'), 'utf8'));
@@ -38,7 +39,9 @@ test.each([0, 1])('Faiss CPU trace %i, including the remainder of each pass', in
 
 test('public training reproduces seeded CPU readout and preserves state across JSON', () => {
     const t = fixture.traces[0];
-    const model = new EMeans({ nClusters: 3, epochs: 2, batchSize: 2, randomState: 17, initCenters: t.init, revivalThreshold: 0 });
+    // this seed starts the generator at state 17, the start of the shuffles in scripts/gen_e_means.py
+    expect(initialRandomState(1508260445)).toBe(17);
+    const model = new EMeans({ nClusters: 3, epochs: 2, batchSize: 2, randomState: 1508260445, initCenters: t.init, revivalThreshold: 0 });
     expect(model.fitPredict(t.x)).toEqual(t.labels);
     model.getCentroids().forEach((c, i) => near(c, t.centers[i]));
     expect(model.getInertia()).toBeCloseTo(t.inertia, 5);

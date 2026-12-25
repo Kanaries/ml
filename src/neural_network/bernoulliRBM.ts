@@ -1,6 +1,7 @@
 import { TransformerBase } from '../base';
 import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
+import { initialRandomState, nextRandomState, randomFromState } from '../utils/random';
 
 export interface BernoulliRBMOptions {
     nComponents?: number;
@@ -12,18 +13,6 @@ export interface BernoulliRBMOptions {
 
 function logistic(x: number): number {
     return 1 / (1 + Math.exp(-x));
-}
-
-/** Initial Park–Miller LCG state for a seed; `null` means unseeded (Math.random). */
-function initialRngState(seed?: number): number | null {
-    if (seed === undefined) {
-        return null;
-    }
-    let state = Math.floor(seed) % 2147483647;
-    if (state <= 0) {
-        state += 2147483646;
-    }
-    return state;
 }
 
 function sampleBernoulli(probs: number[], random: () => number): number[] {
@@ -51,7 +40,7 @@ export class BernoulliRBM extends TransformerBase {
         this.batchSize = options.batchSize ?? 10;
         this.nIter = options.nIter ?? 10;
         this.randomState = options.randomState;
-        this.rngState = initialRngState(options.randomState);
+        this.rngState = options.randomState === undefined ? null : initialRandomState(options.randomState);
     }
 
     public getParams(): Params {
@@ -68,8 +57,8 @@ export class BernoulliRBM extends TransformerBase {
         if (this.rngState === null) {
             return Math.random();
         }
-        this.rngState = (this.rngState * 16807) % 2147483647;
-        return (this.rngState - 1) / 2147483646;
+        this.rngState = nextRandomState(this.rngState);
+        return randomFromState(this.rngState);
     }
 
     private initParams(nFeatures: number): void {

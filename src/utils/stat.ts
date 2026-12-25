@@ -33,13 +33,17 @@ export function freqs2Probs (freqs: number[]): number[] {
     return freqs.map(f => f / sum);
 }
 
+/** Shannon entropy in bits of a list of counts. A count of 0 adds nothing. */
 export function entropy (data: number[]): number {
     let ent: number = 0;
     const probs = freqs2Probs(data);
     for (let i = 0; i < probs.length; i++) {
-        ent += probs[i] * Math.log2(probs[i])
+        // p * log(p) goes to 0 with p; without this check 0 * -Infinity is NaN
+        if (probs[i] !== 0) {
+            ent -= probs[i] * Math.log2(probs[i]);
+        }
     }
-    return -ent;
+    return ent;
 }
 
 export function gini (data: number[]): number {

@@ -8,6 +8,8 @@
  * decision function is f(x) = sum_i alpha_i * y_i * K(x_i, x) + b.
  */
 
+import { InvalidParameterError } from '../base/errors';
+
 export type KernelType = 'linear' | 'rbf' | 'poly' | 'sigmoid';
 
 export interface KernelConfig {
@@ -312,7 +314,8 @@ export function solveCSVC(
  * The working pair is always selected within one class so both equality
  * constraints stay satisfied. The returned alphas and b are already scaled
  * by 1/r (libsvm's post-solve normalization), matching sklearn's
- * dual_coef_ / intercept_ / decision_function conventions.
+ * dual_coef_ / intercept_ / decision_function conventions. Throws when that
+ * scale is not finite, where sklearn raises a ValueError.
  */
 export function solveNuSVC(
     K: KernelMatrix,
@@ -323,8 +326,14 @@ export function solveNuSVC(
 ): SMOSolution {
     const n = K.n;
     const alpha = new Float64Array(n);
-    let sumPos = (nu * n) / 2;
-    let sumNeg = (nu * n) / 2;
+    // Added up one sample at a time like libsvm. When nu is at its limit,
+    // rounding decides whether the last sample ends just below its bound.
+    let total = 0;
+    for (let t = 0; t < n; t++) {
+        total += nu;
+    }
+    let sumPos = total / 2;
+    let sumNeg = total / 2;
     for (let t = 0; t < n; t++) {
         if (y[t] === 1) {
             alpha[t] = Math.min(1, sumPos);
@@ -428,8 +437,15 @@ export function solveNuSVC(
     const r2 = nFree2 > 0 ? sumFree2 / nFree2 : (ub2 + lb2) / 2;
     const r = (r1 + r2) / 2;
     const rho = (r1 - r2) / 2;
-    // normalize by r so the margin is 1, like libsvm/sklearn expose it
-    const scale = Math.abs(r) > TAU ? 1 / r : 1;
+    // normalize by r so the margin is 1, like libsvm/sklearn expose it; r is
+    // infinite when a whole class is at its bound, and 0 when the margin is 0
+    const scale = 1 / r;
+    if (!Number.isFinite(scale) || !Number.isFinite(rho * scale)) {
+        throw new InvalidParameterError(
+            `NuSVC has no finite solution for nu = ${nu}: either nu is so large that every sample of a class ` +
+            'is at its upper bound, or the kernel does not separate the classes at all. Use a smaller nu, or another kernel.'
+        );
+    }
     const alphaOut = new Array<number>(n);
     for (let t = 0; t < n; t++) {
         alphaOut[t] = alpha[t] * scale;

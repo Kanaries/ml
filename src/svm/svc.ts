@@ -121,6 +121,7 @@ export class SVC extends ClassifierBase {
         }
         this.gammaValue = this.resolveGamma(this.trainX);
         this.models = [];
+        const models: BinaryModel[] = [];
         let stoppedAfter: number | null = null;
         // one-vs-one: one binary classifier per unordered class pair
         for (let a = 0; a < this.classes.length; a++) {
@@ -143,7 +144,7 @@ export class SVC extends ClassifierBase {
                         dualCoef.push(sol.alpha[t] * subY[t]);
                     }
                 }
-                this.models.push({
+                models.push({
                     indices: svIndices,
                     dualCoef,
                     b: sol.b,
@@ -152,6 +153,7 @@ export class SVC extends ClassifierBase {
                 });
             }
         }
+        this.models = models;
         if (stoppedAfter !== null) warnNotConverged(this, stoppedAfter, SOLVER_ADVICE);
     }
 
