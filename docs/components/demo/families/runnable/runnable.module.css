@@ -1,0 +1,39 @@
+/* The extra class outweighs the shared font rule for text areas. */
+.cell .source textarea.editor,
+.console {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  tab-size: 2;
+}
+.cell { display: grid; gap: 0.6rem; min-width: 0; }
+.source { display: grid; gap: 0.35rem; min-width: 0; font-size: 0.79rem; font-weight: 650; }
+.cell .source textarea.editor {
+  display: block;
+  max-height: 34rem;
+  padding: 0.65rem 0.75rem;
+  overflow: auto;
+  resize: vertical;
+  font-weight: 400;
+  white-space: pre;
+}
+.status { color: var(--color-fd-muted-foreground); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.console {
+  overflow: auto;
+  min-height: 7rem;
+  max-height: 24rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--color-fd-muted);
+}
+.console[data-pending] { opacity: 0.6; }
+.line,
+.empty { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Matrices and lists over several lines keep their columns and scroll instead. */
+.line[data-aligned]:is([data-level='log'], [data-level='warn']) { width: max-content; min-width: 100%; white-space: pre; }
+.line[data-level='warn'] { border-inline-start: 3px solid var(--viz-orange); padding-inline-start: 0.5rem; }
+.line[data-level='error'] { border-inline-start: 3px solid var(--error-text); padding-inline-start: 0.5rem; color: var(--error-text); }
+.line[data-level='note'],
+.empty { color: var(--color-fd-muted-foreground); }
+.tag { font-weight: 700; }

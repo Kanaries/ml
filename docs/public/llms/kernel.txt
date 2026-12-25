@@ -68,6 +68,12 @@ A linear classifier can learn a curved boundary if its input features already en
 
 Use `Kernel.RBFSampler` in a browser or Node.js pipeline when you need a nonlinear decision boundary and want to choose the feature width before fitting. With a fixed width, adding more training rows leaves the size of the fitted random feature map unchanged. Fit the sampler once and reuse it for new observations so every row is represented in the same coordinates.
 
+## Interactive random Fourier features playground
+
+The solid line is `Linear.Ridge` on `Kernel.RBFSampler` features, and the dashed line is the exact `Kernel.KernelRidge` fit with the same RBF kernel. Change the number of components, one per random feature, and compare the gap between the two lines.
+
+> The HTML version includes an interactive RBFSampler Kernel Approximation playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/kernel/rbfSampler).
+
 ## Quick start
 
 The two classes below occupy opposite corners of a square. The sampler gives logistic regression nonlinear features to work with.
@@ -120,6 +126,12 @@ A kernel matrix stores the similarity of every training sample to every other sa
 ## Using Nystroem in JavaScript
 
 `Kernel.Nystroem` lets you train with landmarks in Node.js or in a browser and reuse the same feature map at prediction time. Choose the kernel to express how your samples should be compared. The landmark count controls both the output width and the size of the square matrix that must be decomposed during fitting.
+
+## Interactive Nyström playground
+
+The solid line is `Linear.Ridge` on `Kernel.Nystroem` features, and the dashed line is the exact `Kernel.KernelRidge` fit with the same kernel. Triangles mark the training rows used as landmarks. Change the number of components, one per landmark, and compare the gap between the two lines.
+
+> The HTML version includes an interactive Nyström Kernel Approximation playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/kernel/nystroem).
 
 ## Quick start
 

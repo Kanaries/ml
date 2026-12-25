@@ -95,9 +95,45 @@
   ],
   "playgrounds": [
     {
+      "name": "Neural network playground",
+      "path": "/playground/neural-network",
+      "description": "Train a small network on 2D points, change its layers and neurons, and watch the boundary, the loss curve and the weights respond.",
+      "url": "https://ml.kanaries.net/playground/neural-network"
+    },
+    {
+      "name": "Gradient boosting and XGBoost visualization",
+      "path": "/playground/gradient-boosting",
+      "description": "Add one tree at a time, see the residuals it is fitted to, and find the round where the holdout error is lowest.",
+      "url": "https://ml.kanaries.net/playground/gradient-boosting"
+    },
+    {
+      "name": "SVM visualization",
+      "path": "/playground/svm",
+      "description": "Change the kernel, C and gamma, and see the margin and the support vectors that alone decide the boundary.",
+      "url": "https://ml.kanaries.net/playground/svm"
+    },
+    {
+      "name": "DBSCAN visualization",
+      "path": "/playground/dbscan",
+      "description": "Replay DBSCAN one neighborhood at a time, choose eps from a k-distance plot, and compare the clusters with K-Means and HDBSCAN.",
+      "url": "https://ml.kanaries.net/playground/dbscan"
+    },
+    {
+      "name": "Isolation Forest visualization",
+      "path": "/playground/isolation-forest",
+      "description": "Step through the random cuts that isolate an outlier or a typical point, and see how trees and contamination change the scores.",
+      "url": "https://ml.kanaries.net/playground/isolation-forest"
+    },
+    {
+      "name": "Manifold learning visualization",
+      "path": "/playground/manifold-learning",
+      "description": "Unroll a swiss roll with Isomap, LLE, t-SNE, MDS and spectral embedding, and measure which neighborhoods survive.",
+      "url": "https://ml.kanaries.net/playground/manifold-learning"
+    },
+    {
       "name": "Classifier Decision Boundaries",
       "path": "/playground/classifier-boundaries",
-      "description": "Fit SVC, discriminant analysis, and ensemble classifiers to the same labeled points and compare their decision regions and holdout accuracy.",
+      "description": "Fit more than twenty classifiers to the same labeled points and compare their decision regions and holdout accuracy.",
       "url": "https://ml.kanaries.net/playground/classifier-boundaries"
     },
     {

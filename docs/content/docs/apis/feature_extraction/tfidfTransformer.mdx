@@ -4,6 +4,7 @@ description: Apply TF-IDF re-weighting and L1/L2 row normalization to dense or C
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { TfidfCalculator } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Use `TfidfTransformer` separately from [`TfidfVectorizer`](/docs/apis/feature_ex
 ## JavaScript implementation
 
 `FeatureExtraction.TfidfTransformer` runs in pure TypeScript across browsers and Node.js. It accepts both dense and sparse `CSRMatrix` inputs, always returns a memory-efficient `CSRMatrix`, plugs into [`Pipeline`](/docs/apis/pipeline), and persists learned `idf` weights via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<TfidfCalculator />
 
 ## Quick start example
 

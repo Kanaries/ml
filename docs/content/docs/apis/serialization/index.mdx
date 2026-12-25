@@ -4,6 +4,7 @@ description: Save and load trained @kanaries/ml models in browser or Node.js usi
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -20,6 +21,8 @@ Every contract estimator in `@kanaries/ml` extends `Base.BaseEstimator` and ship
 - `EstimatorClass.fromJSON(json)` provides a type-safe static revival helper that verifies the deserialized instance matches the expected class.
 
 Non-JSON JavaScript types used inside fitted states—such as `Float64Array`, `Int32Array`, `Map`, `Set`, `NaN`, `Infinity`, `-Infinity`, and `-0`—are encoded cleanly with tagged envelopes and restored faithfully on load. Prototype-polluting keys (`__proto__`, `constructor`, `prototype`) are explicitly rejected during deserialization.
+
+<AlgorithmDemo id="model-serialization" />
 
 ## Quick start example
 

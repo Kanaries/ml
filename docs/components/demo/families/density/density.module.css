@@ -1,0 +1,25 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.8rem;
+}
+.split > div { display: grid; gap: 0.8rem; min-width: 0; }
+.stack { display: grid; gap: 0.6rem; min-width: 0; }
+.status { min-height: 7.25em; font-size: 0.82rem; }
+.loading { min-height: 30rem; color: var(--color-fd-muted-foreground); }
+.note { color: var(--color-fd-muted-foreground); font-size: 0.78rem; }
+.legend svg { flex: none; width: 0.95rem; height: 0.95rem; }
+/* The plot shrinks with the column, so its few numbers grow against the scale. */
+.mark { font-size: 13px; font-weight: 700; fill: currentColor; }
+@container (max-width: 28rem) {
+  .badge { transform: scale(1.45); }
+  .epsLabel { font-size: 21px; }
+}
+@container (min-width: 34rem) {
+  .status { min-height: 4.4em; }
+}
+@container (min-width: 54rem) {
+  .split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .status { min-height: 2.9em; }
+}

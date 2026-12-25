@@ -18,17 +18,23 @@ Suppose you have a few dozen unevenly spaced sensor measurements, hyperparameter
 
 **Gaussian Processes (GPs)** place a non-parametric probability distribution directly over functions, governed by a covariance kernel (Radial Basis Function / RBF) whose length scale determines how quickly correlation decays with distance:
 
-- **[`GaussianProcess.GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)**: predicts continuous posterior means alongside per-point standard deviations (`predictStd`) or full predictive covariance matrices—ideal for confidence ribbons, Bayesian optimization, and active learning.
+- **[`GaussianProcess.GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)**: predicts continuous posterior means alongside per-point standard deviations (`returnStd`) or full predictive covariance matrices (`returnCov`)—ideal for confidence ribbons, Bayesian optimization, and active learning.
 - **[`GaussianProcess.GaussianProcessClassifier`](/docs/apis/gaussian_process/classifier.md)**: uses the Laplace approximation to predict calibrated binary and multiclass probabilities on smooth, small-sample classification tasks.
 
 ## JavaScript implementation
 
 Both estimators live under `import { GaussianProcess } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes, support per-feature ARD length scales, compose inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
-| Task                                                             | Estimator                                                                | Key outputs                                                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Smooth regression with uncertainty bands or posterior covariance | [`GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)   | `predict(X)`, `predictStd(X)`, `predictCov(X)`, `logMarginalLikelihood` |
-| Probabilistic non-linear classification on small datasets        | [`GaussianProcessClassifier`](/docs/apis/gaussian_process/classifier.md) | `predict(X)`, `predictProba(X)`                                         |
+| Task                                                             | Estimator                                                                | Key outputs                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Smooth regression with uncertainty bands or posterior covariance | [`GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)   | `predict(X)`, `predict(X, { returnStd: true })`, `predict(X, { returnCov: true })`, `logMarginalLikelihood()` |
+| Probabilistic non-linear classification on small datasets        | [`GaussianProcessClassifier`](/docs/apis/gaussian_process/classifier.md) | `predict(X)`, `predictProba(X)`                                                                               |
+
+## Interactive Gaussian process playground
+
+A Gaussian process reports where it is unsure. The band below shows plus and minus 2 predictive standard deviations around a live `GaussianProcess.GaussianProcessRegressor` fit. It is wide where the data has a gap and narrows when you add an observation there.
+
+> The HTML version includes an interactive Gaussian Process Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/gaussian_process).
 
 ## Quick start example
 
@@ -40,7 +46,7 @@ const gpr = new GaussianProcess.GaussianProcessRegressor({
   alpha: 1e-4,
 });
 gpr.fit([[0], [1], [2], [4]], [0, 0.84, 0.91, -0.76]);
-console.log({ mean: gpr.predict([[3]]), std: gpr.predictStd([[3]]) });
+console.log(gpr.predict([[3]], { returnStd: true }));
 ```
 
 ## Scaling & preprocessing guidance
@@ -66,6 +72,12 @@ A Gaussian process uses the similarity between measurements to estimate a contin
 ## JavaScript implementation
 
 `GaussianProcess.GaussianProcessRegressor` in `@kanaries/ml` fits one numeric target using a scaled RBF kernel. Run it in a browser to update a fitted curve as users add observations, or in Node.js to serve predictions with standard deviations. Exact training takes cubic time and quadratic memory in the number of training observations, making this estimator a good fit for small datasets.
+
+## Interactive Gaussian process playground
+
+The data has a gap, and the shaded band of plus and minus 2 predictive standard deviations widens there. Change the length scale, or add an observation inside the gap to narrow the band. Every curve is fitted live with `GaussianProcess.GaussianProcessRegressor`.
+
+> The HTML version includes an interactive Gaussian Process Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/gaussian_process/regressor).
 
 ## Quick start
 
@@ -132,6 +144,12 @@ markdown_url: "https://ml.kanaries.net/docs/apis/gaussian_process/classifier.md"
 A Gaussian process classifier uses a kernel to express how class membership varies between nearby observations. For example, if measurements on either side of a sensor threshold are noisy, the model can return the probability of each operating state at a new measurement. With an RBF kernel, points far from all training observations approach equal class probabilities.
 
 `GaussianProcess.GaussianProcessClassifier` trains on finite numeric features and labels. It approximates a binary logistic posterior using Laplace's method and supports multiple classes through one binary model per class. Each Newton update factors a dense matrix with one row and column per training sample. This makes the implementation practical for small datasets in the browser or Node.js.
+
+## Gaussian process decision map
+
+The hatched area is where the more likely class has a probability below 75%. It covers the parts of the map without training points. Change the length scale to see how far the evidence of each point reaches, then select MLP Classifier, which stays confident in the same empty areas.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/gaussian_process/classifier).
 
 ## Quick start
 

@@ -3,6 +3,8 @@ title: Metrics in JavaScript and TypeScript with @kanaries/ml
 description: Compute classification, regression, clustering, ROC/PR curve, and pairwise distance metrics in JavaScript and TypeScript with @kanaries/ml.
 ---
 
+import { ConfusionMatrixCalculator, RocAucCalculator } from '@/components/demo/lazyPlaygrounds';
+
 # Metrics in JavaScript
 
 ## Algorithm overview
@@ -69,6 +71,8 @@ confusionMatrix(actual: number[], expected: number[], labels?: number[]): number
 
 `confusionMatrix` returns rows by expected label and columns by actual label. Pass `labels` to control row and column order.
 
+<ConfusionMatrixCalculator />
+
 ### Regression metrics
 
 ```ts
@@ -97,6 +101,8 @@ precisionRecallCurve(expected: number[], scores: number[], positiveLabel = 1): {
 ```
 
 Curve functions expect true binary labels in `expected` and model scores in `scores`. The configured `positiveLabel` must be present. Try them interactively on pasted CSV scores with the [ROC-AUC & PR Curve Calculator](/tools/roc-auc-calculator) or the [Confusion Matrix & F1 Calculator](/tools/confusion-matrix-calculator).
+
+<RocAucCalculator />
 
 ### Clustering agreement
 

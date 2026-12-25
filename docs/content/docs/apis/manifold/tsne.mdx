@@ -4,6 +4,7 @@ description: Learn what t-SNE does, when to use it, and how to run TSNE in JavaS
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # t-SNE in JavaScript
 
@@ -28,6 +29,8 @@ This algorithm is especially useful when:
 @kanaries/ml makes t-SNE available in JavaScript for high-dimensional visualization tasks that need to stay close to interactive frontend tools or Node.js analytics apps. This is valuable when embeddings are primarily used for charting, cluster inspection, or anomaly exploration inside a web product.
 
 Because t-SNE is usually an exploratory visualization method rather than a serving-time model, keeping it inside the JS experience can make experimentation much faster for product teams.
+
+<AlgorithmDemo id="tsne" />
 
 ## Quick start
 

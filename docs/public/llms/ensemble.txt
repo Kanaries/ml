@@ -94,6 +94,8 @@ This algorithm is especially useful when:
 
 Keeping anomaly scoring in JS makes it easier to connect feature extraction, threshold logic, and downstream product actions without introducing a Python serving dependency.
 
+> The HTML version includes an interactive Isolation Forest anomaly scoring demo. The complete runnable example and evaluation guidance continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/iforest).
+
 ## Quick start
 
 ### IsolationForest: Python and JavaScript / TypeScript
@@ -164,12 +166,12 @@ new Ensemble.IsolationForest(props?: {
 
 ### Parameters
 
-| name             | type             | default   | description                                   |
-| ---------------- | ---------------- | --------- | --------------------------------------------- |
-| subsampling_size | number           | 256       | Number of samples used to build each tree     |
-| tree_num         | number           | 100       | Number of isolation trees in the forest       |
-| contamination    | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
-| random_state     | number           | undefined | Seed for deterministic subsampling and splits |
+| name              | type             | default   | description                                   |
+| ----------------- | ---------------- | --------- | --------------------------------------------- |
+| subsampling\_size | number           | 256       | Number of samples used to build each tree     |
+| tree\_num         | number           | 100       | Number of isolation trees in the forest       |
+| contamination     | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
+| random\_state     | number           | undefined | Seed for deterministic subsampling and splits |
 
 ### Algorithm
 
@@ -223,6 +225,8 @@ Use RandomForestClassifier when:
 `@kanaries/ml` provides `Ensemble.RandomForestClassifier` in pure TypeScript for browsers and Node.js. It builds `DecisionTreeClassifier` estimators with deterministic `randomState` seeding, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and persists trained forests as JSON via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
 For interactive browser apps, keep `nEstimators` between `20` and `100` and cap `max_depth` (for example `6`–`12`) to keep training sub-second and serialized JSON payloads compact. You can also explore how tree depth and ensemble size shape decision boundaries in the [Random Forest Playground](/playground/random-forest).
+
+> The HTML version includes an interactive comparison of a single decision tree with a random forest on noisy data. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/randomForestClassifier).
 
 ## Quick start example
 
@@ -1083,12 +1087,12 @@ Both `n_estimators`/`nEstimators`, `learning_rate`/`learningRate`, and `randomSt
 
 ### Parameters
 
-| name          | type                  | default      | description                                                     |
-| ------------- | --------------------- | ------------ | --------------------------------------------------------------- |
-| estimator     | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
-| n_estimators  | number                | 50           | Number of boosting rounds                                       |
-| learning_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
-| randomState   | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
+| name           | type                  | default      | description                                                     |
+| -------------- | --------------------- | ------------ | --------------------------------------------------------------- |
+| estimator      | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
+| n\_estimators  | number                | 50           | Number of boosting rounds                                       |
+| learning\_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
+| randomState    | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
 
 ### Algorithm
 
@@ -1213,7 +1217,7 @@ interface GradientBoostingClassifierProps {
 constructor(props: GradientBoostingClassifierProps = {})
 ```
 
-Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -1347,7 +1351,7 @@ interface GradientBoostingRegressorProps {
 constructor(props: GradientBoostingRegressorProps = {})
 ```
 
-Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -1583,7 +1587,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -1729,7 +1733,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 

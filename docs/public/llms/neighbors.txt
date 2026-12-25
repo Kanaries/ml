@@ -85,6 +85,8 @@ This algorithm is especially useful when:
 
 In web products, KNN is often useful for prototypes and medium-sized datasets where it is more important to stay flexible than to train a compact parametric model.
 
+> The HTML version includes an interactive KNN map. You can draw labeled points, move a query, and compare k, distance metrics, and vote weights. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/knn).
+
 ## Quick start
 
 ### KNearestNeighbors: Python and JavaScript / TypeScript
@@ -295,6 +297,12 @@ This distinction matters in unevenly sampled feature spaces:
 
 `@kanaries/ml` provides `Neighbors.RadiusNeighborsClassifier` in pure TypeScript for browser and Node.js apps with `'uniform'` or `'distance'` voting, configurable `Metrics.Distance` metrics, explicit `outlierLabel` handling, [`Pipeline`](/docs/apis/pipeline/index.html.md) support, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Radius neighbors decision map
+
+Blank areas have no training point within `radius`, so the model returns `outlierLabel` there. Raise the radius to fill the map, and watch the held-out accuracy to see when the vote starts to mix the two moons.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/radiusNeighborsClassifier).
+
 ## Quick start example
 
 ```ts
@@ -459,6 +467,12 @@ Because prediction only computes distances against `K` class centroids instead o
 
 `@kanaries/ml` provides `Neighbors.NearestCentroid` in pure TypeScript for browser and Node.js applications. It supports all distance metrics in `Metrics.Distance` (including `'euclidean'`, `'manhattan'`, `'cosine'`, and Minkowski `p`), composes inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes into compact JSON payloads via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Nearest centroid decision boundary
+
+The two large marks are everything the fitted model keeps. The boundary lies halfway between them, whatever the shape of the clouds. Add points to pull a center, or select Linear Discriminant Analysis to see a line that takes the stretch of the clouds into account.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/nearestCentroid).
+
 ## Quick start example
 
 ```ts
@@ -536,6 +550,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Ball Tree in JavaScript for repeated nearest-neighbor queries in retrieval, recommendation, and local-model workflows. This is useful when a JS application needs faster spatial lookup than brute force, especially if the same dataset will be queried many times.
 
 Because the tree lives in the same runtime as your scoring or UI logic, you can build neighbor-based features and interactive search experiences without shipping requests to a Python service.
+
+> The HTML version includes an interactive demo, BallTree against a brute force scan, powered by @kanaries/ml. Search 20,000 points with BallTree and with a plain scan, and compare the neighbors and the time. Then add features to see when the tree stops being faster, or switch to the Manhattan distance. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/ballTree).
 
 ## Quick start
 
@@ -650,6 +666,8 @@ This algorithm is especially useful when:
 
 KD Tree is particularly practical when the data is reasonably low-dimensional and query latency matters more than one-time build cost.
 
+> The HTML version includes an interactive demo, KDTree against a brute force scan, powered by @kanaries/ml. Search 20,000 points with KDTree and with a plain scan, and compare the neighbors and the time. Then add features to see when the tree stops being faster, or count the points within a radius. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/kdTree).
+
 ## Quick start
 
 ### KDTree: Python and JavaScript / TypeScript
@@ -757,6 +775,8 @@ LOF solves a classic failure mode of global anomaly detectors: when a dataset co
 - **Outlier detection (`novelty: false`, default)**: call `fitPredict(X)` to flag anomalies inside the training batch itself (`1` = inlier, `-1` = outlier).
 - **Novelty detection (`novelty: true`)**: call `fit(XClean)` on normal data, then call `predict(XNew)`, `decisionFunction(XNew)`, or `scoreSamples(XNew)` on unseen production rows—and serialize the fitted detector with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Local Outlier Factor on clusters of different density, powered by @kanaries/ml. Change the neighborhood size and the contamination, add your own points, and see which observations LOF flags. Switch to Isolation Forest or Elliptic Envelope to compare detectors on the same data. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/localOutlierFactor).
+
 ## Quick start example
 
 ```ts
@@ -846,6 +866,8 @@ It powers similarity search, client-side embedding lookup, near-duplicate detect
 ## JavaScript implementation
 
 `Neighbors.NearestNeighbors` in `@kanaries/ml` provides scikit-learn's `fit`, `kneighbors`, and `radiusNeighbors` API in pure TypeScript for browser and Node.js environments. You can pick `'brute'`, `'kdTree'`, `'ballTree'`, or `'auto'` indexing; when serialized with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md), only the reference matrix and parameters are stored and spatial trees rebuild safely on load.
+
+> The HTML version includes an interactive demo, Run a NearestNeighbors search, powered by @kanaries/ml. Edit a small table of drinks and find the most similar ones, compare the brute, kdTree and ballTree algorithms on 1,000 points, or list all neighbors within a radius. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/nearestNeighbors).
 
 ## Quick start
 

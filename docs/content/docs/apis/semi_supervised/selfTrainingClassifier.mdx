@@ -4,6 +4,7 @@ description: Run semi-supervised pseudo-labeling in JavaScript and TypeScript wi
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -19,6 +20,8 @@ Self-training works best when your base classifier's probabilities are reasonabl
 ## JavaScript implementation
 
 `SemiSupervised.SelfTrainingClassifier` wraps any registered `@kanaries/ml` classifier exposing `predictProba()` in pure TypeScript for browser and Node.js workflows. Unlabeled targets follow scikit-learn's `-1` sentinel convention, and the fitted meta-estimator serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="self-training-classifier" />
 
 ## Quick start example
 

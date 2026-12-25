@@ -1,0 +1,28 @@
+.workspace { display: grid; align-items: start; gap: 0.8rem; min-width: 0; }
+.stack { display: grid; align-content: start; gap: 0.8rem; min-width: 0; }
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: 0.8rem;
+  min-width: 0;
+}
+@container (min-width: 54rem) {
+  .workspace { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+.chart { display: block; width: 100%; height: auto; }
+.chart text { fill: var(--color-fd-muted-foreground); font: 12px ui-sans-serif, system-ui, sans-serif; }
+.gridline { stroke: currentColor; stroke-width: 0.65; opacity: 0.18; }
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  margin-bottom: 0.35rem;
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.76rem;
+}
+.steps { display: inline-flex; align-items: center; gap: 0.35rem; }
+.steps > span { display: inline-flex; border: 1px solid var(--color-fd-border); }
+.steps i { width: 1.05rem; height: 0.75rem; }
+.status { font-variant-numeric: tabular-nums; }

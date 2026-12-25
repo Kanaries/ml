@@ -3,6 +3,8 @@ title: Nyström Kernel Approximation in JavaScript
 description: Use @kanaries/ml to build nonlinear features from sampled landmarks with the Nyström method in JavaScript or TypeScript for browser and Node.js models.
 ---
 
+import { RegressionPlayground } from '@/components/demo/lazyPlaygrounds';
+
 # Nyström kernel approximation in JavaScript
 
 A kernel matrix stores the similarity of every training sample to every other sample. The Nyström method chooses a smaller set of training rows as landmarks. Each new row becomes a vector of similarities to those landmarks, normalized so feature dot products approximate the original kernel.
@@ -10,6 +12,12 @@ A kernel matrix stores the similarity of every training sample to every other sa
 ## Using Nystroem in JavaScript
 
 `Kernel.Nystroem` lets you train with landmarks in Node.js or in a browser and reuse the same feature map at prediction time. Choose the kernel to express how your samples should be compared. The landmark count controls both the output width and the size of the square matrix that must be decomposed during fitting.
+
+## Interactive Nyström playground
+
+The solid line is `Linear.Ridge` on `Kernel.Nystroem` features, and the dashed line is the exact `Kernel.KernelRidge` fit with the same kernel. Triangles mark the training rows used as landmarks. Change the number of components, one per landmark, and compare the gap between the two lines.
+
+<RegressionPlayground algorithm="nystroem" />
 
 ## Quick start
 

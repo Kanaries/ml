@@ -4,6 +4,7 @@ description: Classify categorical features with CategoricalNB in JavaScript and 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Categorical Naive Bayes in JavaScript
 
@@ -26,6 +27,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Categorical Naive Bayes for JavaScript applications that work with encoded categories, product states, or structured form inputs. This is useful when the entire preprocessing pipeline, including category mapping and inference, already lives in TypeScript.
 
 Instead of routing categorical classification through a Python microservice, teams can keep integer-encoded features and prediction logic in the same browser or Node.js runtime that serves the product.
+
+<AlgorithmDemo id="categorical-nb" />
 
 ## Quick start
 

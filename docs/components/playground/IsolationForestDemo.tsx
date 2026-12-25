@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Ensemble } from '@kanaries/ml';
+import { isolationForestFlags } from '../demo/compat';
 import { makeBlobs, type Point2D } from './data';
 import styles from './playground.module.css';
 
@@ -16,9 +17,9 @@ export function IsolationForestDemo() {
     const X = points.map((point) => [point.x, point.y]);
     const model = new Ensemble.IsolationForest(Math.min(64, X.length), trees, contamination, 42);
     model.fit(X);
-    const labels = model.predict(X);
+    const labels = isolationForestFlags(model, X);
     const scores = X.map((row) => model.anomalyScore(row));
-    return { labels, scores, detected: labels.reduce<number>((sum, label) => sum + label, 0) };
+    return { labels, scores, detected: labels.filter(Boolean).length };
   }, [contamination, points, trees]);
   const ranked = points.map((point, index) => ({ ...point, score: result.scores[index], anomaly: result.labels[index] })).sort((a, b) => b.score - a.score).slice(0, 6);
 

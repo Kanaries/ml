@@ -76,6 +76,8 @@ confusionMatrix(actual: number[], expected: number[], labels?: number[]): number
 
 `confusionMatrix` returns rows by expected label and columns by actual label. Pass `labels` to control row and column order.
 
+> The HTML version includes an interactive confusion matrix calculator for counts or pasted label pairs. [Open the HTML page](https://ml.kanaries.net/docs/apis/metrics).
+
 ### Regression metrics
 
 ```ts
@@ -104,6 +106,8 @@ precisionRecallCurve(expected: number[], scores: number[], positiveLabel = 1): {
 ```
 
 Curve functions expect true binary labels in `expected` and model scores in `scores`. The configured `positiveLabel` must be present. Try them interactively on pasted CSV scores with the [ROC-AUC & PR Curve Calculator](/tools/roc-auc-calculator) or the [Confusion Matrix & F1 Calculator](/tools/confusion-matrix-calculator).
+
+> The HTML version includes an interactive ROC and precision-recall calculator for pasted labels and scores. [Open the HTML page](https://ml.kanaries.net/docs/apis/metrics).
 
 ### Clustering agreement
 

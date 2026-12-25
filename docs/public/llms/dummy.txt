@@ -27,6 +27,12 @@ Comparing real models against a dummy baseline immediately answers two critical 
 
 Note one deliberate improvement over scikit-learn: for stochastic strategies (`'stratified'`, `'uniform'`), `DummyClassifier` stores `randomState` and derives a fresh seeded generator on every `predict()` / `predictProba()` call, making repeated predictions deterministic and serialization-safe.
 
+## Baseline decision map
+
+`DummyClassifier` paints the map without looking at the features. Change its strategy, compare its held-out accuracy with the LDA result next to it, and select any other classifier to see whether it beats the baseline on the same points.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/dummy).
+
 ## Quick start example
 
 ### DummyClassifier & DummyRegressor: Python and JavaScript / TypeScript

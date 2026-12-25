@@ -5,6 +5,7 @@
   --reg-accent-soft: color-mix(in srgb, var(--reg-accent) 14%, transparent);
   --reg-border: color-mix(in srgb, currentColor 14%, transparent);
   --reg-muted: color-mix(in srgb, currentColor 72%, transparent);
+  container-type: inline-size;
   margin: 1.5rem 0 2rem;
   overflow: hidden;
   border: 1px solid var(--reg-border);
@@ -29,9 +30,11 @@
   border-bottom: 1px solid var(--reg-border);
 }
 
-.header h3 {
+.header .title {
   margin: 0.12rem 0 0.25rem;
+  color: inherit;
   font-size: 1.12rem;
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -96,6 +99,7 @@
 
 .chartCard {
   min-width: 0;
+  container-type: inline-size;
 }
 
 .chart {
@@ -142,6 +146,32 @@
   pointer-events: none;
 }
 
+.fit,
+.metrics { transition: opacity 0.15s; }
+.fit[data-stale],
+.metrics[data-stale] { opacity: 0.6; }
+
+.band {
+  fill: color-mix(in srgb, var(--reg-accent) 18%, transparent);
+  stroke: color-mix(in srgb, var(--reg-accent) 45%, transparent);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.referenceLine {
+  fill: none;
+  stroke: var(--viz-orange);
+  stroke-dasharray: 8 6;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.landmark {
+  fill: var(--viz-green);
+  stroke: var(--color-fd-background);
+  stroke-width: 1;
+}
+
 .trainingPoint,
 .validationPoint,
 .customPoint {
@@ -183,9 +213,36 @@
   background: var(--reg-accent);
 }
 
+.legend .bandKey {
+  width: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--reg-accent) 45%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--reg-accent) 18%, transparent);
+}
+
+.legend .referenceKey {
+  width: 1.3rem;
+  height: 0;
+  border-top: 2px dashed var(--viz-orange);
+  border-radius: 0;
+}
+
+.legend .landmarkKey {
+  border-radius: 0;
+  background: var(--viz-green);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
 .trainKey { background: var(--reg-training); }
-.validationKey { background: #f59e0b; }
-.customKey { background: #ec4899; }
+.legend .validationKey {
+  border-radius: 0;
+  background: #f59e0b;
+  transform: rotate(45deg) scale(0.85);
+}
+.legend .customKey {
+  border-radius: 0;
+  background: #ec4899;
+}
 
 .controls {
   display: flex;
@@ -295,20 +352,21 @@
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr));
   border-top: 1px solid var(--reg-border);
   background: color-mix(in srgb, var(--reg-accent) 4%, transparent);
 }
 
 .metrics div {
   display: grid;
+  align-content: start;
   gap: 0.15rem;
   padding: 0.85rem 1.15rem;
-  border-right: 1px solid var(--reg-border);
+  box-shadow: 1px 1px 0 var(--reg-border);
 }
 
-.metrics div:last-child { border-right: 0; }
 .metrics span { color: var(--reg-muted); font-size: 0.68rem; }
+.metrics small { color: var(--reg-muted); font-size: 0.66rem; line-height: 1.35; }
 .metrics strong { font-size: 1.02rem; font-variant-numeric: tabular-nums; }
 
 .error {
@@ -321,26 +379,51 @@
   font-size: 0.74rem;
 }
 
+/* The plot scales with its column, so text and marks grow in plot units to stay readable. */
+@container (max-width: 520px) {
+  .axisText { font-size: 15px; }
+  .axisLabel { font-size: 16px; }
+  .trainingPoint,
+  .validationPoint,
+  .customPoint,
+  .landmark {
+    transform: scale(1.35);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@container (max-width: 400px) {
+  .axisText { font-size: 19px; }
+  .axisLabel { font-size: 19px; }
+  .predictionLine { stroke-width: 4; }
+  .referenceLine { stroke-width: 3.5; }
+  .trainingPoint,
+  .validationPoint,
+  .customPoint,
+  .landmark { transform: scale(1.7); }
+}
+
+/* The API pages show the playground in a column of about 600px: controls go below the plot there. */
+@container (max-width: 780px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); align-items: end; }
+  .actions, .coordinateInput { grid-column: 1 / -1; }
+}
+
 @media (max-width: 780px) {
   .header { display: grid; }
   .status, .statusError { width: fit-content; }
-  .layout { grid-template-columns: 1fr; }
-  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .actions, .coordinateInput { grid-column: 1 / -1; }
 }
 
 @media (max-width: 560px) {
   .playground { border-radius: 13px; }
   .header, .layout { padding-right: 0.85rem; padding-left: 0.85rem; }
-  .controls { grid-template-columns: 1fr; }
-  .actions, .coordinateInput { grid-column: auto; }
   .coordinateInput { grid-template-columns: 1fr 1fr; }
   .coordinateInput button { grid-column: 1 / -1; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .metrics div:nth-child(2) { border-right: 0; }
-  .metrics div:nth-child(-n + 2) { border-bottom: 1px solid var(--reg-border); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playground * { scroll-behavior: auto; }
+  .playground * { scroll-behavior: auto; transition: none; }
 }

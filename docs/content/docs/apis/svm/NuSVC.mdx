@@ -4,6 +4,7 @@ description: Learn what NuSVC does, when to use it, and how to run NuSVC in Java
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 # NuSVC in JavaScript
 
@@ -18,6 +19,12 @@ Feasibility constraint: `nu` must satisfy `nu <= 2 * min(n+, n-) / n` for every 
 @kanaries/ml makes NuSVC available in JavaScript for teams that want SVM-style classification with `nu` controlling model behavior instead of tuning only through `C`. This is useful in experimentation-heavy JS workflows where hyperparameter semantics need to match an existing Python or scikit-learn mental model.
 
 Keeping NuSVC in the same TypeScript runtime also makes it easier to compare linear and kernel SVM variants inside one application stack.
+
+## NuSVC decision boundary
+
+With the RBF kernel, raise `nu` on the two moons and count the circled support vectors: their share of the training points stays at or above `nu`. Switch the kernel to linear to see the curve disappear.
+
+<ClassifierBoundaryPlayground algorithm="nuSvc" />
 
 ## Quick start
 

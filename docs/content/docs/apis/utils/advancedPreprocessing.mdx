@@ -4,6 +4,7 @@ description: Build B-spline bases, cross-fitted TargetEncoder features, and Mult
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -16,6 +17,8 @@ Standard scaling and one-hot encoding break down on three common tabular feature
 ## JavaScript implementation
 
 `@kanaries/ml` exports `utils.SplineTransformer`, `utils.TargetEncoder`, and `utils.MultiLabelBinarizer` in pure TypeScript for browser and Node.js pipelines. All three integrate seamlessly with [`Pipeline`](/docs/apis/pipeline) and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="spline-and-target-encoder" />
 
 ## Quick start
 

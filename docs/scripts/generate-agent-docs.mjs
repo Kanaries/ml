@@ -14,6 +14,7 @@ const DOCS_ROOT = path.resolve(SCRIPT_DIR, '..');
 const REPO_ROOT = path.resolve(DOCS_ROOT, '..');
 const DEFAULT_CONTENT_ROOT = path.join(DOCS_ROOT, 'content', 'docs');
 const DEFAULT_PUBLIC_ROOT = path.join(DOCS_ROOT, 'public');
+const DEMO_FAMILIES_ROOT = path.join(DOCS_ROOT, 'components', 'demo', 'families');
 const DEFAULT_SITE_URL = 'https://ml.kanaries.net';
 
 const ESSENTIAL_GUIDE_ORDER = [
@@ -75,9 +76,39 @@ const INTERACTIVE_TOOLS = [
 
 const INTERACTIVE_PLAYGROUNDS = [
   {
+    name: 'Neural network playground',
+    path: '/playground/neural-network',
+    description: 'Train a small network on 2D points, change its layers and neurons, and watch the boundary, the loss curve and the weights respond.',
+  },
+  {
+    name: 'Gradient boosting and XGBoost visualization',
+    path: '/playground/gradient-boosting',
+    description: 'Add one tree at a time, see the residuals it is fitted to, and find the round where the holdout error is lowest.',
+  },
+  {
+    name: 'SVM visualization',
+    path: '/playground/svm',
+    description: 'Change the kernel, C and gamma, and see the margin and the support vectors that alone decide the boundary.',
+  },
+  {
+    name: 'DBSCAN visualization',
+    path: '/playground/dbscan',
+    description: 'Replay DBSCAN one neighborhood at a time, choose eps from a k-distance plot, and compare the clusters with K-Means and HDBSCAN.',
+  },
+  {
+    name: 'Isolation Forest visualization',
+    path: '/playground/isolation-forest',
+    description: 'Step through the random cuts that isolate an outlier or a typical point, and see how trees and contamination change the scores.',
+  },
+  {
+    name: 'Manifold learning visualization',
+    path: '/playground/manifold-learning',
+    description: 'Unroll a swiss roll with Isomap, LLE, t-SNE, MDS and spectral embedding, and measure which neighborhoods survive.',
+  },
+  {
     name: 'Classifier Decision Boundaries',
     path: '/playground/classifier-boundaries',
-    description: 'Fit SVC, discriminant analysis, and ensemble classifiers to the same labeled points and compare their decision regions and holdout accuracy.',
+    description: 'Fit more than twenty classifiers to the same labeled points and compare their decision regions and holdout accuracy.',
   },
   {
     name: 'PCA Visualization Playground',
@@ -263,7 +294,23 @@ function interactiveNotice(description, record, siteUrl) {
   }];
 }
 
+/** Title and summary of every demo in components/demo/families, by id. */
+const ALGORITHM_DEMOS = new Map((await Promise.all(
+  (await fs.readdir(DEMO_FAMILIES_ROOT)).map((family) => readJsonIfPresent(path.join(DEMO_FAMILIES_ROOT, family, 'demos.json'))),
+)).flatMap((demos) => demos ?? []).map((demo) => [demo.id, demo]));
+
 function componentToMarkdown(node, record, siteUrl) {
+  if (node.name === 'AlgorithmDemo') {
+    const id = getAttribute(node, 'id', record.sourceRelative);
+    const demo = ALGORITHM_DEMOS.get(id);
+    if (!demo) throw new Error(`${record.sourceRelative}: <AlgorithmDemo> has unknown id="${id}".`);
+    return interactiveNotice(
+      `The HTML version includes an interactive demo, ${demo.title}, powered by @kanaries/ml. ${demo.summary}`,
+      record,
+      siteUrl,
+    );
+  }
+
   if (node.name === 'AlgorithmComparison') {
     const title = getAttribute(node, 'title', record.sourceRelative);
     const pythonCode = getAttribute(node, 'pythonCode', record.sourceRelative);
@@ -327,6 +374,11 @@ function componentToMarkdown(node, record, siteUrl) {
       pls: 'PLS Regression',
       transformedTarget: 'Transformed-Target Regression',
       regressorChain: 'Regressor Chain',
+      mlp: 'Multi-Layer Perceptron Regression',
+      gaussianProcess: 'Gaussian Process Regression',
+      isotonic: 'Isotonic Regression',
+      nystroem: 'Nyström Kernel Approximation',
+      rbfSampler: 'RBFSampler Kernel Approximation',
     };
     const modelName = modelNames[algorithm];
 
@@ -350,6 +402,13 @@ function componentToMarkdown(node, record, siteUrl) {
     ClusteringPlayground: 'The HTML version includes a live clustering playground powered by @kanaries/ml. You can change the dataset and algorithm parameters, add observations, and inspect fitted clusters, noise labels, centers, or exemplars. The runnable guide and API reference continue below.',
     KMeansPlayground: 'The HTML version includes an interactive K-Means playground. You can step through Lloyd iterations, change the data and cluster count, add observations, and compare the animation with a live @kanaries/ml fit. The runnable guide and API reference continue below.',
     LogisticRegressionDemo: 'The HTML version includes an interactive logistic regression visualization. The complete runnable example and API details are included in this Markdown page.',
+    KnnPlayground: 'The HTML version includes an interactive KNN map. You can draw labeled points, move a query, and compare k, distance metrics, and vote weights.',
+    PcaPlayground: 'The HTML version includes an interactive PCA playground. You can paste multidimensional data and inspect the explained variance and the principal axes.',
+    RandomForestPlayground: 'The HTML version includes an interactive comparison of a single decision tree with a random forest on noisy data.',
+    CrossValidationPlayground: 'The HTML version includes an interactive split visualizer. You can compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit, and check each fold for class drift and leakage.',
+    ConfusionMatrixCalculator: 'The HTML version includes an interactive confusion matrix calculator for counts or pasted label pairs.',
+    RocAucCalculator: 'The HTML version includes an interactive ROC and precision-recall calculator for pasted labels and scores.',
+    TfidfCalculator: 'The HTML version includes an interactive TF-IDF calculator. You can edit the documents and see the weight of every term.',
     IsolationForestDemo: 'The HTML version includes an interactive Isolation Forest anomaly scoring demo. The complete runnable example and evaluation guidance continue below.',
   };
   const description = interactiveDescriptions[node.name];

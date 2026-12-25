@@ -4,6 +4,7 @@ description: Run model-based and recursive feature selection in JavaScript and T
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -16,6 +17,8 @@ Unlike univariate filters that inspect one feature in isolation, **model-based a
 ## JavaScript implementation
 
 `FeatureSelection.SelectFromModel`, `FeatureSelection.RFE`, and `FeatureSelection.RFECV` run in pure TypeScript across browsers and Node.js. Each selector clones its prototype `estimator` safely without mutating it, supports `transform()` for seamless [`Pipeline`](/docs/apis/pipeline) integration, and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="recursive-feature-elimination" />
 
 ## Quick start example
 

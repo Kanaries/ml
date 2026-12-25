@@ -4,6 +4,7 @@ description: Classify imbalanced text and count datasets in JavaScript and TypeS
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -17,6 +18,8 @@ Use `ComplementNB` when:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Bayes.ComplementNB` in pure TypeScript for browsers and Node.js. Like `MultinomialNB`, it supports both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data) matrices, integrates directly with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer) inside a [`Pipeline`](/docs/apis/pipeline), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="complement-nb" />
 
 ## Quick start example
 

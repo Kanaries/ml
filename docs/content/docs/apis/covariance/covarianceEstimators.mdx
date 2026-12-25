@@ -4,6 +4,7 @@ description: Estimate empirical, shrunk, Ledoit-Wolf, OAS, and sparse GraphicalL
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -18,6 +19,8 @@ When estimating a `p × p` covariance matrix from `n` observations, the maximum-
 ## JavaScript implementation
 
 All five estimators live under `import { Covariance } from '@kanaries/ml'` in pure TypeScript for browser and Node.js applications. Every estimator exposes `location`, `covariance`, `precision`, and `mahalanobis(X)` distances, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="covariance-estimators" />
 
 ## Quick start
 

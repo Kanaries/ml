@@ -1,0 +1,62 @@
+[
+  {
+    "id": "algebra-cell",
+    "page": "algebra/index",
+    "title": "Run the Algebra functions",
+    "summary": "Edit and run real code in your browser: solve a 3 by 3 linear system with an inverse and with elimination, detect a singular matrix, or expand a determinant into its cofactors."
+  },
+  {
+    "id": "matrix-cell",
+    "page": "matrix/index",
+    "title": "Matrix calculations with the Algebra module",
+    "summary": "Release 1.2.0 of @kanaries/ml does not contain the Matrix module yet, so this cell does two of its tasks with Algebra and KMath, which 1.2.0 has: a least-squares line and a covariance matrix. Edit the numbers and run the code again."
+  },
+  {
+    "id": "kmath-cell",
+    "page": "KMath/index",
+    "title": "Run the KMath statistics",
+    "summary": "Edit a list of numbers and compare the sample and population variance, find outliers with z-scores, or see that correlation ignores the unit of measurement while covariance does not."
+  },
+  {
+    "id": "csr-matrix",
+    "page": "data/index",
+    "title": "CSRMatrix storage in detail",
+    "summary": "Change a small matrix and see its data, indices and indptr arrays, compare the count of stored numbers with a dense matrix at three densities, or list the word counts of your own documents."
+  },
+  {
+    "id": "model-serialization",
+    "page": "serialization/index",
+    "title": "Save a model as JSON and load it again",
+    "summary": "Fit a pipeline, turn it into JSON, load it back, and check that every prediction is equal. Other examples compare the file size of three models and print the contents of a saved scaler."
+  },
+  {
+    "id": "kd-tree",
+    "page": "neighbors/kdTree",
+    "title": "KDTree against a brute force scan",
+    "summary": "Search 20,000 points with KDTree and with a plain scan, and compare the neighbors and the time. Then add features to see when the tree stops being faster, or count the points within a radius."
+  },
+  {
+    "id": "ball-tree",
+    "page": "neighbors/ballTree",
+    "title": "BallTree against a brute force scan",
+    "summary": "Search 20,000 points with BallTree and with a plain scan, and compare the neighbors and the time. Then add features to see when the tree stops being faster, or switch to the Manhattan distance."
+  },
+  {
+    "id": "nearest-neighbors",
+    "page": "neighbors/nearestNeighbors",
+    "title": "Run a NearestNeighbors search",
+    "summary": "Edit a small table of drinks and find the most similar ones, compare the brute, kdTree and ballTree algorithms on 1,000 points, or list all neighbors within a radius."
+  },
+  {
+    "id": "bernoulli-rbm",
+    "page": "neural_network/bernoulliRBM",
+    "title": "What the hidden units of a BernoulliRBM learn",
+    "summary": "Train two hidden units on noisy copies of two bit patterns and see that their probabilities separate the patterns without labels. Then damage a pattern and let the model reconstruct it."
+  },
+  {
+    "id": "classifier-chain",
+    "page": "multioutput/classifierChain",
+    "title": "ClassifierChain and independent classifiers",
+    "summary": "One label depends on the other. Compare how often a chain and two independent LogisticRegression models get both labels right on 400 new samples, then reverse the order of the chain."
+  }
+]

@@ -243,3 +243,23 @@ test('TF-IDF & cosine similarity calculator helpers match sklearn TfidfVectorize
   assert.ok([2, 3].includes(ranked[0].docIndex));
   assert.equal(ranked[3].similarity, 0);
 });
+
+test('tools and playgrounds keep their settings in the URL, embedded copies on API pages do not', async () => {
+  const { writeUrlToolState } = await loadTsHelper('../../components/tools/clientUtils.ts');
+  const written = [];
+  globalThis.window = {
+    location: { pathname: '', search: '', hash: '' },
+    btoa, atob, history: { replaceState: (_state, _title, url) => written.push(url) },
+  };
+  try {
+    for (const pathname of ['/tools/roc-auc-calculator', '/playground/cross-validation', '/docs/apis/metrics']) {
+      window.location.pathname = pathname;
+      writeUrlToolState({ nSplits: 3 });
+    }
+  } finally {
+    delete globalThis.window;
+  }
+  assert.equal(written.length, 2);
+  assert.match(written[0], /^\/tools\/roc-auc-calculator#s=/);
+  assert.match(written[1], /^\/playground\/cross-validation#s=/);
+});

@@ -149,7 +149,7 @@ export function KnnPlayground() {
             {points.map((point, index) => { const [x, y] = toSvg(point); return <circle key={index} cx={x} cy={y} r="5" fill={COLORS[point.label ?? 0]} stroke="white" strokeWidth="1.5" />; })}
             {(() => { const [x, y] = toSvg(query); return <rect x={x - 8} y={y - 8} width="16" height="16" rx="2" transform={`rotate(45 ${x} ${y})`} fill={COLORS[prediction]} stroke="white" strokeWidth="2.5" style={{ cursor: 'grab' }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); }} />; })()}
             <text x="300" y="395" textAnchor="middle" className={styles.axisText}>Feature 1</text>
-            <text x="12" y="200" textAnchor="middle" transform="rotate(-90 12 200)" className={styles.axisText}>Feature 2</text>
+            <text x="16" y="200" textAnchor="middle" transform="rotate(-90 16 200)" className={styles.axisText}>Feature 2</text>
           </svg>
           <div className={styles.legend}>
             {[0, 1].map((label) => <span className={styles.legendItem} key={label}><i className={styles.swatch} style={{ background: COLORS[label] }} />Class {label}</span>)}

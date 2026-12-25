@@ -1,0 +1,44 @@
+[
+  {
+    "id": "count-vectorizer",
+    "page": "feature_extraction/countVectorizer",
+    "title": "From documents to a document-term matrix",
+    "summary": "Edit five short documents and watch the count matrix change. Switch from single words to pairs, drop stop words, or filter by document frequency, and compare the vocabulary size and which documents get the same row."
+  },
+  {
+    "id": "hashing-and-dict-vectorizers",
+    "page": "feature_extraction/hashingAndDictionaries",
+    "title": "Hash columns and their collisions",
+    "summary": "Change the number of columns and see which tokens HashingVectorizer or FeatureHasher puts into the same one, and where opposite signs cancel. Switch to DictVectorizer to get one named column per feature instead."
+  },
+  {
+    "id": "latent-dirichlet-allocation",
+    "page": "decomposition/latentDirichletAllocation",
+    "title": "Topics in a small corpus",
+    "summary": "Fit 2 to 6 topics to 24 short documents about space, cooking and football. See the top words of each topic, the topic mix of each document, and how another random start changes them. Then write your own document and read its mix."
+  },
+  {
+    "id": "multinomial-nb",
+    "page": "bayes/multinomialNB",
+    "title": "Spam filter with the evidence of each word",
+    "summary": "Type a message and see how much each word speaks for spam or for normal mail. Change the smoothing alpha, edit the training messages, and check what happens to words the model has never seen."
+  },
+  {
+    "id": "bernoulli-nb",
+    "page": "bayes/bernoulliNB",
+    "title": "Absent words count too",
+    "summary": "Classify the same message with BernoulliNB and MultinomialNB. See how much the missing words add to the BernoulliNB result and which ones weigh most, then repeat a word to see that only MultinomialNB reacts."
+  },
+  {
+    "id": "complement-nb",
+    "page": "bayes/complementNB",
+    "title": "Finding a rare class",
+    "summary": "Make one of four support-ticket classes up to 20 times rarer than the others and compare how many of its held-out tickets ComplementNB and MultinomialNB still find, and at what precision."
+  },
+  {
+    "id": "categorical-nb",
+    "page": "bayes/categoricalNB",
+    "title": "Weather table with likelihoods per attribute",
+    "summary": "Pick the outlook, temperature, humidity and wind of a day and see the class probabilities with the likelihood tables behind them. Change alpha to see how smoothing treats values that never occurred with a class."
+  }
+]

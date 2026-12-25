@@ -71,6 +71,8 @@ Because it exploits cross-column correlations, `IterativeImputer` preserves cova
 
 `Impute.IterativeImputer` runs in pure TypeScript across browsers and Node.js. It defaults to lightly regularized `RidgeRegression` and accepts any registered `@kanaries/ml` regressor via `estimator` (such as [`Linear.BayesianRidge`](/docs/apis/linear/bayesianRegressors.md) or [`Ensemble.ExtraTreesRegressor`](/docs/apis/ensemble/extraTreesRegressor.md) for non-linear relationships). It records its fitted `imputationSequence` so `transform(XTest)` replays the exact learned predictors without peeking at test labels, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, IterativeImputer against filling in the mean, powered by @kanaries/ml. Values are removed from four related columns and then filled in. Change the share of missing values, the correlation of the columns, and the number of rounds, and compare the error of both methods on the removed values. [Open the HTML page](https://ml.kanaries.net/docs/apis/impute/iterativeImputer).
+
 ## Quick start example
 
 ```ts

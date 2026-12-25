@@ -4,6 +4,7 @@ description: Calibrate classifier probabilities with Platt scaling and isotonic 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -20,14 +21,16 @@ Many high-performing classifiers—such as Support Vector Machines (`SVC`, `Line
 
 `CalibratedClassifierCV` mirrors `sklearn.calibration.CalibratedClassifierCV`: it splits `(X, y)` with deterministic `StratifiedKFold(cv)`, clones the base estimator per fold (never mutating the prototype), scores held-out folds via `predictProba` or `decisionFunction`, and fits one-vs-rest calibrators. It works inside [`Pipeline`](/docs/apis/pipeline) and serializes cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization).
 
+<AlgorithmDemo id="probability-calibration" />
+
 ## Quick start example
 
 <AlgorithmComparison
   title="CalibratedClassifierCV"
   pythonCode={String.raw`from sklearn.calibration import CalibratedClassifierCV
-from sklearn.svm import LinearSVC
+from sklearn.svm import SVC
 
-base = LinearSVC(C=1.0)
+base = SVC(kernel="linear", C=1.0)
 calibrated = CalibratedClassifierCV(
     estimator=base,
     method="sigmoid",
@@ -39,7 +42,7 @@ proba = calibrated.predict_proba(X_test)
 preds = calibrated.predict(X_test)`}
   tsCode={String.raw`import { Calibration, SVM } from '@kanaries/ml';
 
-const base = new SVM.LinearSVC({ C: 1.0 });
+const base = new SVM.SVC({ kernel: 'linear', C: 1.0 });
 const calibrated = new Calibration.CalibratedClassifierCV({
   estimator: base,
   method: 'sigmoid',

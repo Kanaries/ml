@@ -29,6 +29,8 @@ Pipelines are essential whenever your workflow includes:
 
 Because `Pipeline` extends `BaseEstimator` and runs in pure TypeScript with zero native bindings, you can train and serve multi-step tabular or text workflows directly inside browser tabs, Web Workers, Node.js APIs, and edge runtimes. TypeScript preserves step tuple types (`Pipeline<const TSteps>`), so calling `transform()` on a transformer-only pipeline infers the final step's output type automatically.
 
+> The HTML version includes an interactive demo, Cross-validation with a step outside the Pipeline, powered by @kanaries/ml. The features are pure noise by default, so no model can beat a coin flip, yet selecting the best ones on all rows before cross-validation reports a high accuracy. Change the number of features or the step that is left outside the Pipeline, and compare with the same steps fitted inside each fold. [Open the HTML page](https://ml.kanaries.net/docs/apis/pipeline).
+
 ## Quick start example
 
 ```ts
@@ -183,6 +185,8 @@ Real-world tabular datasets rarely treat every column the same way. Some columns
 
 Because `ColumnTransformer` extends `BaseEstimator`, it supports `getParams()`, nested `name__param` updates via `setParams()`, deep `clone()`, and full JSON serialization via `toJSON()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, From input columns to output columns, powered by @kanaries/ml. Choose a transformer for each column of a small customer table, or leave a column to the remainder, and see which output columns it turns into, in what order, and how a new row is transformed. [Open the HTML page](https://ml.kanaries.net/docs/apis/pipeline/column-transformer).
+
 ## Quick start example
 
 ```ts
@@ -303,6 +307,8 @@ Sometimes a single feature representation is not enough for a downstream model: 
 `@kanaries/ml` exports `FeatureUnion` at the root (`import { FeatureUnion } from '@kanaries/ml'`) and under `MLPipeline`. It extends `BaseEstimator`, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), supports `name__param` parameter routing in `setParams()`, and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
 In browser and Node.js applications, `FeatureUnion` keeps multi-view feature engineering deterministic and declarative—avoiding manual array slicing and concatenation bugs when serving predictions.
+
+> The HTML version includes an interactive demo, PCA and SelectKBest side by side, powered by @kanaries/ml. One signal is spread over 12 columns, another sits in a single column. Move the signal between them and compare a model on PCA components, on the columns SelectKBest picks and on the union of both, with every output column labeled by its branch. [Open the HTML page](https://ml.kanaries.net/docs/apis/pipeline/feature-union).
 
 ## Quick start example
 

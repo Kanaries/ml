@@ -4,6 +4,7 @@ description: Train multi-layer perceptron classifiers in JavaScript and TypeScri
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 # MLPClassifier in JavaScript
 
@@ -22,6 +23,12 @@ An MLP classifier is a strong fit when:
 `@kanaries/ml` ships a pure TypeScript implementation of `MLPClassifier` under the `NeuralNetwork` namespace that runs in browsers, Node.js, and serverless edge runtimes with zero native dependencies. It mirrors scikit-learn's stochastic training path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight regularization `alpha`, learning-rate schedules, and early stopping) while integrating cleanly with [`Pipeline`](/docs/apis/pipeline) and [`toJSON()` / `loadModel()`](/docs/apis/serialization).
 
 Always standardize continuous input features with `utils.Preprocessing.StandardScaler` before fitting `MLPClassifier` so gradients stay well-conditioned across columns of different magnitudes.
+
+## MLP decision boundary
+
+Set one hidden unit to get a straight line on the two moons, then add units and watch the boundary bend. Leave the epoch limit at 300: the hatched area, where the network is less than 75% sure, stays narrow even far from the training points.
+
+<ClassifierBoundaryPlayground algorithm="mlp" />
 
 ## Quick start
 

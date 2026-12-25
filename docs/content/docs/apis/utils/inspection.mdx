@@ -4,6 +4,7 @@ description: Explain any trained JS/TS model with model-agnostic permutationImpo
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -15,6 +16,8 @@ Accuracy metrics tell you *how well* a model performs, but product teams, audito
 ## JavaScript implementation
 
 `@kanaries/ml` exposes `utils.permutationImportance` and `utils.partialDependence` in pure TypeScript for browser dashboards and Node.js analytics jobs—making it straightforward to render live feature-importance bar charts and PDP response curves alongside client-side models.
+
+<AlgorithmDemo id="permutation-importance" />
 
 ## Quick start
 

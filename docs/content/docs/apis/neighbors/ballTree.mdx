@@ -4,6 +4,7 @@ description: Learn what Ball Tree does, when to use it, and how to run BallTree 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Ball Tree in JavaScript
 
@@ -22,6 +23,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Ball Tree in JavaScript for repeated nearest-neighbor queries in retrieval, recommendation, and local-model workflows. This is useful when a JS application needs faster spatial lookup than brute force, especially if the same dataset will be queried many times.
 
 Because the tree lives in the same runtime as your scoring or UI logic, you can build neighbor-based features and interactive search experiences without shipping requests to a Python service.
+
+<AlgorithmDemo id="ball-tree" />
 
 ## Quick start
 

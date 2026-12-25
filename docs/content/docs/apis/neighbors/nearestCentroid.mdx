@@ -4,6 +4,7 @@ description: Classify tabular data by nearest class centroid in JavaScript and T
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -14,6 +15,12 @@ Because prediction only computes distances against `K` class centroids instead o
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Neighbors.NearestCentroid` in pure TypeScript for browser and Node.js applications. It supports all distance metrics in `Metrics.Distance` (including `'euclidean'`, `'manhattan'`, `'cosine'`, and Minkowski `p`), composes inside [`Pipeline`](/docs/apis/pipeline), and serializes into compact JSON payloads via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Nearest centroid decision boundary
+
+The two large marks are everything the fitted model keeps. The boundary lies halfway between them, whatever the shape of the clouds. Add points to pull a center, or select Linear Discriminant Analysis to see a line that takes the stretch of the clouds into account.
+
+<ClassifierBoundaryPlayground algorithm="nearestCentroid" />
 
 ## Quick start example
 

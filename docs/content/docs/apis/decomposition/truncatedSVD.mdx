@@ -4,6 +4,7 @@ description: Learn what Truncated SVD does, when to use it, and how to run Trunc
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Truncated SVD in JavaScript
 
@@ -24,6 +25,8 @@ This algorithm is especially useful when:
 @kanaries/ml brings Truncated SVD to JavaScript for workflows that work with large sparse matrices, vectorized text, or one-hot encoded features. This is especially useful in Node.js search, recommendation, and document pipelines where you want latent factors without centering the matrix first.
 
 For product teams working with sparse representations in TypeScript, this keeps feature compression and downstream modeling inside the same JS stack.
+
+<AlgorithmDemo id="truncated-svd" />
 
 ## Quick start
 

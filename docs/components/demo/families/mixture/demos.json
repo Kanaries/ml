@@ -1,0 +1,20 @@
+[
+  {
+    "id": "mixture-models",
+    "page": "mixture/index",
+    "title": "GaussianMixture and KMeans on stretched or unequal clusters",
+    "summary": "Stretch three clusters or widen one of them and compare how well KMeans and GaussianMixture recover the true groups, measured by the adjusted Rand index. Select a point to see its hard KMeans label next to its GaussianMixture probabilities."
+  },
+  {
+    "id": "gaussian-mixture",
+    "page": "mixture/gaussian-mixture",
+    "title": "Covariance type and number of components in GaussianMixture",
+    "summary": "Switch between full, tied, diag and spherical covariance and between 1 and 6 components, and see the fitted ellipses and the points that two components share. BIC and AIC of all 24 models show which combination suits tilted, parallel, axis-aligned or round clusters."
+  },
+  {
+    "id": "bayesian-gaussian-mixture",
+    "page": "mixture/bayesian-gaussian-mixture",
+    "title": "BayesianGaussianMixture with too many components",
+    "summary": "Give BayesianGaussianMixture and GaussianMixture up to 8 components for data with three groups and compare their weights. The weight prior leaves the surplus components without points while GaussianMixture splits the groups; raise the concentration of the Dirichlet prior to bring them back."
+  }
+]

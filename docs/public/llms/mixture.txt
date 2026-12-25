@@ -33,6 +33,8 @@ Use `Mixture` models when:
 
 Both classes extend `ClusterBase`, support reproducible `randomState` seeds, multiple restarts (`nInit`), and full JSON serialization with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, GaussianMixture and KMeans on stretched or unequal clusters, powered by @kanaries/ml. Stretch three clusters or widen one of them and compare how well KMeans and GaussianMixture recover the true groups, measured by the adjusted Rand index. Select a point to see its hard KMeans label next to its GaussianMixture probabilities. [Open the HTML page](https://ml.kanaries.net/docs/apis/mixture).
+
 ## Quick start example
 
 ```ts
@@ -85,6 +87,8 @@ GMMs shine when clusters vary in spread or orientation, when observations sit in
 ## JavaScript implementation
 
 `Mixture.GaussianMixture` in `@kanaries/ml` mirrors `sklearn.mixture.GaussianMixture` with camelCase options and zero native dependencies. Because all E-step log-densities and Cholesky decompositions execute in pure TypeScript, you can fit GMMs directly in browser data-exploration apps, Web Workers, or Node.js analytics services—and export fitted models via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Covariance type and number of components in GaussianMixture, powered by @kanaries/ml. Switch between full, tied, diag and spherical covariance and between 1 and 6 components, and see the fitted ellipses and the points that two components share. BIC and AIC of all 24 models show which combination suits tilted, parallel, axis-aligned or round clusters. [Open the HTML page](https://ml.kanaries.net/docs/apis/mixture/gaussian-mixture).
 
 ## Quick start example
 
@@ -227,6 +231,8 @@ In practice, this means you can set `nComponents` to an upper bound (for example
 ## JavaScript implementation
 
 `Mixture.BayesianGaussianMixture` in `@kanaries/ml` implements Bishop's PRML variational inference updates (matching `sklearn.mixture.BayesianGaussianMixture`) in pure TypeScript for browser and Node.js runtimes. It supports both `'dirichletProcess'` (default) and `'dirichletDistribution'` weight priors with `'full'` and `'diag'` covariance parametrizations, deterministic `randomState` seeding, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, BayesianGaussianMixture with too many components, powered by @kanaries/ml. Give BayesianGaussianMixture and GaussianMixture up to 8 components for data with three groups and compare their weights. The weight prior leaves the surplus components without points while GaussianMixture splits the groups; raise the concentration of the Dirichlet prior to bring them back. [Open the HTML page](https://ml.kanaries.net/docs/apis/mixture/bayesian-gaussian-mixture).
 
 ## Quick start example
 

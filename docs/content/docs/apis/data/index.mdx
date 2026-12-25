@@ -4,6 +4,7 @@ description: Represent high-dimensional sparse text and tabular features efficie
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -20,6 +21,8 @@ A **Compressed Sparse Row matrix (`CSRMatrix`)** stores only non-zero entries ac
 `@kanaries/ml` exports `CSRMatrix` at both the top level (`import { CSRMatrix } from '@kanaries/ml'`) and under `Data` (`import { Data } from '@kanaries/ml'`), along with matrix helper utilities (`isCSRMatrix`, `matrixShape`, `matrixRow`, `forEachNonZeroInRow`).
 
 `CSRMatrix` validates structural invariants at construction (non-negative dimensions, strictly increasing column indices per row, no explicit zeros), returns defensive copies on array getters to prevent accidental corruption, flows directly between sparse-aware steps inside [`Pipeline`](/docs/apis/pipeline), and is registered with the serialization engine so models storing sparse state work seamlessly with `toJSON()` and [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="csr-matrix" />
 
 ## Quick start example
 

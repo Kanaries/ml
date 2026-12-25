@@ -4,6 +4,7 @@ description: Learn what KD Tree does, when to use it, and how to run KDTree in J
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # KD Tree in JavaScript
 
@@ -22,6 +23,8 @@ This algorithm is especially useful when:
 @kanaries/ml exposes KD Tree in JavaScript for spatial indexing and repeated nearest-neighbor lookup in products that already operate in TypeScript. This is useful for search, recommendation, and geometry-heavy applications that want query acceleration without moving indexing logic out of the JS stack.
 
 KD Tree is particularly practical when the data is reasonably low-dimensional and query latency matters more than one-time build cost.
+
+<AlgorithmDemo id="kd-tree" />
 
 ## Quick start
 

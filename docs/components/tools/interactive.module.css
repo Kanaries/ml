@@ -1,4 +1,6 @@
+/* API pages embed some calculators in a column that is narrower than the window. */
 .calculator {
+  container-type: inline-size;
   padding: clamp(0.85rem, 2vw, 1.4rem);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
@@ -280,6 +282,7 @@
 }
 
 .modelTable {
+  overflow-x: auto;
   margin-top: 1rem;
 }
 
@@ -343,10 +346,10 @@
   font: 0.75rem/1.65 ui-monospace, 'SFMono-Regular', Menlo, monospace;
 }
 
-@media (max-width: 900px) {
+@container (max-width: 820px) {
   .grid,
   .visualGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .statGrid {

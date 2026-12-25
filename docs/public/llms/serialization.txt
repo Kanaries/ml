@@ -28,6 +28,8 @@ Every contract estimator in `@kanaries/ml` extends `Base.BaseEstimator` and ship
 
 Non-JSON JavaScript types used inside fitted states—such as `Float64Array`, `Int32Array`, `Map`, `Set`, `NaN`, `Infinity`, `-Infinity`, and `-0`—are encoded cleanly with tagged envelopes and restored faithfully on load. Prototype-polluting keys (`__proto__`, `constructor`, `prototype`) are explicitly rejected during deserialization.
 
+> The HTML version includes an interactive demo, Save a model as JSON and load it again, powered by @kanaries/ml. Fit a pipeline, turn it into JSON, load it back, and check that every prediction is equal. Other examples compare the file size of three models and print the contents of a saved scaler. [Open the HTML page](https://ml.kanaries.net/docs/apis/serialization).
+
 ## Quick start example
 
 ```ts

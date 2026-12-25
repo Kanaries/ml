@@ -4,6 +4,7 @@ description: Convert raw text into normalized sparse TF-IDF CSRMatrix features i
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { TfidfCalculator } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Because TF-IDF vectors are mostly zeros, returning a sparse [`CSRMatrix`](/docs/
 ## JavaScript implementation
 
 `FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization). Want to inspect term weights, cosine similarity heatmaps, and live search queries on your own text without writing code? Try the interactive [TF-IDF & Cosine Similarity Calculator](/tools/tfidf-calculator).
+
+<TfidfCalculator />
 
 ## Quick start example
 

@@ -4,6 +4,7 @@ description: Run unsupervised k-nearest and radius neighbor queries with brute-f
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -17,6 +18,8 @@ It powers similarity search, client-side embedding lookup, near-duplicate detect
 ## JavaScript implementation
 
 `Neighbors.NearestNeighbors` in `@kanaries/ml` provides scikit-learn's `fit`, `kneighbors`, and `radiusNeighbors` API in pure TypeScript for browser and Node.js environments. You can pick `'brute'`, `'kdTree'`, `'ballTree'`, or `'auto'` indexing; when serialized with `toJSON()` / [`loadModel()`](/docs/apis/serialization), only the reference matrix and parameters are stored and spatial trees rebuild safely on load.
+
+<AlgorithmDemo id="nearest-neighbors" />
 
 ## Quick start
 

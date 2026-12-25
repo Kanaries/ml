@@ -34,6 +34,12 @@ const pages = [
   { file: 'app/playground/decision-tree/page.tsx', slug: '/playground/decision-tree', words: 800 },
   { file: 'app/playground/random-forest/page.tsx', slug: '/playground/random-forest', words: 800 },
   { file: 'app/playground/classifier-boundaries/page.tsx', slug: '/playground/classifier-boundaries', words: 800 },
+  { file: 'app/playground/neural-network/page.tsx', slug: '/playground/neural-network', words: 800 },
+  { file: 'app/playground/gradient-boosting/page.tsx', slug: '/playground/gradient-boosting', words: 800 },
+  { file: 'app/playground/svm/page.tsx', slug: '/playground/svm', words: 800 },
+  { file: 'app/playground/dbscan/page.tsx', slug: '/playground/dbscan', words: 800 },
+  { file: 'app/playground/isolation-forest/page.tsx', slug: '/playground/isolation-forest', words: 800 },
+  { file: 'app/playground/manifold-learning/page.tsx', slug: '/playground/manifold-learning', words: 800 },
   { file: 'app/playground/cross-validation/page.tsx', slug: '/playground/cross-validation', words: 800 },
 ];
 

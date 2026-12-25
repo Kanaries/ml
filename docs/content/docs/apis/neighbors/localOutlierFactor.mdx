@@ -4,6 +4,7 @@ description: Detect density-based local anomalies and novelties in JavaScript an
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -17,6 +18,8 @@ LOF solves a classic failure mode of global anomaly detectors: when a dataset co
 
 - **Outlier detection (`novelty: false`, default)**: call `fitPredict(X)` to flag anomalies inside the training batch itself (`1` = inlier, `-1` = outlier).
 - **Novelty detection (`novelty: true`)**: call `fit(XClean)` on normal data, then call `predict(XNew)`, `decisionFunction(XNew)`, or `scoreSamples(XNew)` on unseen production rows—and serialize the fitted detector with `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="local-outlier-factor" />
 
 ## Quick start example
 

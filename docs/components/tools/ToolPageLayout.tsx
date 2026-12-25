@@ -127,7 +127,7 @@ export function ToolPageLayout({
 
         <section className={styles.faq} aria-labelledby="faq-heading">
           <div className={styles.kicker}>Frequently asked questions</div>
-          <h2 id="faq-heading">Questions about {name.toLowerCase()}</h2>
+          <h2 id="faq-heading">Questions about {name.replace(/\b[A-Z][a-z]+/g, word => word.toLowerCase())}</h2>
           {faq.map((item) => (
             <details key={item.question}>
               <summary>{item.question}</summary>

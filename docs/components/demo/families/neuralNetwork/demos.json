@@ -1,0 +1,8 @@
+[
+  {
+    "id": "neural-network",
+    "page": "playground/neural-network",
+    "title": "Train a small neural network on two features",
+    "summary": "Set the hidden layers, neurons, activation and L2 penalty, or play the training from the first epoch. The map shades the predicted probability and compares the network's boundary with the straight line that remains without a hidden layer."
+  }
+]

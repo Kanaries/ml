@@ -1,0 +1,61 @@
+.field { display: grid; gap: 0.35rem; min-width: 0; font-size: 0.79rem; }
+.field label { font-weight: 650; }
+.field textarea { resize: vertical; line-height: 1.5; }
+.field input { width: 100%; }
+.note { color: var(--color-fd-muted-foreground); font-size: 0.76rem; overflow-wrap: anywhere; }
+.fields { display: grid; gap: 0.6rem; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.65rem 1rem; }
+.topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.6rem; }
+.details { font-size: 0.82rem; }
+.details summary { width: fit-content; cursor: pointer; }
+.details > :not(summary) { margin-top: 0.55rem; }
+
+/* Grid items that hold a table must be able to shrink, so that the table scrolls and not the page. */
+.sticky,
+.prose,
+.wrapFirst,
+.details,
+.pair > * { min-width: 0; }
+
+/* The first column stays in view while a wide matrix scrolls. */
+.sticky :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  overflow: hidden;
+  max-width: 38cqi;
+  background: var(--color-fd-background);
+  text-overflow: ellipsis;
+}
+.sticky thead th:first-child { z-index: 2; background: var(--color-fd-muted); }
+
+/* Repeated to outweigh the numeric alignment of the kit's tables. */
+.prose.prose.prose td:not(:first-child),
+.prose.prose.prose th:not(:first-child),
+.wrapFirst.wrapFirst.wrapFirst td:first-child { text-align: left; white-space: normal; }
+
+.bars { display: grid; gap: 0.3rem; padding: 0; font-size: 0.78rem; list-style: none; }
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, 7rem) minmax(3rem, 1fr) 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+.bars li > span:first-child { overflow-wrap: anywhere; }
+.bars small { display: block; color: var(--color-fd-muted-foreground); font-size: 0.7rem; }
+.bars b { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.track { position: relative; height: 0.7rem; border-radius: 0.2rem; background: var(--color-fd-muted); }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: 0.2rem; }
+.track::after { position: absolute; top: -0.15rem; bottom: -0.15rem; left: 0; width: 1px; background: currentColor; content: ''; }
+.track[data-diverging]::after { left: 50%; }
+.sides {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, 7rem) minmax(3rem, 1fr) 3rem;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.72rem;
+}
+.sides > span:nth-child(2) { display: flex; justify-content: space-between; gap: 0.25rem; white-space: nowrap; }

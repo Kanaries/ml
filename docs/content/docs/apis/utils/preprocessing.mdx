@@ -4,6 +4,7 @@ description: Scale numeric columns, encode categories, impute missing values, an
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Raw tabular inputs rarely enter a machine learning estimator unchanged. Distance
 ## JavaScript implementation
 
 All scalers, normalizers, encoders, `SimpleImputer`, `VarianceThreshold`, and `SelectKBest` live under `import { utils } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes, and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="feature-scaling" />
 
 ## Quick start example
 

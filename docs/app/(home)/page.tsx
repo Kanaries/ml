@@ -178,6 +178,12 @@ const INTERACTIVE_RESOURCES = [
       { label: 'Decision Tree', href: '/playground/decision-tree' },
       { label: 'Random Forest', href: '/playground/random-forest' },
       { label: 'Classifier Decision Boundaries', href: '/playground/classifier-boundaries' },
+      { label: 'Neural Network', href: '/playground/neural-network' },
+      { label: 'Gradient Boosting & XGBoost', href: '/playground/gradient-boosting' },
+      { label: 'SVM Margins & Kernels', href: '/playground/svm' },
+      { label: 'DBSCAN Steps', href: '/playground/dbscan' },
+      { label: 'Isolation Forest Cuts', href: '/playground/isolation-forest' },
+      { label: 'Manifold Learning', href: '/playground/manifold-learning' },
     ],
   },
   {

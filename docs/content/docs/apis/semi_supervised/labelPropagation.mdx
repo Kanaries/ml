@@ -4,6 +4,7 @@ description: Propagate labels across partially labeled datasets in JavaScript an
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Label Propagation in JavaScript
 
@@ -22,6 +23,8 @@ This algorithm is especially useful when:
 @kanaries/ml exposes Label Propagation in JavaScript for semi-supervised workflows where only a small portion of the dataset is labeled. This is useful for browser-based data tools, internal review apps, or Node.js services that want to spread labels through a similarity graph before downstream supervised training.
 
 Keeping the algorithm in JS makes it easier to combine labeling interfaces, graph construction, and model-assisted annotation inside one product experience.
+
+<AlgorithmDemo id="label-propagation" />
 
 ## Quick start
 

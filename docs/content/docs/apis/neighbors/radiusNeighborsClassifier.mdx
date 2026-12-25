@@ -4,6 +4,7 @@ description: Classify observations using all neighbors within a fixed radius in 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -17,6 +18,12 @@ This distinction matters in unevenly sampled feature spaces:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Neighbors.RadiusNeighborsClassifier` in pure TypeScript for browser and Node.js apps with `'uniform'` or `'distance'` voting, configurable `Metrics.Distance` metrics, explicit `outlierLabel` handling, [`Pipeline`](/docs/apis/pipeline) support, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Radius neighbors decision map
+
+Blank areas have no training point within `radius`, so the model returns `outlierLabel` there. Raise the radius to fill the map, and watch the held-out accuracy to see when the vote starts to mix the two moons.
+
+<ClassifierBoundaryPlayground algorithm="radiusNeighbors" />
 
 ## Quick start example
 

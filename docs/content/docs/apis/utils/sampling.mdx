@@ -4,6 +4,7 @@ description: Create reproducible train/test splits and random subsets of JavaScr
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Because `trainTestSplit` accepts a deterministic `randomState` seed, experiments
 ## JavaScript implementation
 
 `@kanaries/ml` exports generic sampling helpers under `utils.Sampling`. Because both helpers operate on generic TypeScript arrays (`X[]`, `Y[]`), you can split raw `string[]` text corpora, structured objects, or numeric `number[][]` matrices with full type preservation.
+
+<AlgorithmDemo id="sampling" />
 
 ## Quick start example
 

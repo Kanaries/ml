@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tsne",
+    "page": "manifold/tsne",
+    "title": "t-SNE map of ten-dimensional groups",
+    "summary": "Change the perplexity and step through the iterations to see how the map forms. A table compares group widths and distances in the data with those in the map, which t-SNE does not preserve. A second dataset has no groups at all."
+  },
+  {
+    "id": "isomap",
+    "page": "manifold/isomap",
+    "title": "Unroll a Swiss roll with Isomap",
+    "summary": "Compare Isomap with PCA and with the true sheet laid flat. Raise the number of neighbors until edges jump between the layers of the roll, and see how a few shortcuts fold the embedding."
+  },
+  {
+    "id": "locally-linear-embedding",
+    "page": "manifold/lle",
+    "title": "Neighborhood size in Locally Linear Embedding",
+    "summary": "LLE opens a bent band as long as no neighbors reach across its gap. Change the neighbor count and the regularization, follow one sample and its neighbors, and see how much of the true position the map keeps, next to Isomap and PCA."
+  },
+  {
+    "id": "mds",
+    "page": "manifold/MDS",
+    "title": "Classical MDS and its Shepard plot",
+    "summary": "Give MDS a table of straight-line, Manhattan or along-the-sheet distances and choose the dimensions of the map. The Shepard plot and the stress show which distances the map keeps, compared with PCA."
+  },
+  {
+    "id": "spectral-embedding",
+    "page": "manifold/spectralEmbedding",
+    "title": "Separate rings with the first spectral component",
+    "summary": "See the neighbor graph of two rings or half moons, colored by the first component of SpectralEmbedding. Change the neighbor count and the noise, and count the edges between the shapes to see when the split holds."
+  }
+]

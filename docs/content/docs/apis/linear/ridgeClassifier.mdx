@@ -4,6 +4,7 @@ description: Train fast L2-regularized linear classifiers in JavaScript and Type
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -20,6 +21,12 @@ Use `RidgeClassifier` when:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Linear.RidgeClassifier` in pure TypeScript for browser and Node.js runtimes. It sorts unique numeric class labels ascending, fits one internal `RidgeRegression` per class, integrates cleanly into [`Pipeline`](/docs/apis/pipeline) and [`utils.ModelSelection`](/docs/apis/utils/modelSelection), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Ridge classifier decision boundary
+
+Raise the penalty `alpha` and watch the straight boundary turn until it matches the one Nearest Centroid draws. The share of the map where the two disagree falls as the penalty leaves less room for the correlation between the features.
+
+<ClassifierBoundaryPlayground algorithm="ridge" />
 
 ## Quick start example
 

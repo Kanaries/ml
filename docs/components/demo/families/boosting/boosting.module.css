@@ -1,0 +1,7 @@
+/* Two columns only where the plots stay readable; the demo root is the size container. */
+.panels { display: grid; gap: 0.8rem; min-width: 0; }
+.stack { display: grid; align-content: start; gap: 0.8rem; min-width: 0; }
+.stepper { display: grid; gap: 0.35rem; }
+@container (min-width: 56rem) {
+  .panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

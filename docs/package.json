@@ -9,6 +9,7 @@
     "prebuild": "node scripts/generate-agent-docs.mjs",
     "predev": "node scripts/generate-agent-docs.mjs",
     "start": "next start",
+    "demo:coverage": "node scripts/demo-coverage.mjs",
     "test": "node --test scripts/__tests__/*.test.mjs",
     "test:production-seo": "node scripts/verify-production-seo.mjs",
     "postinstall": "fumadocs-mdx"

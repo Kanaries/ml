@@ -4,6 +4,7 @@ description: Run regularized semi-supervised learning in JavaScript and TypeScri
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Label Spreading in JavaScript
 
@@ -22,6 +23,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Label Spreading in JavaScript for semi-supervised problems where you want a smoother, regularized alternative to raw label propagation. That is useful for annotation tools and partially labeled datasets where graph-based learning should be robust to noisy neighborhoods.
 
 Because the implementation runs in JS, teams can connect interactive labeling workflows, similarity features, and propagation-based learning without a separate Python service layer.
+
+<AlgorithmDemo id="label-spreading" />
 
 ## Quick start
 

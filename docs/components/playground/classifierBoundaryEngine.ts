@@ -1,73 +1,18 @@
-import { Bayes, DiscriminantAnalysis, Ensemble, Linear, SVM } from '@kanaries/ml';
-import { makeBlobs, makeMoons, makeXor, type Point2D } from './data';
+import {
+  Bayes, DiscriminantAnalysis, Dummy, Ensemble, GaussianProcess, Linear, Neighbors, NeuralNetwork, SVM,
+} from '@kanaries/ml';
+import { gridPoints } from '../demo/data';
+import {
+  boundaryDatasetNames, CERTAIN, choices, classifierNames, defaultBoundaryOptions, initialDatasets, largestUsableNu,
+  makeBoundaryDataset, modelChoices, modelControls, NO_LABEL, numericRanges, references,
+  type BoundaryDataset, type BoundaryDetail, type BoundaryInput, type BoundaryOptions, type BoundaryOutput,
+  type BoundaryPoint, type ClassifierId,
+} from './classifierBoundaryShared';
 
-export const classifierNames = {
-  svc: 'SVC',
-  lda: 'Linear Discriminant Analysis',
-  qda: 'Quadratic Discriminant Analysis',
-  bagging: 'Bagging Classifier',
-  extraTrees: 'Extra Trees Classifier',
-  adaBoost: 'AdaBoost Classifier',
-  gradientBoosting: 'Gradient Boosting Classifier',
-  xgboost: 'XGBoost Classifier',
-  histGradientBoosting: 'Histogram Gradient Boosting Classifier',
-  voting: 'Voting Classifier',
-  stacking: 'Stacking Classifier',
-} as const;
+export { classifierNames, defaultBoundaryOptions, makeBoundaryDataset };
 
-export type ClassifierId = keyof typeof classifierNames;
-export type BoundaryDataset = 'blobs' | 'moons' | 'xor';
-export type BoundaryPoint = { x: number; y: number; label: number };
-export type BoundaryOptions = {
-  kernel: 'linear' | 'rbf' | 'poly' | 'sigmoid';
-  c: number;
-  gamma: number;
-  regularization: number;
-  estimators: number;
-  depth: number;
-  learningRate: number;
-  voting: 'hard' | 'soft';
-  folds: number;
-};
-
-export const defaultBoundaryOptions: BoundaryOptions = {
-  kernel: 'rbf', c: 1, gamma: 1, regularization: 0.1,
-  estimators: 15, depth: 3, learningRate: 0.15, voting: 'soft', folds: 3,
-};
-
-function makePreset(dataset: BoundaryDataset, seed: number): Point2D[] {
-  const count = 80;
-  if (dataset === 'xor') return makeXor(count, seed);
-  if (dataset === 'moons') {
-    return makeMoons(count, 0.14, seed).map(({ x, y, label }) => ({
-      x: (x - 0.5) * 1.3, y: (y - 0.2) * 1.8, label,
-    }));
-  }
-  // Give the classes different covariance orientations so QDA and LDA can disagree.
-  return makeBlobs(count, [[0, 0], [0, 0]], 0.75, seed).map(({ x, y, label }) => {
-    const direction = label === 0 ? -1 : 1;
-    return {
-      x: direction * 0.75 + x, y: direction * 0.95 * x + 0.65 * y, label,
-    };
-  });
-}
-
-export function makeBoundaryDataset(dataset: BoundaryDataset, seed = 42) {
-  const train: BoundaryPoint[] = [];
-  const holdout: BoundaryPoint[] = [];
-  const classCounts = [0, 0];
-  for (const sample of makePreset(dataset, seed)) {
-    const label = sample.label!;
-    const point = {
-      x: Math.max(-2.95, Math.min(2.95, sample.x)),
-      y: Math.max(-2.95, Math.min(2.95, sample.y)),
-      label,
-    };
-    const split = classCounts[label]++ % 5 === 0 ? holdout : train;
-    split.push(point);
-  }
-  return { train, holdout };
-}
+// Enough for every setting here to converge, but a bound in case an edited sample does not.
+const SVM_ITERATIONS = 20_000;
 
 function ensembleMembers(depth: number): Ensemble.NamedEstimator<Ensemble.ClassifierLike>[] {
   return [
@@ -81,11 +26,34 @@ function createClassifier(id: ClassifierId, options: BoundaryOptions) {
   const { depth, estimators, learningRate, regularization } = options;
   switch (id) {
     case 'svc':
-      return new SVM.SVC({ kernel: options.kernel, C: options.c, gamma: options.gamma, maxIter: 2000 });
+      return new SVM.SVC({ kernel: options.kernel, C: options.c, gamma: options.gamma, maxIter: SVM_ITERATIONS });
     case 'lda':
       return new DiscriminantAnalysis.LinearDiscriminantAnalysis({ solver: 'eigen', shrinkage: regularization });
     case 'qda':
       return new DiscriminantAnalysis.QuadraticDiscriminantAnalysis({ regParam: regularization });
+    case 'ridge':
+      return new Linear.RidgeClassifier({ alpha: 10 ** options.alphaPower });
+    case 'nuSvc':
+      return new SVM.NuSVC({ kernel: options.kernel, nu: options.nu, gamma: options.gamma, maxIter: SVM_ITERATIONS });
+    case 'linearSvc':
+      return new SVM.LinearSVC({ C: 10 ** options.linearCPower, maxIter: 5000, tol: 1e-7, randomState: 42 });
+    case 'knn':
+      return new Neighbors.KNearestNeighbors({ kNeighbors: options.neighbors, weightType: options.weights });
+    case 'radiusNeighbors':
+      return new Neighbors.RadiusNeighborsClassifier({ radius: options.radius, weights: options.weights, outlierLabel: NO_LABEL });
+    case 'nearestCentroid':
+      return new Neighbors.NearestCentroid({ metric: options.metric });
+    case 'gaussianNB':
+      return new Bayes.GaussianNB({ priors: [1 - options.prior, options.prior], varSmoothing: options.varSmoothing });
+    case 'gaussianProcess':
+      return new GaussianProcess.GaussianProcessClassifier({ lengthScale: options.lengthScale, signalVariance: options.signalVariance });
+    case 'mlp':
+      return new NeuralNetwork.MLPClassifier({
+        hiddenLayerSizes: [options.hiddenUnits], activation: options.activation, maxIter: options.epochs,
+        learningRateInit: 0.02, randomState: 42,
+      });
+    case 'dummy':
+      return new Dummy.DummyClassifier({ strategy: options.strategy, constant: options.strategy === 'constant' ? 1 : undefined, randomState: 42 });
     case 'bagging':
       return new Ensemble.BaggingClassifier({ nEstimators: estimators, max_depth: depth, randomState: 42 });
     case 'extraTrees':
@@ -105,17 +73,19 @@ function createClassifier(id: ClassifierId, options: BoundaryOptions) {
     case 'stacking':
       return new Ensemble.StackingClassifier({
         estimators: ensembleMembers(depth), cv: options.folds, stackMethod: 'predictProba',
-        finalEstimator: new Linear.LogisticRegression({ learningRate: 0.25, maxIter: 300 }),
+        finalEstimator: new Linear.LogisticRegression({ C: 1, maxIter: 3000 }),
       });
   }
 }
 
-const columns = 40;
-const rows = 36;
-const gridFeatures = Array.from({ length: columns * rows }, (_, index) => [
-  -3 + (index % columns + 0.5) * 6 / columns,
-  3 - (Math.floor(index / columns) + 0.5) * 6 / rows,
-]);
+const COLUMNS = 40;
+const ROWS = 36;
+const DOMAIN = [-3, 3] as const;
+const GRID = gridPoints(DOMAIN, DOMAIN, COLUMNS, ROWS);
+
+const toFeatures = (points: BoundaryPoint[]) => points.map(({ x, y }) => [x, y]);
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+const share = (flags: boolean[]) => flags.filter(Boolean).length / flags.length;
 
 function accuracy(points: BoundaryPoint[], predictions: number[]) {
   return points.reduce((correct, point, i) => correct + Number(point.label === predictions[i]), 0) / points.length;
@@ -123,13 +93,91 @@ function accuracy(points: BoundaryPoint[], predictions: number[]) {
 
 export function fitBoundary(id: ClassifierId, options: BoundaryOptions, train: BoundaryPoint[], holdout: BoundaryPoint[]) {
   const model = createClassifier(id, options);
-  const trainFeatures = train.map(({ x, y }) => [x, y]);
-  model.fit(trainFeatures, train.map(point => point.label));
-  const holdoutPredictions = model.predict(holdout.map(({ x, y }) => [x, y]));
+  const X = toFeatures(train);
+  const y = train.map(point => point.label);
+  model.fit(X, y);
+  const grid = model.predict(GRID);
+  const holdoutPredictions = model.predict(toFeatures(holdout));
+
+  const details: BoundaryDetail[] = [];
+  let uncertain: boolean[] | null = null;
+  let ringed: BoundaryOutput['ringed'] = null;
+  let centers: BoundaryPoint[] | null = null;
+  let notice: string | null = null;
+
+  // NuSVC extends SVC.
+  if (model instanceof SVM.SVC) {
+    const points = model.getSupportVectors().map(index => train[index]);
+    ringed = { name: 'Support vector', points };
+    details.push({ label: 'Support vectors', value: `${points.length} of ${train.length} (${percent(points.length / train.length)})` });
+    if (!points.length) {
+      notice = `${classifierNames[id]} kept no support vectors with these settings, so every cell gets the same label. Raise ν or choose another kernel.`;
+    }
+  } else if (model instanceof SVM.LinearSVC) {
+    // 1.x keeps one weight row per class and 2.0 one row in all; the last one scores class 1 in both.
+    const { weights, biases } = model.toJSON().state as { weights: number[][]; biases: number[] };
+    const [wx, wy] = weights[weights.length - 1];
+    const bias = biases[biases.length - 1];
+    const points = train.filter(({ x, y: height, label }) => (label === 1 ? 1 : -1) * (wx * x + wy * height + bias) < 1);
+    ringed = { name: 'Adds loss', points };
+    details.push({ label: 'Points that add loss', value: `${points.length} of ${train.length} (${percent(points.length / train.length)})` });
+  } else if (model instanceof Neighbors.RadiusNeighborsClassifier) {
+    const unlabeled = holdoutPredictions.filter(label => label === NO_LABEL).length;
+    details.push({ label: 'Map without a label', value: percent(share(grid.map(label => label === NO_LABEL))) });
+    details.push({ label: 'Held-out points without a label', value: `${unlabeled} of ${holdout.length}` });
+  } else if (model instanceof Neighbors.NearestCentroid) {
+    const { classes, centroids } = model.toJSON().state as { classes: number[]; centroids: number[][] };
+    centers = centroids.map(([x, y], index) => ({ x, y, label: classes[index] }));
+  } else if (
+    model instanceof Bayes.GaussianNB || model instanceof GaussianProcess.GaussianProcessClassifier
+    || model instanceof NeuralNetwork.MLPClassifier
+  ) {
+    uncertain = model.predictProba(GRID).map(row => Math.max(...row) < CERTAIN);
+    details.push({ label: 'Uncertain map area', value: percent(share(uncertain)) });
+  }
+  if (model instanceof NeuralNetwork.MLPClassifier) {
+    details.push({ label: 'Training loss', value: model.lossCurve[model.lossCurve.length - 1].toFixed(3) });
+    details.push({ label: 'Epochs run', value: `${model.nIter} of ${options.epochs}` });
+  }
+  if (id === 'dummy') {
+    const lda = new DiscriminantAnalysis.LinearDiscriminantAnalysis();
+    lda.fit(X, y);
+    details.push({ label: 'LDA on the held-out points', value: percent(accuracy(holdout, lda.predict(toFeatures(holdout)))) });
+  }
+  const reference = references[id];
+  if (reference) {
+    const other = createClassifier(reference, options);
+    other.fit(X, y);
+    const otherGrid = other.predict(GRID);
+    details.push({ label: `Map where ${classifierNames[reference]} disagrees`, value: percent(share(grid.map((label, i) => label !== otherGrid[i]))) });
+  }
   return {
-    columns, rows, grid: model.predict(gridFeatures),
-    trainAccuracy: accuracy(train, model.predict(trainFeatures)),
+    columns: COLUMNS, rows: ROWS, grid, uncertain, ringed, centers, details, notice,
+    trainAccuracy: accuracy(train, model.predict(X)),
     holdoutAccuracy: accuracy(holdout, holdoutPredictions),
     holdoutPredictions,
   };
+}
+
+export function run({ model, options, dataset, train, holdout }: BoundaryInput): BoundaryOutput {
+  return { model, dataset, ...fitBoundary(model, options, train, holdout) };
+}
+
+export function smokeInputs(): BoundaryInput[] {
+  const input = (model: ClassifierId, dataset: BoundaryDataset, changes: Partial<BoundaryOptions> = {}): BoundaryInput => {
+    const sample = makeBoundaryDataset(dataset);
+    const options = { ...defaultBoundaryOptions, ...changes };
+    options.nu = Math.min(options.nu, largestUsableNu(sample.train));
+    return { model, options, dataset, ...sample };
+  };
+  return (Object.keys(classifierNames) as ClassifierId[]).flatMap(model => {
+    const ends = (['min', 'max'] as const).map(end => Object.fromEntries(modelControls[model].map(key => [key, numericRanges[key][end]])));
+    const choice = modelChoices[model];
+    const variants = choice ? Object.keys(choices[choice].values).map(value => ({ [choice]: value })) : [{}];
+    const changes = variants.flatMap(variant => [variant, ...ends.map(end => ({ ...variant, ...end }))]);
+    return [
+      ...(Object.keys(boundaryDatasetNames) as BoundaryDataset[]).map(dataset => input(model, dataset)),
+      ...changes.map(change => input(model, initialDatasets[model], change)),
+    ];
+  });
 }

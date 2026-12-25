@@ -3,6 +3,8 @@ title: Gaussian Process Regression in JavaScript
 description: Fit a smooth curve and predict its uncertainty with GaussianProcessRegressor in @kanaries/ml, using the same JavaScript API in the browser and Node.js.
 ---
 
+import { RegressionPlayground } from '@/components/demo/lazyPlaygrounds';
+
 # Gaussian process regression in JavaScript
 
 A Gaussian process uses the similarity between measurements to estimate a continuous target. Suppose you measure the temperature at a handful of points along a pipe. You can estimate the temperature between sensors and see where another measurement would reduce uncertainty. Nearby sensors with consistent readings usually narrow the uncertainty band.
@@ -10,6 +12,12 @@ A Gaussian process uses the similarity between measurements to estimate a contin
 ## JavaScript implementation
 
 `GaussianProcess.GaussianProcessRegressor` in `@kanaries/ml` fits one numeric target using a scaled RBF kernel. Run it in a browser to update a fitted curve as users add observations, or in Node.js to serve predictions with standard deviations. Exact training takes cubic time and quadratic memory in the number of training observations, making this estimator a good fit for small datasets.
+
+## Interactive Gaussian process playground
+
+The data has a gap, and the shaded band of plus and minus 2 predictive standard deviations widens there. Change the length scale, or add an observation inside the gap to narrow the band. Every curve is fitted live with `GaussianProcess.GaussianProcessRegressor`.
+
+<RegressionPlayground algorithm="gaussianProcess" />
 
 ## Quick start
 

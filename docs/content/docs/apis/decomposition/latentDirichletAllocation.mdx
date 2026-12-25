@@ -4,6 +4,7 @@ description: Run probabilistic topic modeling over document-term count matrices 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -16,6 +17,8 @@ Unlike [NMF](/docs/apis/decomposition/nmf) (which operates cleanly on TF-IDF wei
 ## JavaScript implementation
 
 `Decomposition.LatentDirichletAllocation` runs batch variational Bayes inference in pure TypeScript for browser and Node.js environments. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data) count matrices, chains directly after `FeatureExtraction.CountVectorizer` inside a [`Pipeline`](/docs/apis/pipeline), and serializes trained topic models via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="latent-dirichlet-allocation" />
 
 ## Quick start
 

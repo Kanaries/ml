@@ -1,0 +1,8 @@
+[
+  {
+    "id": "dbscan",
+    "page": "playground/dbscan",
+    "title": "DBSCAN, one neighborhood at a time",
+    "summary": "Change eps and minSamples, add your own points, and replay the order in which Clusters.DBScan grows each cluster. See which points are core, border or noise, read eps from the k-distance plot, and compare the labels with KMeans and HDBScan on moons, rings and groups of different density."
+  }
+]

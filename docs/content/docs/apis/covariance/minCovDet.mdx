@@ -4,6 +4,7 @@ description: Estimate outlier-resistant multivariate location, covariance, and M
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Classical sample mean and covariance have a breakdown point of zero: a single ex
 ## JavaScript implementation
 
 `Covariance.MinCovDet` runs entirely in pure TypeScript across browsers and Node.js—powering both direct robust Mahalanobis scoring and [`Covariance.EllipticEnvelope`](/docs/apis/covariance/ellipticEnvelope). Because FAST-MCD performs repeated `p × p` covariance inversions across C-steps, it is best suited for small-to-moderate feature widths (`p ≤ 30`) and tabular browser datasets; for large jobs, run inside a Web Worker. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="min-cov-det" />
 
 ## Quick start example
 

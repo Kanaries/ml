@@ -1,0 +1,19 @@
+.stage { display: grid; gap: 0.8rem; min-width: 0; }
+.map { display: grid; gap: 0.4rem; }
+p.note.note.note { margin-top: 0.5rem; }
+/* On phones the names and headings wrap, so that every score stays in view. */
+.scores { margin-inline: -0.3rem; }
+.scores.scores.scores :is(th, td) { padding-inline: 0.2rem; font-size: 0.7rem; white-space: normal; }
+.scores.scores.scores thead th { font-size: 0.65rem; }
+@container (min-width: 32rem) {
+  .scores { margin-inline: 0; }
+  .scores.scores.scores :is(th, td),
+  .scores.scores.scores thead th { padding-inline: 0.5rem; font-size: 0.76rem; white-space: nowrap; }
+  .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Three cards: the input gets a row of its own. */
+  .stage > :first-child:nth-last-child(3) { grid-column: 1 / -1; padding-inline: 20%; }
+}
+@container (min-width: 60rem) {
+  .stage { grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-template-columns: none; }
+  .stage > :first-child:nth-last-child(3) { grid-column: auto; padding-inline: 0.65rem; }
+}

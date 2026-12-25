@@ -1,0 +1,32 @@
+[
+  {
+    "id": "local-outlier-factor",
+    "page": "neighbors/localOutlierFactor",
+    "title": "Local Outlier Factor on clusters of different density",
+    "summary": "Change the neighborhood size and the contamination, add your own points, and see which observations LOF flags. Switch to Isolation Forest or Elliptic Envelope to compare detectors on the same data."
+  },
+  {
+    "id": "elliptic-envelope",
+    "page": "covariance/ellipticEnvelope",
+    "title": "Elliptic Envelope boundary",
+    "summary": "See the robust ellipse that separates inliers from outliers, then switch to curved or multi-cluster data to see where the Gaussian assumption fails."
+  },
+  {
+    "id": "min-cov-det",
+    "page": "covariance/minCovDet",
+    "title": "Robust and empirical covariance under contamination",
+    "summary": "Raise the share of outliers and compare the ellipse of the Minimum Covariance Determinant with the ordinary empirical covariance, which the outliers stretch."
+  },
+  {
+    "id": "covariance-estimators",
+    "page": "covariance/covarianceEstimators",
+    "title": "Covariance estimates from few samples",
+    "summary": "Draw a small sample from a known eight-variable distribution and compare how close the empirical, shrunk, Ledoit-Wolf, OAS and GraphicalLasso estimates come to the truth."
+  },
+  {
+    "id": "isolation-forest-paths",
+    "page": "playground/isolation-forest",
+    "title": "Random cuts that isolate a point",
+    "summary": "Select a point and step through the random cuts that separate it from the rest: outliers far from the data tend to be alone after a few cuts, typical points after many. Change the number of trees and the contamination to see what each one does to the scores and labels."
+  }
+]

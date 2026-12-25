@@ -76,6 +76,8 @@ Raw tabular inputs rarely enter a machine learning estimator unchanged. Distance
 
 All scalers, normalizers, encoders, `SimpleImputer`, `VarianceThreshold`, and `SelectKBest` live under `import { utils } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes, and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, What scaling does to k-nearest neighbors, powered by @kanaries/ml. Monthly income in dollars and age in years, with one wrong income in the training data. Choose a scaler, move the wrong value, and compare the picture that a distance sees with the accuracy of KNearestNeighbors on new customers. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/preprocessing).
+
 ## Quick start example
 
 ```ts
@@ -159,6 +161,8 @@ Standard scaling and one-hot encoding break down on three common tabular feature
 
 `@kanaries/ml` exports `utils.SplineTransformer`, `utils.TargetEncoder`, and `utils.MultiLabelBinarizer` in pure TypeScript for browser and Node.js pipelines. All three integrate seamlessly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Spline features for a curve, target encoding for categories, powered by @kanaries/ml. Change the knots and the degree of SplineTransformer to see how a linear model follows a curve. Switch to TargetEncoder to see why encoding the training rows with their own targets finds a relation that is not there. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/advancedPreprocessing).
+
 ## Quick start
 
 ```ts
@@ -241,6 +245,8 @@ Accuracy metrics tell you *how well* a model performs, but product teams, audito
 
 `@kanaries/ml` exposes `utils.permutationImportance` and `utils.partialDependence` in pure TypeScript for browser dashboards and Node.js analytics jobs—making it straightforward to render live feature-importance bar charts and PDP response curves alongside client-side models.
 
+> The HTML version includes an interactive demo, Importance and partial dependence against a known function, powered by @kanaries/ml. The target is 2 · x1 + 1.5 · x2² plus noise, and x3 has no effect. Compare what permutation importance and the partial dependence curve say about a random forest, gradient boosting and a straight-line model that cannot learn x2². [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/inspection).
+
 ## Quick start
 
 ```ts
@@ -315,6 +321,8 @@ Because `trainTestSplit` accepts a deterministic `randomState` seed, experiments
 ## JavaScript implementation
 
 `@kanaries/ml` exports generic sampling helpers under `utils.Sampling`. Because both helpers operate on generic TypeScript arrays (`X[]`, `Y[]`), you can split raw `string[]` text corpora, structured objects, or numeric `number[][]` matrices with full type preservation.
+
+> The HTML version includes an interactive demo, Which rows trainTestSplit holds out, powered by @kanaries/ml. Split 60 rows that are sorted by class with different test sizes and seeds, turn shuffling off, and see how much the accuracy on the test rows depends on the split. Switch to std to draw random subsets of an array. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/sampling).
 
 ## Quick start example
 
@@ -399,6 +407,8 @@ Model selection utilities estimate model quality across data splits and search o
 ## JavaScript implementation
 
 `@kanaries/ml` exports these helpers under `utils.ModelSelection`, enabling cross-validation workflows inside browser analysis tools and Node.js services. To visually compare `KFold`, `StratifiedKFold`, `GroupKFold`, `StratifiedGroupKFold`, `GroupShuffleSplit`, and `TimeSeriesSplit` fold-by-fold—and audit class drift, entity leakage, and temporal lookahead—open the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
+
+> The HTML version includes an interactive split visualizer. You can compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit, and check each fold for class drift and leakage. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/modelSelection).
 
 ## Quick start example
 
@@ -535,6 +545,8 @@ Standard random K-Fold and train/test splits silently leak information whenever 
 
 `@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds. To see entity leakage side-by-side against `KFold` and `StratifiedKFold` on repeated-entity timelines, explore the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
 
+> The HTML version includes an interactive split visualizer. You can compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit, and check each fold for class drift and leakage. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/groupSplitters).
+
 ## Quick start example
 
 ```ts
@@ -620,6 +632,8 @@ Decision trees, split-quality diagnostics, and exploratory data checks all rely 
 ## JavaScript implementation
 
 `@kanaries/ml` exposes these zero-dependency helpers under `utils.Stat` for both browser and Node.js codebases, so custom tree diagnostics, interactive educational demos, and data-profiling panels can share the same tested math routines used internally by the library.
+
+> The HTML version includes an interactive demo, Entropy and Gini impurity of a split, mean and mode of a list, powered by @kanaries/ml. Edit the class counts of two child nodes and read the information gain from the entropy or Gini curve. Switch to mean and mode to type your own numbers and see how far one extreme value moves each of them. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/stat).
 
 ## Quick start example
 

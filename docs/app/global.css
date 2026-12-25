@@ -110,6 +110,17 @@
   }
 }
 
+/* Long API names in running text must not widen the page on a phone. */
+.prose :not(pre) > code,
+main h1 {
+  overflow-wrap: anywhere;
+}
+
+/* `anywhere` would let table columns shrink until every API name breaks. Tables scroll instead. */
+.prose :is(td, th) code {
+  overflow-wrap: normal;
+}
+
 html[data-tool-embed='true'] header#nd-nav,
 html[data-tool-embed='true'] #nd-subnav {
   display: none !important;

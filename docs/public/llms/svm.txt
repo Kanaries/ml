@@ -150,7 +150,7 @@ constructor(props: SVCProps = {})
 
 - `C` (number, default `1`): regularization strength, inversely proportional to the margin softness
 - `kernel` ('linear' | 'rbf' | 'poly' | 'sigmoid', default `'rbf'`): kernel type
-- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n_features x Var(X)), `'auto'` = 1 / n_features
+- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n\_features x Var(X)), `'auto'` = 1 / n\_features
 - `degree` (number, default `3`): degree of the polynomial kernel
 - `coef0` (number, default `0`): independent term of the `poly` and `sigmoid` kernels
 - `tol` (number, default `1e-3`): KKT-violation tolerance for SMO convergence
@@ -199,6 +199,12 @@ Feasibility constraint: `nu` must satisfy `nu <= 2 * min(n+, n-) / n` for every 
 @kanaries/ml makes NuSVC available in JavaScript for teams that want SVM-style classification with `nu` controlling model behavior instead of tuning only through `C`. This is useful in experimentation-heavy JS workflows where hyperparameter semantics need to match an existing Python or scikit-learn mental model.
 
 Keeping NuSVC in the same TypeScript runtime also makes it easier to compare linear and kernel SVM variants inside one application stack.
+
+## NuSVC decision boundary
+
+With the RBF kernel, raise `nu` on the two moons and count the circled support vectors: their share of the training points stays at or above `nu`. Switch the kernel to linear to see the curve disappear.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/svm/NuSVC).
 
 ## Quick start
 
@@ -314,6 +320,12 @@ This algorithm is especially useful when:
 @kanaries/ml includes Linear SVC in JavaScript for classification tasks that need margin-based decision boundaries but still want the simplicity of a linear model. This is useful for TypeScript services and browser tools working with high-dimensional but still relatively lightweight feature vectors.
 
 Because it stays in the JS runtime, teams can integrate feature extraction, decision logic, and linear classification into the same application layer without additional serving infrastructure.
+
+## Linear SVC decision boundary
+
+Circled points lie inside the margin or on the wrong side, and only they add loss. With `C` at 1, add two or three class 1 points in the lower right corner, far on their own side. They get no circle, and the boundary hardly moves. Select Ridge Classifier with the same points to see a line that they do pull.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/svm/LinearSVC).
 
 ## Quick start
 

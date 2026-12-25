@@ -22,6 +22,8 @@ The **`KMath`** module packages `@kanaries/ml`'s lightweight, zero-dependency nu
 
 Import helpers from `import { KMath } from '@kanaries/ml'` in browser and Node.js codebases. Every function operates on standard JavaScript `number[]` arrays and explicitly distinguishes **sample** (`n - 1` denominator: `varSample`, `SDSample`) from **population** (`n` denominator: `varPopulation`, `SDPopulation`) estimators so results match NumPy (`ddof=1` vs `ddof=0`) cleanly.
 
+> The HTML version includes an interactive demo, Run the KMath statistics, powered by @kanaries/ml. Edit a list of numbers and compare the sample and population variance, find outliers with z-scores, or see that correlation ignores the unit of measurement while covariance does not. [Open the HTML page](https://ml.kanaries.net/docs/apis/KMath).
+
 ## Quick start example
 
 ```ts

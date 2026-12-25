@@ -1,6 +1,8 @@
 .root {
   /* Each playground sets its own dark accent, which needs light text in both themes. */
   --tool-accent-foreground: #fff;
+  /* API pages embed these playgrounds in a column that is narrower than the window. */
+  container-type: inline-size;
   padding: clamp(0.7rem, 2vw, 1.25rem);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
@@ -181,7 +183,8 @@
   font-weight: 750;
 }
 
-.axisText {
+.axisText,
+.loadingLabel {
   fill: var(--color-fd-muted-foreground);
   font: 10px ui-monospace, Menlo, monospace;
 }
@@ -239,7 +242,7 @@
   grid-column: 1 / -1;
 }
 
-@media (max-width: 880px) {
+@container (max-width: 760px) {
   .workspace,
   .chartGrid {
     grid-template-columns: 1fr;
@@ -252,4 +255,9 @@
   .canvas,
   .card { padding: 0.7rem; }
   .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The charts are drawn 500 to 600 units wide and shrink with the column. */
+@container (max-width: 480px) {
+  .axisText { font-size: 17px; }
 }

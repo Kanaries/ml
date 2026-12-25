@@ -4,6 +4,7 @@ description: Detect anomalies in JavaScript and TypeScript with IsolationForest 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { IsolationForestDemo } from '@/components/demo/lazyPlaygrounds';
 
 # Isolation Forest in JavaScript
 
@@ -22,6 +23,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Isolation Forest in JavaScript for anomaly detection features that need to run inside a product, a browser-based monitoring view, or a Node.js scoring service. That is useful when you want outlier detection near the application layer, for example in fraud heuristics, telemetry triage, or unusual-behavior alerts.
 
 Keeping anomaly scoring in JS makes it easier to connect feature extraction, threshold logic, and downstream product actions without introducing a Python serving dependency.
+
+<IsolationForestDemo />
 
 ## Quick start
 

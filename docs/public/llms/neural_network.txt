@@ -26,7 +26,7 @@ This module is a strong fit when:
 
 `@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
 
-If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow\.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
 
 ## Quick navigation
 
@@ -75,6 +75,12 @@ An MLP classifier is a strong fit when:
 `@kanaries/ml` ships a pure TypeScript implementation of `MLPClassifier` under the `NeuralNetwork` namespace that runs in browsers, Node.js, and serverless edge runtimes with zero native dependencies. It mirrors scikit-learn's stochastic training path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight regularization `alpha`, learning-rate schedules, and early stopping) while integrating cleanly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md).
 
 Always standardize continuous input features with `utils.Preprocessing.StandardScaler` before fitting `MLPClassifier` so gradients stay well-conditioned across columns of different magnitudes.
+
+## MLP decision boundary
+
+Set one hidden unit to get a straight line on the two moons, then add units and watch the boundary bend. Leave the epoch limit at 300: the hatched area, where the network is less than 75% sure, stays narrow even far from the training points.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier).
 
 ## Quick start
 
@@ -214,6 +220,12 @@ An MLP regressor is well suited when:
 
 Because gradient-based networks are sensitive to feature scale, wrap `MLPRegressor` behind `utils.Preprocessing.StandardScaler` in a [`Pipeline`](/docs/apis/pipeline/index.html.md) whenever input columns have different units or ranges.
 
+## Interactive MLPRegressor playground
+
+Change the number of hidden units and the activation, and watch one hidden layer of `NeuralNetwork.MLPRegressor` fit the points again. The metrics show how many epochs the training took.
+
+> The HTML version includes an interactive Multi-Layer Perceptron Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor).
+
 ## Quick start
 
 ### MLPRegressor: Python and JavaScript / TypeScript
@@ -341,6 +353,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Bernoulli RBM in JavaScript for feature learning workflows where latent binary representations are useful before a downstream classifier or recommender. This is relevant for experimentation-heavy products and Node.js pipelines that want learned hidden features without leaving TypeScript.
 
 Because RBMs are usually part of a broader preprocessing or exploration pipeline, keeping them in JS makes it easier to chain transformation, visualization, and downstream modeling in one place.
+
+> The HTML version includes an interactive demo, What the hidden units of a BernoulliRBM learn, powered by @kanaries/ml. Train two hidden units on noisy copies of two bit patterns and see that their probabilities separate the patterns without labels. Then damage a pattern and let the model reconstruct it. [Open the HTML page](https://ml.kanaries.net/docs/apis/neural_network/bernoulliRBM).
 
 ## Quick start
 

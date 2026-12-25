@@ -25,6 +25,8 @@ Many linear and margin-based classifiers are formulated naturally for binary cla
 
 Both wrappers extend `ClassifierBase`, clone the prototype estimator per subproblem without mutating it, support nested `estimator__param` addressing in `setParams()` (making them tunable inside `GridSearchCV` and [`Pipeline`](/docs/apis/pipeline/index.html.md)), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, OneVsRestClassifier and OneVsOneClassifier on the same classes, powered by @kanaries/ml. Choose how many classes there are, how they are arranged and which binary classifier is wrapped. See the regions of both strategies side by side, how many binary models each one trains, where the two disagree and how many held-out points each gets right. [Open the HTML page](https://ml.kanaries.net/docs/apis/multiclass).
+
 ## Quick start example
 
 ### OneVsRestClassifier & OneVsOneClassifier: Python and JavaScript / TypeScript

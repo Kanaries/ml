@@ -77,6 +77,12 @@ GaussianNB is an excellent choice when:
 
 `@kanaries/ml` exposes `Bayes.GaussianNB` in pure TypeScript for browser and Node.js runtimes. It supports custom class `priors` and scikit-learn's `varSmoothing` stabilizer (which adds a tiny fraction of the largest feature variance to every variance estimate so zero-variance features never cause division by zero). It composes cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Gaussian Naive Bayes decision boundary
+
+The two blobs are tilted, but Gaussian Naive Bayes estimates each feature on its own and cannot represent a tilt. Change the prior or the variance smoothing, read the held-out accuracy, then select Quadratic Discriminant Analysis to see what the ignored correlation was worth.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/gaussianNB).
+
 ## Quick start example
 
 ```ts
@@ -156,6 +162,8 @@ Use `MultinomialNB` when:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Bayes.MultinomialNB` in pure TypeScript for browser and Node.js applications. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) inputs, plugs directly after `FeatureExtraction.TfidfVectorizer` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Spam filter with the evidence of each word, powered by @kanaries/ml. Type a message and see how much each word speaks for spam or for normal mail. Change the smoothing alpha, edit the training messages, and check what happens to words the model has never seen. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/multinomialNB).
 
 ## Quick start example
 
@@ -237,6 +245,8 @@ Use `ComplementNB` when:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Bayes.ComplementNB` in pure TypeScript for browsers and Node.js. Like `MultinomialNB`, it supports both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) matrices, integrates directly with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Finding a rare class, powered by @kanaries/ml. Make one of four support-ticket classes up to 20 times rarer than the others and compare how many of its held-out tickets ComplementNB and MultinomialNB still find, and at what precision. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/complementNB).
 
 ## Quick start example
 
@@ -324,6 +334,8 @@ It is often used for fast classification tasks such as keyword detection, binary
 @kanaries/ml exposes Bernoulli Naive Bayes as a pure JavaScript and TypeScript estimator, which is useful when your feature extraction already happens in the browser or in a Node.js request pipeline. You can keep boolean features, keyword flags, or binary event signals inside the same JS application without handing them off to a separate Python service.
 
 That makes this implementation a good fit for lightweight text classification, rule-assisted scoring, and product features where simple probabilistic models need to run close to the UI or application logic.
+
+> The HTML version includes an interactive demo, Absent words count too, powered by @kanaries/ml. Classify the same message with BernoulliNB and MultinomialNB. See how much the missing words add to the BernoulliNB result and which ones weigh most, then repeat a word to see that only MultinomialNB reacts. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/bernoulliNB).
 
 ## Quick start
 
@@ -446,6 +458,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Categorical Naive Bayes for JavaScript applications that work with encoded categories, product states, or structured form inputs. This is useful when the entire preprocessing pipeline, including category mapping and inference, already lives in TypeScript.
 
 Instead of routing categorical classification through a Python microservice, teams can keep integer-encoded features and prediction logic in the same browser or Node.js runtime that serves the product.
+
+> The HTML version includes an interactive demo, Weather table with likelihoods per attribute, powered by @kanaries/ml. Pick the outlook, temperature, humidity and wind of a day and see the class probabilities with the likelihood tables behind them. Change alpha to see how smoothing treats values that never occurred with a class. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/categoricalNB).
 
 ## Quick start
 

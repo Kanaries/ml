@@ -4,6 +4,7 @@ description: Apply different scalers, encoders, or transformers to specific feat
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -16,6 +17,8 @@ Real-world tabular datasets rarely treat every column the same way. Some columns
 `ColumnTransformer` in `@kanaries/ml` mirrors `sklearn.compose.ColumnTransformer` for JavaScript and TypeScript environments using zero-based numeric column indices (`number[]`). It is exported both at the root (`import { ColumnTransformer } from '@kanaries/ml'`) and under `MLPipeline`.
 
 Because `ColumnTransformer` extends `BaseEstimator`, it supports `getParams()`, nested `name__param` updates via `setParams()`, deep `clone()`, and full JSON serialization via `toJSON()` and [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="column-transformer" />
 
 ## Quick start example
 

@@ -4,6 +4,7 @@ description: Fit monotonic non-decreasing or non-increasing 1D curves in JavaScr
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { RegressionPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -20,6 +21,12 @@ Common applications include:
 `@kanaries/ml` provides `Isotonic.IsotonicRegression` and the `O(n)` active-set Pool-Adjacent-Violators helper `Isotonic.pavaNonDecreasing(y, w)` (a direct TypeScript port of scikit-learn's Best & Chakravarti algorithm).
 
 Because isotonic regression is inherently 1D, `fit()`, `predict()`, and `transform()` accept either a flat `number[]` or a single-column `number[][]` matrix so it composes effortlessly with [`Pipeline`](/docs/apis/pipeline) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer). Tied `x` values are merged via weighted averages, and fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Interactive isotonic regression playground
+
+Raise the noise to see `Isotonic.IsotonicRegression` pool points that break the order into flat steps. Then choose the wave, which is not monotone, to see what the order constraint costs. The metrics count the distinct levels of the fit.
+
+<RegressionPlayground algorithm="isotonic" />
 
 ## Quick start example
 

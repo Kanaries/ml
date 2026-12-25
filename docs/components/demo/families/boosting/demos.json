@@ -1,0 +1,8 @@
+[
+  {
+    "id": "gradient-boosting",
+    "page": "playground/gradient-boosting",
+    "title": "Gradient boosting, one tree at a time",
+    "summary": "Step through up to 100 boosting rounds and see the ensemble prediction, the residuals each new tree is fitted to, and that tree. Change the learning rate, the tree depth, or the lambda of XGBoostRegressor, and find the round where the holdout error is lowest."
+  }
+]
