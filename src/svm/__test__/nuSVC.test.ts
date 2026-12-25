@@ -89,4 +89,12 @@ describe('NuSVC (SMO, nu-SVM)', () => {
         }
         expect(clf.predict(probe)).toEqual(before);
     });
+
+    test('a class pair without a finite solution leaves the model unfitted', () => {
+        // classes 0 and 1 work with nu = 0.5; the single row of class 2 does not
+        const X = [[0, 0], [1, 0], [2, 0], [5, 0], [6, 0], [7, 0], [20, 0]];
+        const clf = new NuSVC({ nu: 0.5, kernel: 'linear' });
+        expect(() => clf.fit(X, [0, 0, 0, 1, 1, 1, 2])).toThrow(expect.objectContaining({ name: 'InvalidParameterError', message: expect.stringContaining('NuSVC has no finite solution') }));
+        expect(() => clf.predict(X)).toThrow();
+    });
 });

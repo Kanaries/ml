@@ -52,6 +52,12 @@ const CHANGED: Record<string, Record<string, (saved: any) => unknown>> = {
     IsolationForest: { predict: (labels: number[]) => labels.map(label => (label === 1 ? -1 : 1)) },
 };
 
+/**
+ * Models that draw their predictions at random, so that the new sequence of a
+ * seed changes them. Only the shape and the set of possible values compare.
+ */
+const REDRAWN = new Set(['DummyClassifier']);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -80,7 +86,14 @@ describe('models saved by 1.2.0', () => {
                     const call = (revived as unknown as Record<string, (X?: number[][]) => unknown>)[method];
                     expect(typeof call).toBe('function');
                     const result = method.startsWith('get') ? call.call(revived) : call.call(revived, X);
-                    expectClose(result, expected, `${name}.${method} (${version})`);
+                    if (REDRAWN.has(name)) {
+                        const values = (rows: unknown) => Array.from(new Set((rows as unknown[]).map(row => JSON.stringify(row)))).sort();
+                        expect(result).toHaveLength((expected as unknown[]).length);
+                        expect(values(expected)).toEqual(expect.arrayContaining(values(result)));
+                        expectClose(result, call.call(loaded, X), `${name}.${method} (${version}, repeated)`);
+                    } else {
+                        expectClose(result, expected, `${name}.${method} (${version})`);
+                    }
                 }
             }
         });

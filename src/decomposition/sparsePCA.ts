@@ -1,14 +1,36 @@
 import { PCA } from './pca';
-import { dot, matVecMul, normalizeOrNull, outer } from '../algebra/eigen';
+import { dot, matVecMul, norm2, normalizeOrNull, outer } from '../algebra/eigen';
 import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
-import { createRandomGenerator } from '../utils/random';
+import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
 export interface SparsePCAProps {
     nComponents?: number | null;
     alpha?: number;
     maxIter?: number;
     tol?: number;
+}
+
+/** Reduces every entry by alpha towards zero; null when nothing is left. */
+function shrink(v: number[], alpha: number): number[] | null {
+    return normalizeOrNull(v.map(x => Math.sign(x) * Math.max(Math.abs(x) - alpha, 0)));
+}
+
+/**
+ * First step of the power iteration on the symmetric matrix A. The leading
+ * eigenvector leads to the strongest component. When alpha removes all of it,
+ * the column of A with the largest norm is the last resort: no unit vector v
+ * gives A v a larger entry, so null means that every start shrinks to zero.
+ */
+function firstStep(A: number[][], alpha: number): number[] | null {
+    const leading = symmetricEigDecomposition(A).vectors[0];
+    const fromLeading = shrink(matVecMul(A, leading), alpha);
+    if (fromLeading !== null) {
+        return fromLeading;
+    }
+    const largest = A.reduce((best, column) => (norm2(column) > norm2(best) ? column : best));
+    const start = normalizeOrNull(largest);
+    return start === null ? null : shrink(matVecMul(A, start), alpha);
 }
 
 export class SparsePCA extends PCA {
@@ -69,37 +91,20 @@ export class SparsePCA extends PCA {
         }
         const k = this.nComponents === null ? nFeatures : Math.min(this.nComponents, nFeatures);
         const A = cov.map(row => row.slice());
-        const rand = createRandomGenerator(1);
         this.components = [];
         this.explainedVariance = [];
         for (let c = 0; c < k; c++) {
-            // seeded pseudo-random initialization: deterministic, but avoids
-            // starting on an exact eigenvector (e.g. the uniform vector for
-            // perfectly anti-correlated features), which stalls the iteration
-            let v: number[] | null = null;
-            while (v === null) {
-                v = normalizeOrNull(new Array(nFeatures).fill(0).map(() => rand() * 2 - 1));
+            let v = firstStep(A, this.alpha);
+            if (v === null) {
+                throw new Error('alpha too large: all loadings shrank to zero');
             }
-            let updated = false;
-            for (let iter = 0; iter < this.maxIter; iter++) {
-                const oldV = v.slice();
-                const Av = matVecMul(A, v);
-                for (let i = 0; i < Av.length; i++) {
-                    const sign = Av[i] >= 0 ? 1 : -1;
-                    const val = Math.max(Math.abs(Av[i]) - this.alpha, 0);
-                    Av[i] = sign * val;
-                }
-                const next = normalizeOrNull(Av);
+            for (let iter = 1; iter < this.maxIter; iter++) {
+                const next = shrink(matVecMul(A, v), this.alpha);
                 if (next === null) {
-                    if (!updated) {
-                        // never silently return the dense random init vector
-                        throw new Error('alpha too large: all loadings shrank to zero');
-                    }
                     break;
                 }
+                const diff = norm2(next.map((x, i) => x - v![i]));
                 v = next;
-                updated = true;
-                const diff = Math.sqrt(v.reduce((s, val, i) => s + (val - oldV[i]) ** 2, 0));
                 if (diff < this.tol) {
                     break;
                 }

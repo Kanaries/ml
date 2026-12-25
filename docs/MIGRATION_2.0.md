@@ -19,7 +19,10 @@ These changes give different results without an error.
 | `LinearSVC`, `LinearSVR` intercept | hardly penalized | penalized like a coefficient, as in scikit-learn | `interceptScaling: 10` weakens the penalty |
 | `DecisionTreeClassifier`, `ExtraTreeClassifier` | `criterion: 'entropy'` | `criterion: 'gini'` | `criterion: 'entropy'` |
 | `RandomForestClassifier`, `BaggingClassifier` | majority of the trees' labels | average of the trees' probabilities | none |
-| Trees, forests, bagging and `IsolationForest` with a `randomState` | | the same seed gives other trees, so predictions and `anomalyScore` change after a refit | none; load the saved model |
+| Everything with a `randomState`: splits, folds, generated data, models | small seeds began with a number close to 0, so `trainTestSplit` put the first row in the test set for almost every seed below 50 | the seed is mixed first, so **the same seed gives another split, dataset or model** | none; store the split, or load the saved model |
+| Trees, forests, bagging and `IsolationForest` with a `randomState` | | the trees are also built in another order, so predictions and `anomalyScore` change after a refit | none; load the saved model |
+| `LocallyLinearEmbedding` | an approximation that depended on `randomState` and could be far off | the exact eigenvectors, as in scikit-learn with `eigen_solver='dense'`; `reg` applies only to the local weights and `randomState` has no effect. Slower above a few hundred rows | none |
+| `SparsePCA` | started from one fixed random vector, and often threw *alpha too large* | starts from the leading eigenvector; throws only when no loading can survive `alpha` | none |
 | `OneVsRestClassifier` around a classifier that had only `predict` (`LinearSVC`, `RidgeClassifier`, `KNearestNeighbors`, `DecisionTreeClassifier`, ...) | the first class whose member says yes | the class with the highest score | none; saved models keep the old rule |
 | `QuantileRegressor` | could stop far from the optimum | an exact simplex method; `tol` and `maxIter` hardly matter | none |
 | `maxDepth: null` of `GradientBoosting*` | 3 | no limit | leave it out |
@@ -47,6 +50,9 @@ These errors have a name you can test for: `InvalidParameterError`,
 - **Limits of trees.** `maxDepth` must be an integer of at least 1, or `null` for
   no limit; `minSamplesSplit` an integer of at least 2.
 - **`KMeans` with more clusters than samples.**
+- **`NuSVC` without a finite solution**, usually because `nu` is at the largest
+  value the class sizes allow. 1.x predicted one class for every row.
+- **`LocallyLinearEmbedding` with `nComponents` not below the number of samples.**
 - **Values that made no sense**, such as `weights: 'foo'`, `nEstimators: 0` or
   `learningRate: 0`.
 
@@ -110,7 +116,9 @@ names as `Base.ParamsInput<Ensemble.RandomForestClassifierProps>`, or rename its
 
 `loadModel()` reads files written by 1.x. A test loads models of every 1.2.0
 estimator, saved by that release, and compares their results with the ones
-1.2.0 gave; they are equal, apart from the `IsolationForest` labels above. A
+1.2.0 gave; they are equal, apart from the `IsolationForest` labels above and
+`DummyClassifier` with the strategy `stratified` or `uniform`, which draws other
+random labels from the same seed. A
 parameter value that 2.0 refuses, such as `max_depth: 0`, is replaced by the
 nearest valid one or by the one 1.x used in its place, which matters only if you
 fit the model again.

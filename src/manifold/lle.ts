@@ -1,13 +1,16 @@
 import { Inverse } from '../algebra';
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base/transformer';
 import { registerEstimator, resolveProps, Params } from '../base/estimator';
 import type { ParamsInput } from '../base/params';
-import { createRandomGenerator } from '../utils/random';
+import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
 export interface LocallyLinearEmbeddingProps {
     nNeighbors?: number;
     nComponents?: number;
+    /** regularizes the reconstruction weights, relative to the trace of each local Gram matrix */
     reg?: number;
+    /** has no effect: the solver is exact. Accepted so that existing code and saved models keep working */
     randomState?: number;
 }
 
@@ -47,40 +50,6 @@ export class LocallyLinearEmbedding extends TransformerBase {
         let s = 0;
         for (let i = 0; i < a.length; i++) s += a[i] * b[i];
         return s;
-    }
-
-    private static matVecMul(A: number[][], v: number[]): number[] {
-        return A.map(r => LocallyLinearEmbedding.dot(r, v));
-    }
-
-    private static normalize(v: number[]): number[] {
-        const n = Math.sqrt(LocallyLinearEmbedding.dot(v, v));
-        return v.map(x => x / n);
-    }
-
-    private static outer(v1: number[], v2: number[]): number[][] {
-        const res: number[][] = [];
-        for (let i = 0; i < v1.length; i++) {
-            res.push([]);
-            for (let j = 0; j < v2.length; j++) res[i].push(v1[i] * v2[j]);
-        }
-        return res;
-    }
-
-    private static cloneMatrix(A: number[][]): number[][] {
-        return A.map(r => r.slice());
-    }
-
-    private static powerIteration(A: number[][], rng: () => number, iter: number = 100): { value: number; vector: number[] } {
-        let v: number[] = Array(A.length).fill(0).map(() => rng());
-        v = LocallyLinearEmbedding.normalize(v);
-        for (let i = 0; i < iter; i++) {
-            const Av = LocallyLinearEmbedding.matVecMul(A, v);
-            v = LocallyLinearEmbedding.normalize(Av);
-        }
-        const Av = LocallyLinearEmbedding.matVecMul(A, v);
-        const value = LocallyLinearEmbedding.dot(v, Av);
-        return { value, vector: v };
     }
 
     private distance(a: number[], b: number[]): number {
@@ -138,56 +107,30 @@ export class LocallyLinearEmbedding extends TransformerBase {
     public fit(X: number[][]): void {
         this.trainX = X;
         const n = X.length;
-        const W: number[][] = [];
-        for (let i = 0; i < n; i++) W.push(new Array(n).fill(0));
+        if (this.nComponents >= n) throw new InvalidParameterError('nComponents must be less than the number of samples');
+        // M = (I - W)'(I - W), added up from the few non-zero entries of each row of I - W
+        const M: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
         for (let i = 0; i < n; i++) {
             const nbrs = this.neighbors(X[i], X, i);
-            const w = this.computeWeights(X[i], nbrs);
-            for (let j = 0; j < nbrs.length; j++) {
-                W[i][nbrs[j]] = w[j];
-            }
-        }
-        const B: number[][] = [];
-        for (let i = 0; i < n; i++) {
-            B.push(new Array(n).fill(0));
-            for (let j = 0; j < n; j++) {
-                B[i][j] = -W[i][j];
-            }
-            B[i][i] += 1;
-        }
-        const M: number[][] = [];
-        for (let i = 0; i < n; i++) M.push(new Array(n).fill(0));
-        for (let i = 0; i < n; i++) {
-            for (let j = 0; j < n; j++) {
-                let sum = 0;
-                for (let k = 0; k < n; k++) sum += B[k][i] * B[k][j];
-                M[i][j] = sum;
-            }
-        }
-        for (let i = 0; i < n; i++) M[i][i] += this.reg;
-        let invM = Inverse.elementary(M);
-        if (invM === false) throw new Error('failed to invert matrix');
-        const A = LocallyLinearEmbedding.cloneMatrix(invM as number[][]);
-        const rng = createRandomGenerator(this.randomState);
-        const eigenVecs: number[][] = [];
-        for (let c = 0; c < this.nComponents + 1; c++) {
-            const { value, vector } = LocallyLinearEmbedding.powerIteration(A, rng, 200);
-            eigenVecs.push(vector.slice());
-            const outer = LocallyLinearEmbedding.outer(vector, vector);
-            for (let i = 0; i < n; i++) {
-                for (let j = 0; j < n; j++) {
-                    A[i][j] -= value * outer[i][j];
+            const columns = [i, ...nbrs];
+            const values = [1, ...this.computeWeights(X[i], nbrs).map(w => -w)];
+            for (let p = 0; p < columns.length; p++) {
+                for (let q = 0; q < columns.length; q++) {
+                    M[columns[p]][columns[q]] += values[p] * values[q];
                 }
             }
         }
-        const Y: number[][] = [];
-        for (let i = 0; i < n; i++) {
-            const row: number[] = [];
-            for (let c = 1; c < this.nComponents + 1; c++) {
-                row.push(eigenVecs[c][i]);
-            }
-            Y.push(row);
-        }
+        // The constant vector has eigenvalue 0. The embedding is the next
+        // nComponents eigenvectors, by increasing eigenvalue. The values are
+        // descending here, so they are read from the end.
+        const { vectors } = symmetricEigDecomposition(M);
+        const axes = Array.from({ length: this.nComponents }, (_, c) => {
+            const v = vectors[n - 2 - c];
+            // the sign is arbitrary: make the largest entry positive
+            const largest = v.reduce((best, x) => (Math.abs(x) > Math.abs(best) ? x : best), 0);
+            return largest < 0 ? v.map(x => -x) : v;
+        });
+        const Y = Array.from({ length: n }, (_, i) => axes.map(axis => axis[i]));
         this.trainY = Y;
     }
 

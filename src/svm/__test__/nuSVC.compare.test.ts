@@ -40,3 +40,21 @@ test('larger nu yields more support vectors (matching the sklearn fixture)', () 
     const high = fitCase(0.6).getNSupport().reduce((s: number, v: number) => s + v, 0);
     expect(high).toBeGreaterThan(low);
 });
+
+describe('nu up to its largest feasible value', () => {
+    test.each(data.limits.map((c: any) => [c.name, c]))('%s', (_name: any, c: any) => {
+        const clf = new NuSVC({ nu: c.nu, kernel: c.kernel, gamma: 0.5, tol: 1e-8 });
+        if (c.error) {
+            expect(() => clf.fit(c.X, c.y)).toThrow('NuSVC has no finite solution');
+            expect(() => clf.predict(c.X)).toThrow();
+        } else {
+            clf.fit(c.X, c.y);
+            clf.decisionFunction(c.X).forEach((d, i) => expect(d).toBeCloseTo(c.decision[i], 5));
+        }
+    });
+
+    test('the fixture has both outcomes', () => {
+        expect(data.limits.filter((c: any) => c.error).length).toBeGreaterThan(5);
+        expect(data.limits.filter((c: any) => c.decision).length).toBeGreaterThan(5);
+    });
+});

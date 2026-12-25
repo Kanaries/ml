@@ -150,7 +150,9 @@ describe('MLPClassifier', () => {
             hiddenLayerSizes: [16],
             solver: 'sgd',
             learningRate: 'invscaling',
-            learningRateInit: 0.5,
+            learningRateInit: 1,
+            // the steps shrink fast, so the default patience stops most seeds too early
+            nIterNoChange: 300,
             maxIter: 300,
             randomState: 1,
         });
