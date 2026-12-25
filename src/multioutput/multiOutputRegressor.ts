@@ -1,4 +1,5 @@
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { r2Score } from '../metrics';
 import {
     SingleOutputEstimator,
@@ -31,8 +32,9 @@ export class MultiOutputRegressor extends BaseEstimator {
     private estimator: SingleOutputEstimator;
     private estimators_: SingleOutputEstimator[];
 
-    constructor(props: MultiOutputRegressorProps) {
+    constructor(props: ParamsInput<MultiOutputRegressorProps>) {
         super();
+        props = resolveProps(MultiOutputRegressor, new.target, props);
         const { estimator } = props ?? {};
         this.estimator = validateSingleOutputEstimator(estimator, 'MultiOutputRegressor');
         this.estimators_ = [];
@@ -44,7 +46,7 @@ export class MultiOutputRegressor extends BaseEstimator {
 
     /** Supports own params plus nested `estimator__param` addressing. */
     public setParams(params: Params): this {
-        const { own, nested } = splitEstimatorParams(params, this.constructor.name);
+        const { own, nested } = splitEstimatorParams(params, estimatorName(this));
         if (Object.keys(own).length > 0) {
             super.setParams(own);
         }
@@ -103,4 +105,4 @@ export class MultiOutputRegressor extends BaseEstimator {
         return total / nOutputs;
     }
 }
-registerEstimator('MultiOutputRegressor', MultiOutputRegressor);
+registerEstimator('MultiOutputRegressor', MultiOutputRegressor, { input: 'any', multiOutput: true });

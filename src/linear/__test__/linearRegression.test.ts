@@ -35,9 +35,28 @@ test('two variables', () => {
 });
 
 describe('collinear and near-collinear inputs (QR least squares)', () => {
-    test('exactly collinear features throw an informative error', () => {
+    test('exactly collinear features share the weight, like sklearn', () => {
         const m = new LinearRegression();
-        expect(() => m.fit([[1, 1], [2, 2], [3, 3]], [1, 2, 3])).toThrow(/collinear|singular/i);
+        m.fit([[1, 1], [2, 2], [3, 3]], [1, 2, 3]);
+        m.coef.forEach(weight => expect(weight).toBeCloseTo(0.5, 12));
+        expect(m.intercept).toBeCloseTo(0, 12);
+    });
+
+    test('more features than samples gives the smallest solution', () => {
+        const m = new LinearRegression({ fitIntercept: false });
+        m.fit([[3, 0, 4]], [10]);
+        expect(m.coef).toEqual([expect.closeTo(1.2, 12), expect.closeTo(0, 12), expect.closeTo(1.6, 12)]);
+    });
+
+    test('an integer sample weight is the same as repeating the row', () => {
+        const X = [[1, 2], [2, 1], [3, 5], [4, 0], [5, 3]];
+        const y = [1, 3, 2, 5, 4];
+        const weighted = new LinearRegression();
+        weighted.fit(X, y, [2, 1, 3, 1, 0]);
+        const repeated = new LinearRegression();
+        repeated.fit([X[0], X[0], X[1], X[2], X[2], X[2], X[3]], [1, 1, 3, 2, 2, 2, 5]);
+        weighted.coef.forEach((weight, j) => expect(weight).toBeCloseTo(repeated.coef[j], 10));
+        expect(weighted.intercept).toBeCloseTo(repeated.intercept, 10);
     });
 
     test('near-collinear features do not silently produce garbage', () => {

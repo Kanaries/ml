@@ -90,10 +90,10 @@ test('predict assigns new points to the nearest fitted center', () => {
     expect(mbk.predict(blobs.X)).toEqual(labels);
 });
 
-test('predict before fit throws; empty fit resets state', () => {
-    expect(() => new MiniBatchKMeans({ nClusters: 2 }).predict([[0, 0]])).toThrow(/fit before predict/);
+test('predict before fit and an empty fit throw', () => {
+    expect(() => new MiniBatchKMeans({ nClusters: 2 }).predict([[0, 0]])).toThrow(/not fitted/);
     const mbk = new MiniBatchKMeans({ nClusters: 2, randomState: 1 });
-    expect(mbk.fitPredict([])).toEqual([]);
+    expect(() => mbk.fitPredict([])).toThrow(/non-empty/);
     expect(mbk.getCentroids()).toBeNull();
 });
 

@@ -1,4 +1,6 @@
-import { ClassifierBase, Params, registerEstimator } from '../base';
+import { InvalidParameterError } from '../base/errors';
+import { ClassifierBase, Params, registerEstimator, resolveProps } from '../base';
+import type { ParamsInput } from '../base/params';
 import { cholesky, solveLower, solveLowerTransposed } from '../discriminant_analysis/linalg';
 import { dot, validateRegressionData } from '../utils/numerics';
 import { kernelMatrix, rbfKernel, RBFKernelOptions, resolveKernel, validateLengthScale, validateQuery } from './common';
@@ -121,15 +123,16 @@ export class GaussianProcessClassifier extends ClassifierBase {
     private classes: number[] = [];
     private posteriors: BinaryPosterior[] = [];
 
-    constructor(props: GaussianProcessClassifierProps = {}) {
+    constructor(props: ParamsInput<GaussianProcessClassifierProps> = {}) {
         super();
+        props = resolveProps(GaussianProcessClassifier, new.target, props);
         this.kernel = resolveKernel(props);
         this.maxIterPredict = props.maxIterPredict ?? 100;
         this.tol = props.tol ?? 1e-8;
         if (!Number.isInteger(this.maxIterPredict) || this.maxIterPredict < 1) {
-            throw new Error('maxIterPredict must be a positive integer');
+            throw new InvalidParameterError('maxIterPredict must be a positive integer');
         }
-        if (!Number.isFinite(this.tol) || this.tol <= 0) throw new Error('tol must be positive and finite');
+        if (!Number.isFinite(this.tol) || this.tol <= 0) throw new InvalidParameterError('tol must be positive and finite');
     }
 
     public getParams(): Params {

@@ -36,14 +36,14 @@ function weightedChoice(masses: number[], r: number): number {
 /**
  * Initialize cluster centers according to the kmeans++ strategy.
  * @param X samples matrix
- * @param n_clusters number of clusters
+ * @param nClusters number of clusters
  * @param sampleWeight weights for each sample
  * @param randomState optional random generator
  * @returns selected centers and their indices
  */
 export function kmeansPlusPlus(
     X: number[][],
-    n_clusters: number,
+    nClusters: number,
     sampleWeight?: number[],
     randomState: () => number = Math.random
 ): KMeansPlusPlusResult {
@@ -68,7 +68,7 @@ export function kmeansPlusPlus(
 
     const closestDistSq = X.map((x) => euclideanSquare(x, centers[0]));
 
-    while (centers.length < n_clusters) {
+    while (centers.length < nClusters) {
         const masses: number[] = new Array(nSamples);
         let distSqSum = 0;
         for (let i = 0; i < nSamples; i++) {
@@ -79,7 +79,7 @@ export function kmeansPlusPlus(
             // Remaining probability mass is zero (e.g. all points identical
             // or every distinct point already chosen). Fall back to a
             // weighted pick, allowing repeated centers, so that exactly
-            // n_clusters centers are returned (sklearn-style behaviour).
+            // nClusters centers are returned (sklearn-style behaviour).
             const idx = weightedChoice(weights, randomState() * weightSum);
             centers.push(X[idx]);
             indices.push(idx);

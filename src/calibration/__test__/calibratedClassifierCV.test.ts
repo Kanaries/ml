@@ -1,8 +1,9 @@
 import { CalibratedClassifierCV, SigmoidCalibration } from '../calibratedClassifierCV';
-import { KNearestNeighbors } from '../../neighbors';
+import { NearestCentroid } from '../../neighbors';
 import { logLoss } from '../../metrics';
 import { loadModel } from '../../base/estimator';
-import { GaussianNBProba, MarginClassifier } from './testEstimators';
+import { GaussianNB } from '../../bayes';
+import { MarginClassifier } from './testEstimators';
 
 function lcg(seed: number): () => number {
     let state = seed >>> 0;
@@ -65,7 +66,7 @@ const train = overconfidentData(7, 400);
 const test = overconfidentData(99, 400);
 
 function rawTestLogLoss(): number {
-    const nb = new GaussianNBProba();
+    const nb = new GaussianNB();
     nb.fit(train.X, train.y);
     return logLoss(test.y, nb.predictProba(test.X));
 }
@@ -81,7 +82,7 @@ describe('CalibratedClassifierCV', () => {
     ] as ['sigmoid' | 'isotonic', boolean][])(
         'method=%s ensemble=%s reduces held-out logLoss vs the raw overconfident classifier',
         (method, ensemble) => {
-            const cal = new CalibratedClassifierCV({ estimator: new GaussianNBProba(), method, ensemble, cv: 5 });
+            const cal = new CalibratedClassifierCV({ estimator: new GaussianNB(), method, ensemble, cv: 5 });
             cal.fit(train.X, train.y);
             const proba = cal.predictProba(test.X);
             for (const row of proba) {
@@ -96,7 +97,7 @@ describe('CalibratedClassifierCV', () => {
     );
 
     it('predict is the argmax of predictProba over the sorted classes', () => {
-        const cal = new CalibratedClassifierCV({ estimator: new GaussianNBProba(), cv: 5 });
+        const cal = new CalibratedClassifierCV({ estimator: new GaussianNB(), cv: 5 });
         cal.fit(train.X, train.y);
         const proba = cal.predictProba(test.X);
         const pred = cal.predict(test.X);
@@ -110,7 +111,7 @@ describe('CalibratedClassifierCV', () => {
     it('handles multiclass problems one-vs-rest with normalized rows', () => {
         const data = multiclassData(3, 60);
         for (const method of ['sigmoid', 'isotonic'] as const) {
-            const cal = new CalibratedClassifierCV({ estimator: new GaussianNBProba(), method, cv: 3 });
+            const cal = new CalibratedClassifierCV({ estimator: new GaussianNB(), method, cv: 3 });
             cal.fit(data.X, data.y);
             const proba = cal.predictProba(data.X);
             for (const row of proba) {
@@ -136,18 +137,18 @@ describe('CalibratedClassifierCV', () => {
     });
 
     it('rejects a base classifier with neither predictProba nor decisionFunction', () => {
-        // KNN exposes neither predictProba nor decisionFunction
-        const cal = new CalibratedClassifierCV({ estimator: new KNearestNeighbors({ kNeighbors: 3 }), cv: 3 });
+        // NearestCentroid exposes neither predictProba nor decisionFunction
+        const cal = new CalibratedClassifierCV({ estimator: new NearestCentroid(), cv: 3 });
         expect(() => cal.fit(train.X, train.y)).toThrow(/predictProba or decisionFunction/);
     });
 
     it('validates constructor params and fit inputs', () => {
         expect(() => new CalibratedClassifierCV({} as never)).toThrow(/estimator/);
         expect(
-            () => new CalibratedClassifierCV({ estimator: new GaussianNBProba(), method: 'platt' as never }),
+            () => new CalibratedClassifierCV({ estimator: new GaussianNB(), method: 'platt' as never }),
         ).toThrow(/method/);
-        expect(() => new CalibratedClassifierCV({ estimator: new GaussianNBProba(), cv: 1 })).toThrow(/cv/);
-        const cal = new CalibratedClassifierCV({ estimator: new GaussianNBProba(), cv: 3 });
+        expect(() => new CalibratedClassifierCV({ estimator: new GaussianNB(), cv: 1 })).toThrow(/cv/);
+        const cal = new CalibratedClassifierCV({ estimator: new GaussianNB(), cv: 3 });
         expect(() => cal.fit([[1], [2], [3]], [1, 1, 1])).toThrow(/two classes/);
         expect(() => cal.predictProba([[1]])).toThrow(/must be fitted/);
     });
@@ -158,7 +159,7 @@ describe('CalibratedClassifierCV', () => {
     ] as ['sigmoid' | 'isotonic', boolean][])(
         'serialize -> revive -> predictProba parity (method=%s ensemble=%s)',
         (method, ensemble) => {
-            const cal = new CalibratedClassifierCV({ estimator: new GaussianNBProba(), method, ensemble, cv: 5 });
+            const cal = new CalibratedClassifierCV({ estimator: new GaussianNB(), method, ensemble, cv: 5 });
             cal.fit(train.X, train.y);
             const revived = loadModel(JSON.stringify(cal)) as CalibratedClassifierCV;
             expect(revived.constructor).toBe(CalibratedClassifierCV);

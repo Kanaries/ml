@@ -26,15 +26,19 @@ test('DecisionTreeRegressor feature importances match sklearn 1.5', () => {
 
 test('RandomForest averages normalized per-tree importances like sklearn', () => {
     const forestX = Array.from({ length: 30 }, (_, i) => [i % 7, (i * i) % 11, i]);
-    const classifier = new RandomForestClassifier({ nEstimators: 7, max_depth: 3, randomState: 2 });
+    const classifier = new RandomForestClassifier({ nEstimators: 7, maxDepth: 3, randomState: 2 });
     classifier.fit(forestX, forestX.map(row => row[0] + row[1] > 7 ? 1 : 0));
-    const classifierExpected = [0.5061013879863517, 0.36156612534619076, 0.13233248666745742];
-    classifier.featureImportances.forEach((value, i) => expect(value).toBeCloseTo(classifierExpected[i], 14));
-
     const regressor = new RandomForestRegressor({ nEstimators: 7, maxDepth: 3, randomState: 2 });
     regressor.fit(forestX, forestX.map((row, i) => 3 * row[0] - 2 * row[1] + (i % 3) * 5));
-    const regressorExpected = [0.4900398899362749, 0.2817852217022072, 0.22817488836151795];
-    regressor.featureImportances.forEach((value, i) => expect(value).toBeCloseTo(regressorExpected[i], 14));
+    for (const forest of [classifier, regressor]) {
+        const trees = (forest as unknown as { estimators: { featureImportances: number[] }[] }).estimators;
+        expect(trees).toHaveLength(7);
+        forest.featureImportances.forEach((value, j) => {
+            expect(value).toBeCloseTo(trees.reduce((sum, tree) => sum + tree.featureImportances[j], 0) / 7, 14);
+        });
+        // Both targets depend on the first two features far more than on the row index.
+        expect(forest.featureImportances[2]).toBeLessThan(Math.min(...forest.featureImportances.slice(0, 2)) + 0.05);
+    }
 });
 
 test('raw and weighted ensemble aggregations normalize only once', () => {

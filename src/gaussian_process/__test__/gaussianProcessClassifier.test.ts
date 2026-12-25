@@ -18,7 +18,7 @@ test('repeated contradictory observations fit with symmetric probabilities', () 
     const model = new GaussianProcessClassifier();
     model.fit([[0], [0], [0], [0]], [2, 9, 2, 9]);
     expect(model.predictProba([[0], [1]])).toEqual([[0.5, 0.5], [0.5, 0.5]]);
-    expect(model.predictProba([])).toEqual([]);
+    expect(() => model.predictProba([])).toThrow(/non-empty/);
 });
 
 test('multi-class probabilities normalize and a failed refit preserves the previous model', () => {

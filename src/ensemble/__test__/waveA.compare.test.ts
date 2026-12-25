@@ -35,7 +35,7 @@ test('ExtraTreesClassifier fits the parity fixture and exposes normalized import
     expect(accuracy).toBeGreaterThan(.98);
     expect(model.featureImportances).toHaveLength(3);
     expect(model.featureImportances.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 10);
-    expect(model.getParams().max_features).toBe('all');
+    expect(model.getParams().maxFeatures).toBe('all');
 });
 
 test('ExtraTreesRegressor fits the parity fixture and exposes normalized importances', () => {

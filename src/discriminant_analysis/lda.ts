@@ -1,5 +1,7 @@
+import { InvalidInputError } from '../base/errors';
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { cholesky, jacobiSVD, solveLower, solveLowerTransposed, symmetricEigDecomposition } from './linalg';
 import {
     argmaxRow,
@@ -60,8 +62,9 @@ export class LinearDiscriminantAnalysis extends ClassifierBase {
     private nFeatures: number;
     private fitted: boolean;
 
-    constructor(props: LinearDiscriminantAnalysisProps = {}) {
+    constructor(props: ParamsInput<LinearDiscriminantAnalysisProps> = {}) {
         super();
+        props = resolveProps(LinearDiscriminantAnalysis, new.target, props);
         const { solver = 'svd', shrinkage, priors, nComponents, tol = 1e-4 } = props;
         this.solver = solver;
         this.shrinkage = shrinkage;
@@ -111,7 +114,7 @@ export class LinearDiscriminantAnalysis extends ClassifierBase {
         const classes = sortedUniqueLabels(y);
         const K = classes.length;
         if (K < 2) {
-            throw new Error(`LinearDiscriminantAnalysis: y must contain at least 2 classes, got ${K}`);
+            throw new InvalidInputError(`LinearDiscriminantAnalysis: y must contain at least 2 classes, got ${K}`);
         }
         const labelToIdx = new Map<number, number>();
         classes.forEach((c, i) => labelToIdx.set(c, i));

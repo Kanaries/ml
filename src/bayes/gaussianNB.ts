@@ -1,29 +1,29 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { NaiveBayesBase } from './naiveBayes';
 import { forEachNonZeroInRow, matrixRow, matrixShape, type NumericMatrix } from '../data';
-import { argmax, ensureClassPrior, sortedUniqueLabels, validateMatrix, validateXY } from './utils';
+import { ensureClassPrior } from './utils';
 
 export interface GaussianNBProps {
     priors?: number[] | null;
     varSmoothing?: number;
 }
 
-export class GaussianNB extends ClassifierBase {
-    public readonly acceptedInputKinds = ['dense', 'csr'] as const;
+export class GaussianNB extends NaiveBayesBase {
     private priors: number[] | null;
     private varSmoothing: number;
-    private classes: number[] = [];
     private theta: number[][] = [];
     private variances: number[][] = [];
     private classPrior: number[] = [];
     private epsilon = 1e-9;
-    private fitted = false;
 
-    constructor(props: GaussianNBProps = {}) {
+    constructor(props: ParamsInput<GaussianNBProps> = {}) {
         super();
+        props = resolveProps(GaussianNB, new.target, props);
         const { priors = null, varSmoothing = 1e-9 } = props;
         if (!Number.isFinite(varSmoothing) || varSmoothing < 0) {
-            throw new Error('varSmoothing must be a finite number >= 0');
+            throw new InvalidParameterError('varSmoothing must be a finite number >= 0');
         }
         if (priors) {
             ensureClassPrior(priors, priors.length, 'priors');
@@ -36,10 +36,8 @@ export class GaussianNB extends ClassifierBase {
         return { priors: this.priors, varSmoothing: this.varSmoothing };
     }
 
-    public fit(X: NumericMatrix, y: number[]): void {
-        validateXY(X, y);
-
-        const classes = sortedUniqueLabels(y);
+    public fit(X: NumericMatrix, y: number[], sampleWeight?: number[]): void {
+        const { classes, codes, weights, classCount } = this.encodeTargets(y, sampleWeight);
         const nClasses = classes.length;
         const [nSamples, nFeatures] = matrixShape(X);
         const priors = ensureClassPrior(this.priors, nClasses, 'priors');
@@ -65,83 +63,52 @@ export class GaussianNB extends ClassifierBase {
 
         this.theta = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
         this.variances = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
-        const classCount = new Array(nClasses).fill(0);
-        const classIndex = new Map<number, number>();
-        classes.forEach((label, index) => classIndex.set(label, index));
         const sums = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
-        const nnzCounts = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
+        const nonZeroWeight = Array.from({ length: nClasses }, () => new Array(nFeatures).fill(0));
 
         for (let i = 0; i < nSamples; i++) {
-            const c = classIndex.get(y[i])!;
-            classCount[c] += 1;
+            const c = codes[i];
             forEachNonZeroInRow(X, i, (j, value) => {
-                sums[c][j] += value;
-                nnzCounts[c][j] += 1;
+                sums[c][j] += weights[i] * value;
+                nonZeroWeight[c][j] += weights[i];
             });
         }
         for (let c = 0; c < nClasses; c++) {
             for (let j = 0; j < nFeatures; j++) {
                 const mean = sums[c][j] / classCount[c];
                 this.theta[c][j] = mean;
-                this.variances[c][j] = (classCount[c] - nnzCounts[c][j]) * mean * mean;
+                this.variances[c][j] = (classCount[c] - nonZeroWeight[c][j]) * mean * mean;
             }
         }
         for (let i = 0; i < nSamples; i++) {
-            const c = classIndex.get(y[i])!;
+            const c = codes[i];
             forEachNonZeroInRow(X, i, (j, value) => {
                 const diff = value - this.theta[c][j];
-                this.variances[c][j] += diff * diff;
+                this.variances[c][j] += weights[i] * diff * diff;
             });
         }
         for (let c = 0; c < nClasses; c++) for (let j = 0; j < nFeatures; j++) {
             this.variances[c][j] = this.variances[c][j] / classCount[c] + this.epsilon;
         }
 
-        this.classPrior = priors ?? classCount.map(count => count / nSamples);
+        this.classPrior = priors ?? classCount.map(count => count / classCount.reduce((sum, value) => sum + value, 0));
         this.classes = classes;
-        this.fitted = true;
     }
 
-    private jointLogLikelihood(X: NumericMatrix): number[][] {
-        if (!this.fitted) {
-            throw new Error('GaussianNB must be fitted before calling predict');
-        }
-        validateMatrix(X);
-        const [nSamples, nFeatures] = matrixShape(X);
-        if (nFeatures !== this.theta[0].length) {
-            throw new Error('input feature size does not match fitted model');
-        }
-        return Array.from({ length: nSamples }, (_, i) => {
+    protected jointLogLikelihood(X: NumericMatrix): number[][] {
+        return Array.from({ length: matrixShape(X)[0] }, (_, i) => {
             const row = matrixRow(X, i);
             return this.classes.map((_, classIndex) => {
-            let score = Math.log(this.classPrior[classIndex]);
-            for (let j = 0; j < row.length; j++) {
-                const variance = this.variances[classIndex][j];
-                const diff = row[j] - this.theta[classIndex][j];
-                score += -0.5 * Math.log(2 * Math.PI * variance);
-                score += -0.5 * (diff * diff) / variance;
-            }
-            return score;
+                let score = Math.log(this.classPrior[classIndex]);
+                for (let j = 0; j < row.length; j++) {
+                    const variance = this.variances[classIndex][j];
+                    const diff = row[j] - this.theta[classIndex][j];
+                    score += -0.5 * Math.log(2 * Math.PI * variance);
+                    score += -0.5 * (diff * diff) / variance;
+                }
+                return score;
             });
         });
-    }
-
-    public predict(X: NumericMatrix): number[] {
-        return this.jointLogLikelihood(X).map(scores => this.classes[argmax(scores)]);
-    }
-
-    /** Class posteriors, columns ordered by sorted `classes` (sklearn's predict_proba). */
-    public predictProba(X: NumericMatrix): number[][] {
-        return this.jointLogLikelihood(X).map(scores => {
-            const maxScore = Math.max(...scores);
-            const exp = scores.map(s => Math.exp(s - maxScore));
-            const total = exp.reduce((acc, v) => acc + v, 0);
-            return exp.map(v => v / total);
-        });
-    }
-
-    public getClasses(): number[] {
-        return this.classes.slice();
     }
 }
 registerEstimator('GaussianNB', GaussianNB);

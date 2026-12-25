@@ -1,4 +1,6 @@
-import { Params, registerEstimator } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { logDetSymmetricPositive, pseudoInverseSymmetric } from '../utils/numerics';
 import { EmpiricalCovariance, EmpiricalCovarianceProps, empiricalMoments } from './empiricalCovariance';
 
@@ -9,9 +11,10 @@ function softThreshold(value: number, alpha: number): number { return Math.sign(
 /** Sparse inverse covariance using the Friedman et al. block coordinate-descent algorithm. */
 export class GraphicalLasso extends EmpiricalCovariance {
     private alpha: number; private maxIter: number; private tol: number; private enetTol: number; private nIterState = 0; private costsState: number[] = [];
-    constructor(props: GraphicalLassoProps = {}) {
+    constructor(props: ParamsInput<GraphicalLassoProps> = {}) {
+        props = resolveProps(GraphicalLasso, new.target, props);
         super(props); const { alpha = .01, maxIter = 100, tol = 1e-4, enetTol = 1e-4 } = props;
-        if (!Number.isFinite(alpha) || alpha < 0 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0 || !Number.isFinite(enetTol) || enetTol <= 0) throw new Error('invalid GraphicalLasso parameters');
+        if (!Number.isFinite(alpha) || alpha < 0 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0 || !Number.isFinite(enetTol) || enetTol <= 0) throw new InvalidParameterError('invalid GraphicalLasso parameters');
         this.alpha = alpha; this.maxIter = maxIter; this.tol = tol; this.enetTol = enetTol;
     }
     public getParams(): Params { return { alpha: this.alpha, maxIter: this.maxIter, tol: this.tol, enetTol: this.enetTol, assumeCentered: this.assumeCentered }; }

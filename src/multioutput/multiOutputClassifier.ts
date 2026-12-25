@@ -1,4 +1,5 @@
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import {
     SingleOutputEstimator,
     splitEstimatorParams,
@@ -31,8 +32,9 @@ export class MultiOutputClassifier extends BaseEstimator {
     private estimator: SingleOutputEstimator;
     private estimators_: SingleOutputEstimator[];
 
-    constructor(props: MultiOutputClassifierProps) {
+    constructor(props: ParamsInput<MultiOutputClassifierProps>) {
         super();
+        props = resolveProps(MultiOutputClassifier, new.target, props);
         const { estimator } = props ?? {};
         this.estimator = validateSingleOutputEstimator(estimator, 'MultiOutputClassifier');
         this.estimators_ = [];
@@ -44,7 +46,7 @@ export class MultiOutputClassifier extends BaseEstimator {
 
     /** Supports own params plus nested `estimator__param` addressing. */
     public setParams(params: Params): this {
-        const { own, nested } = splitEstimatorParams(params, this.constructor.name);
+        const { own, nested } = splitEstimatorParams(params, estimatorName(this));
         if (Object.keys(own).length > 0) {
             super.setParams(own);
         }
@@ -118,4 +120,4 @@ export class MultiOutputClassifier extends BaseEstimator {
         return exact / Y.length;
     }
 }
-registerEstimator('MultiOutputClassifier', MultiOutputClassifier);
+registerEstimator('MultiOutputClassifier', MultiOutputClassifier, { input: 'any', multiOutput: true });

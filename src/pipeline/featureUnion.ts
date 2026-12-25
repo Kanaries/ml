@@ -1,4 +1,5 @@
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 interface TransformerLike extends BaseEstimator {
     fit(X: number[][], y?: number[]): void;
@@ -34,8 +35,9 @@ function validateList(list: FeatureUnionProps['transformerList']): void {
 export class FeatureUnion extends BaseEstimator {
     private transformerList: Array<[string, BaseEstimator]>;
 
-    constructor(props: FeatureUnionProps) {
+    constructor(props: ParamsInput<FeatureUnionProps>) {
         super();
+        props = resolveProps(FeatureUnion, new.target, props);
         const { transformerList } = props ?? {};
         validateList(transformerList);
         this.transformerList = transformerList.map(([name, t]) => [name, t]);
@@ -90,7 +92,7 @@ export class FeatureUnion extends BaseEstimator {
         return this.transform(X);
     }
 }
-registerEstimator('FeatureUnion', FeatureUnion);
+registerEstimator('FeatureUnion', FeatureUnion, { input: 'any', params: ['transformerList'] });
 
 export function hstack(blocks: number[][][], nRows: number): number[][] {
     for (const block of blocks) {

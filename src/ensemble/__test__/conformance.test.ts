@@ -78,11 +78,13 @@ runEstimatorConformance([
         create: () => new GradientBoostingRegressor({ nEstimators: 5, maxDepth: 3, randomState: 42 }),
     },
     {
-        name: 'HistGradientBoostingClassifier', kind: 'classifier', dataset: 'multiclass',
+        name: 'HistGradientBoostingClassifier',
+        input: 'missing', kind: 'classifier', dataset: 'multiclass',
         create: () => new HistGradientBoostingClassifier({ maxIter: 5, minSamplesLeaf: 2 }),
     },
     {
-        name: 'HistGradientBoostingRegressor', kind: 'regressor', dataset: 'regression',
+        name: 'HistGradientBoostingRegressor',
+        input: 'missing', kind: 'regressor', dataset: 'regression',
         create: () => new HistGradientBoostingRegressor({ maxIter: 5, minSamplesLeaf: 2 }),
     },
     {
@@ -106,11 +108,12 @@ runEstimatorConformance([
     {
         // this library's LogisticRegression is binary-only → binary dataset
         name: 'VotingClassifier',
+        unavailable: ['predictProba'],
         kind: 'classifier',
         dataset: 'binary',
         create: () => new VotingClassifier({
             estimators: [
-                ['lr', new LogisticRegression({ learningRate: 0.2, maxIter: 200 })],
+                ['lr', new LogisticRegression()],
                 ['nb', new GaussianNB()],
             ],
             voting: 'hard',

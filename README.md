@@ -11,6 +11,8 @@
 
 [Documentation](https://ml.kanaries.net/docs) · [Interactive ML Tools](https://ml.kanaries.net/tools) · [Algorithm Playgrounds](https://ml.kanaries.net/playground) · [API Reference](https://ml.kanaries.net/docs/apis) · [sklearn Equivalents](https://ml.kanaries.net/docs/sklearn-equivalents) · [llms.txt](https://ml.kanaries.net/llms.txt) · [npm](https://www.npmjs.com/package/@kanaries/ml) · [Issues](https://github.com/Kanaries/ml/issues)
 
+> **This README describes 2.0, which is not released yet.** The published version is 1.2.0. See [Moving from 1.x to 2.0](./docs/MIGRATION_2.0.md) for the differences.
+
 ## Features
 
 - **78.8% scikit-learn estimator parity** — 93 estimators and 65 transformers across 30+ modules, verified by fixture parity tests against scikit-learn ([coverage report](./docs/coverage-vs-sklearn.md))
@@ -68,7 +70,7 @@ const trainY = [0, 0, 0, 1, 1, 1];
 const pipe = new Pipeline({
     steps: [
         ['scaler', new utils.Preprocessing.StandardScaler()],
-        ['clf', new Linear.LogisticRegression({ learningRate: 0.1, maxIter: 400 })],
+        ['clf', new Linear.LogisticRegression({ maxIter: 400 })],
     ],
 });
 pipe.fit(trainX, trainY);
@@ -83,7 +85,7 @@ console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
 
 ## Python vs JavaScript / TypeScript Examples
 
-All modern constructors in `@kanaries/ml` accept a single **options object** (preferred over legacy positional arguments).
+All modern constructors in `@kanaries/ml` accept a single **options object** (preferred over legacy positional arguments). Parameters are camelCase; the scikit-learn spelling (`n_clusters`, `max_depth`) works too, and an unknown parameter is an error.
 
 ### LogisticRegression
 
@@ -115,7 +117,7 @@ import { Linear } from '@kanaries/ml';
 const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
 const y = [0, 1, 1, 0];
 
-const clf = new Linear.LogisticRegression({ learningRate: 0.1, maxIter: 800 });
+const clf = new Linear.LogisticRegression({ maxIter: 500 });
 clf.fit(X, y);
 const pred = clf.predict([[0.9, 0.8], [0.2, 0.1]]);
 ```
@@ -151,7 +153,7 @@ import { Clusters } from '@kanaries/ml';
 
 const X = [[0, 0], [0.2, 0.1], [4, 4], [4.1, 4.2]];
 
-const model = new Clusters.KMeans({ n_clusters: 2, random_state: 0 });
+const model = new Clusters.KMeans({ nClusters: 2, randomState: 0 });
 const labels = model.fitPredict(X);
 ```
 
@@ -189,7 +191,7 @@ import { Tree } from '@kanaries/ml';
 const X = [[0, 0], [1, 1], [1, 0], [0, 1]];
 const y = [0, 1, 1, 0];
 
-const clf = new Tree.DecisionTreeClassifier({ max_depth: 3, criterion: 'gini', randomState: 0 });
+const clf = new Tree.DecisionTreeClassifier({ maxDepth: 3, criterion: 'gini', randomState: 0 });
 clf.fit(X, y);
 const pred = clf.predict([[0.9, 0.8], [0.1, 0.2]]);
 ```
@@ -227,13 +229,12 @@ import { Ensemble } from '@kanaries/ml';
 const X = [[0, 0], [0.1, 0.2], [0.2, 0.1], [8, 8]];
 
 const clf = new Ensemble.IsolationForest({
-    subsampling_size: 256,
-    tree_num: 50,
+    nEstimators: 50,
     contamination: 0.25,
-    random_state: 0,
+    randomState: 0,
 });
 clf.fit(X);
-const pred = clf.predict(X); // 1 anomaly, 0 normal
+const pred = clf.predict(X); // -1 anomaly, 1 normal
 ```
 
 </td>
@@ -287,7 +288,7 @@ import { utils, Tree } from '@kanaries/ml';
 
 const search = new utils.ModelSelection.GridSearchCV({
     estimatorFactory: (params) => new Tree.DecisionTreeClassifier(params),
-    paramGrid: { max_depth: [2, 3, 5], criterion: ['gini', 'entropy'] },
+    paramGrid: { maxDepth: [2, 3, 5], criterion: ['gini', 'entropy'] },
     cv: 5,
 });
 search.fit(X, y);

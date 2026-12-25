@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { jacobiSVD } from '../discriminant_analysis/linalg';
 import { identity, inverseMatrix, matMul, pseudoInverseSymmetric, transpose, validateMatrix } from '../utils/numerics';
 
@@ -21,7 +23,7 @@ function rotate(loadings: number[][], method: 'varimax' | 'quartimax'): number[]
 export class FactorAnalysis extends TransformerBase {
     private nComponents: number | null; private tol: number; private maxIter: number; private noiseVarianceInit: number[] | null; private rotation: 'varimax' | 'quartimax' | null;
     private meanState: number[] = []; private componentsState: number[][] = []; private noiseVarianceState: number[] = []; private loglikeState: number[] = []; private nIterState = 0;
-    constructor(props: FactorAnalysisProps = {}) { super(); const { nComponents = null, tol = .01, maxIter = 1000, noiseVarianceInit = null, rotation = null } = props; if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 0) || !Number.isFinite(tol) || tol <= 0 || !Number.isInteger(maxIter) || maxIter < 1 || rotation !== null && !['varimax', 'quartimax'].includes(rotation)) throw new Error('invalid FactorAnalysis parameters'); this.nComponents = nComponents; this.tol = tol; this.maxIter = maxIter; this.noiseVarianceInit = noiseVarianceInit?.slice() ?? null; this.rotation = rotation; }
+    constructor(props: ParamsInput<FactorAnalysisProps> = {}) { super(); props = resolveProps(FactorAnalysis, new.target, props); const { nComponents = null, tol = .01, maxIter = 1000, noiseVarianceInit = null, rotation = null } = props; if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 0) || !Number.isFinite(tol) || tol <= 0 || !Number.isInteger(maxIter) || maxIter < 1 || rotation !== null && !['varimax', 'quartimax'].includes(rotation)) throw new InvalidParameterError('invalid FactorAnalysis parameters'); this.nComponents = nComponents; this.tol = tol; this.maxIter = maxIter; this.noiseVarianceInit = noiseVarianceInit?.slice() ?? null; this.rotation = rotation; }
     public getParams(): Params { return { nComponents: this.nComponents, tol: this.tol, maxIter: this.maxIter, noiseVarianceInit: this.noiseVarianceInit?.slice() ?? null, rotation: this.rotation }; }
     public fit(X: number[][]): void {
         const p = validateMatrix(X, 2), n = X.length, k = Math.min(this.nComponents ?? p, p, n); this.meanState = Array.from({ length: p }, (_, j) => X.reduce((sum, row) => sum + row[j], 0) / n);

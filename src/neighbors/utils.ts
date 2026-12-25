@@ -1,3 +1,4 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { Distance } from '../metrics';
 
 export type IWeightType = 'uniform' | 'distance';
@@ -7,27 +8,34 @@ export interface NeighborHit {
     distance: number;
 }
 
+export function validateNeighborParams(weights: unknown, metric: Distance.IDistanceType): void {
+    if (weights !== 'uniform' && weights !== 'distance') {
+        throw new InvalidParameterError(`weights must be 'uniform' or 'distance', got ${JSON.stringify(weights)}`);
+    }
+    Distance.useDistance(metric);
+}
+
 function validateRectangularMatrix(X: number[][]): void {
     if (X.length === 0) {
-        throw new Error('X must be non-empty');
+        throw new InvalidInputError('X must be non-empty');
     }
     const nFeatures = X[0].length;
     if (nFeatures === 0) {
-        throw new Error('X must contain at least one feature');
+        throw new InvalidInputError('X must contain at least one feature');
     }
     for (let i = 1; i < X.length; i++) {
         if (X[i].length !== nFeatures) {
-            throw new Error('all rows in X must have the same length');
+            throw new InvalidInputError('all rows in X must have the same length');
         }
     }
 }
 
 export function validateFitData(X: number[][], y: number[]): void {
     if (X.length === 0 || y.length === 0) {
-        throw new Error('X and Y must be non-empty');
+        throw new InvalidInputError('X and Y must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and Y must have the same length');
+        throw new InvalidInputError('X and Y must have the same length');
     }
     validateRectangularMatrix(X);
 }
@@ -35,7 +43,7 @@ export function validateFitData(X: number[][], y: number[]): void {
 export function validatePredictData(X: number[][], nFeatures: number): void {
     validateRectangularMatrix(X);
     if (X[0].length !== nFeatures) {
-        throw new Error('input feature size does not match fitted model');
+        throw new InvalidInputError('input feature size does not match fitted model');
     }
 }
 
@@ -79,24 +87,6 @@ export function weightedAverage(values: number[], weights: number[]): number {
         throw new Error('cannot compute a weighted average with zero total weight');
     }
     return numerator / denominator;
-}
-
-export function weightedMode(labels: number[], weights: number[]): number {
-    const totals = new Map<number, number>();
-    for (let i = 0; i < labels.length; i++) {
-        totals.set(labels[i], (totals.get(labels[i]) || 0) + weights[i]);
-    }
-    let bestLabel = labels[0];
-    let bestWeight = -Infinity;
-    const orderedLabels = Array.from(totals.keys()).sort((a, b) => a - b);
-    for (const label of orderedLabels) {
-        const weight = totals.get(label) || 0;
-        if (weight > bestWeight) {
-            bestWeight = weight;
-            bestLabel = label;
-        }
-    }
-    return bestLabel;
 }
 
 export function resolveDistanceWeights(distances: number[]): number[] {

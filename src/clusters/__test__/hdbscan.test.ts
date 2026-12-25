@@ -97,7 +97,7 @@ test('identical points become noise', () => {
 });
 
 test('tiny inputs do not crash', () => {
-    expect(new HDBScan().fitPredict([])).toEqual([]);
+    expect(() => new HDBScan().fitPredict([])).toThrow(/non-empty/);
     expect(new HDBScan().fitPredict([[0, 0]])).toEqual([-1]);
     expect(new HDBScan().fitPredict([[0, 0], [1, 1]])).toEqual([-1, -1]);
 });

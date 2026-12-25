@@ -1,3 +1,4 @@
+import { InvalidParameterError } from '../base/errors';
 export type IDistance = (pos1: number[], pos2: number[], p?: number) => number;
 
 export const manhattan: IDistance = function (pos1, pos2) {
@@ -38,6 +39,6 @@ export function useDistance(distanceType: IDistanceType): IDistance {
         case 'minkowski':
             return minkowski;
         default:
-            throw new Error(`Does not support distance type ${distanceType}`)
+            throw new InvalidParameterError(`metric must be a supported distance type, got ${JSON.stringify(distanceType)}`);
     }
 }

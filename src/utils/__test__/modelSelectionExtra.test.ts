@@ -261,7 +261,7 @@ test('new splitters serialize and revive inside a search estimator', () => {
     const y = [0, 1, 0, 1, 0, 1, 0, 1];
     const search = new GridSearchCV({
         estimator: new LogisticRegression({ maxIter: 100 }),
-        paramGrid: { learningRate: [0.1, 0.5] },
+        paramGrid: { C: [0.1, 1] },
         cv: new ShuffleSplit({ nSplits: 3, testSize: 0.25, randomState: 1 }),
         scoring: 'accuracyScore',
     });
@@ -283,7 +283,7 @@ test('new splitters serialize and revive inside a search estimator', () => {
     for (const splitter of splitters) {
         const holder = new GridSearchCV({
             estimator: new LogisticRegression(),
-            paramGrid: { learningRate: [0.1] },
+            paramGrid: { C: [0.1] },
             cv: splitter,
         });
         const back = loadModel(JSON.stringify(holder)) as GridSearchCV;

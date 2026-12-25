@@ -1,3 +1,4 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 /**
  * Stacked generalization meta-estimators, mirroring sklearn's
  * `StackingClassifier` and `StackingRegressor`.
@@ -10,7 +11,8 @@
  * used to build meta-features at inference time.
  */
 import { ClassifierBase, RegressorBase } from '../base';
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { KFold, StratifiedKFold, FoldIndices } from '../utils/modelSelection';
 import { LogisticRegression } from '../linear/logisticRegression';
 import { RidgeRegression } from '../linear/ridgeRegression';
@@ -28,10 +30,10 @@ type ResolvedStackMethod = Exclude<StackMethod, 'auto'>;
 
 function validateXY(X: number[][], y: number[]): void {
     if (!Array.isArray(X) || X.length === 0 || !Array.isArray(y) || y.length === 0) {
-        throw new Error('X and y must be non-empty');
+        throw new InvalidInputError('X and y must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
 }
 
@@ -52,7 +54,7 @@ function resolveStackMethod(name: string, est: ClassifierLike, requested: StackM
         return 'predict';
     }
     if (typeof (est as unknown as Record<string, unknown>)[requested] !== 'function') {
-        throw new Error(`stackMethod='${requested}' but estimator "${name}" (${est.constructor.name}) ` +
+        throw new Error(`stackMethod='${requested}' but estimator "${name}" (${estimatorName(est)}) ` +
             `does not implement ${requested}()`);
     }
     return requested;
@@ -159,16 +161,17 @@ export class StackingClassifier extends ClassifierBase {
     private resolvedMethods: ResolvedStackMethod[];
     private fitted: boolean;
 
-    constructor(props: StackingClassifierProps) {
+    constructor(props: ParamsInput<StackingClassifierProps>) {
         super();
+        props = resolveProps(StackingClassifier, new.target, props);
         const { estimators, finalEstimator, cv = 5, stackMethod = 'auto', passthrough = false } = props ?? {};
         validateNamedEstimators(estimators, 'StackingClassifier');
         validateCv(cv);
         if (!['auto', 'predictProba', 'decisionFunction', 'predict'].includes(stackMethod)) {
-            throw new Error(`Unknown stackMethod "${stackMethod}"`);
+            throw new InvalidParameterError(`Unknown stackMethod "${stackMethod}"`);
         }
         if (finalEstimator !== undefined && !(finalEstimator instanceof BaseEstimator)) {
-            throw new Error('finalEstimator must be an estimator');
+            throw new InvalidParameterError('finalEstimator must be an estimator');
         }
         this.estimators = estimators.map(([name, est]) => [name, est]);
         this.finalEstimator = finalEstimator ?? new LogisticRegression();
@@ -249,7 +252,7 @@ export class StackingClassifier extends ClassifierBase {
     public predictProba(X: number[][]): number[][] {
         this.assertFitted('predictProba');
         if (typeof this.finalEstimator.predictProba !== 'function') {
-            throw new Error(`finalEstimator (${this.finalEstimator.constructor.name}) does not implement predictProba()`);
+            throw new Error(`finalEstimator (${estimatorName(this.finalEstimator)}) does not implement predictProba()`);
         }
         return this.finalEstimator.predictProba(this.transform(X));
     }
@@ -257,7 +260,7 @@ export class StackingClassifier extends ClassifierBase {
     public decisionFunction(X: number[][]): number[] | number[][] {
         this.assertFitted('decisionFunction');
         if (typeof this.finalEstimator.decisionFunction !== 'function') {
-            throw new Error(`finalEstimator (${this.finalEstimator.constructor.name}) does not implement decisionFunction()`);
+            throw new Error(`finalEstimator (${estimatorName(this.finalEstimator)}) does not implement decisionFunction()`);
         }
         return this.finalEstimator.decisionFunction(this.transform(X));
     }
@@ -268,7 +271,10 @@ export class StackingClassifier extends ClassifierBase {
         }
     }
 }
-registerEstimator('StackingClassifier', StackingClassifier);
+registerEstimator('StackingClassifier', StackingClassifier, {
+    input: 'any',
+    params: ['estimators', 'finalEstimator', 'cv', 'stackMethod', 'passthrough'],
+});
 
 export interface StackingRegressorProps {
     /** Named base estimators; addressable as `name__param` in setParams. */
@@ -291,13 +297,14 @@ export class StackingRegressor extends RegressorBase {
     private passthrough: boolean;
     private fitted: boolean;
 
-    constructor(props: StackingRegressorProps) {
+    constructor(props: ParamsInput<StackingRegressorProps>) {
         super();
+        props = resolveProps(StackingRegressor, new.target, props);
         const { estimators, finalEstimator, cv = 5, passthrough = false } = props ?? {};
         validateNamedEstimators(estimators, 'StackingRegressor');
         validateCv(cv);
         if (finalEstimator !== undefined && !(finalEstimator instanceof BaseEstimator)) {
-            throw new Error('finalEstimator must be an estimator');
+            throw new InvalidParameterError('finalEstimator must be an estimator');
         }
         this.estimators = estimators.map(([name, est]) => [name, est]);
         this.finalEstimator = finalEstimator ?? new RidgeRegression();
@@ -369,4 +376,7 @@ export class StackingRegressor extends RegressorBase {
         return this.finalEstimator.predict(this.transform(X));
     }
 }
-registerEstimator('StackingRegressor', StackingRegressor);
+registerEstimator('StackingRegressor', StackingRegressor, {
+    input: 'any',
+    params: ['estimators', 'finalEstimator', 'cv', 'passthrough'],
+});

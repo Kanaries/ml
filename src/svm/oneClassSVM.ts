@@ -1,5 +1,8 @@
+import { SOLVER_ADVICE, warnNotConverged } from '../base/warnings';
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { OutlierBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import {
     KernelConfig,
     KernelMatrix,
@@ -57,8 +60,9 @@ export class OneClassSVM extends OutlierBase {
     private rho: number;
     private fitted: boolean;
 
-    constructor(props: OneClassSVMProps = {}) {
+    constructor(props: ParamsInput<OneClassSVMProps> = {}) {
         super();
+        props = resolveProps(OneClassSVM, new.target, props);
         const {
             kernel = 'rbf',
             degree = 3,
@@ -69,7 +73,7 @@ export class OneClassSVM extends OutlierBase {
             maxIter = -1,
         } = props;
         if (!Number.isFinite(nu) || nu <= 0 || nu > 1) {
-            throw new Error('nu <= 0 or nu > 1');
+            throw new InvalidParameterError('nu <= 0 or nu > 1');
         }
         this.kernel = kernel;
         this.degree = degree;
@@ -104,7 +108,7 @@ export class OneClassSVM extends OutlierBase {
 
     public fit(samplesX: number[][]): void {
         if (samplesX.length === 0) {
-            throw new Error('X must be non-empty');
+            throw new InvalidInputError('X must be non-empty');
         }
         // deep copy: predictions must not silently move when the caller
         // mutates the array it passed to fit
@@ -112,6 +116,7 @@ export class OneClassSVM extends OutlierBase {
         this.gammaValue = resolveGammaValue(this.gamma, X);
         const K = new KernelMatrix(X, this.kernelConfig());
         const sol = solveOneClass(K, this.nu, this.tol, this.maxIter);
+        if (!sol.converged) warnNotConverged(this, sol.iterations, SOLVER_ADVICE);
         this.svX = [];
         this.supportIndices = [];
         this.dualCoef = [];

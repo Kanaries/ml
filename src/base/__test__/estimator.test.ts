@@ -123,7 +123,7 @@ class DummyEstimator extends BaseEstimator {
     public getCoef(): number[] { return this.coef; }
     public isFitted(): boolean { return this.fitted; }
 }
-registerEstimator('test.DummyEstimator', DummyEstimator);
+registerEstimator('test.DummyEstimator', DummyEstimator, { input: 'any' });
 
 describe('BaseEstimator contract', () => {
     it('setParams merges, validates keys and reruns constructor validation', () => {
@@ -169,7 +169,7 @@ describe('BaseEstimator contract', () => {
         expect(revived.getCoef()).toEqual([1]);
         class Other extends DummyEstimator {}
         registerEstimator('test.Other', Other);
-        expect(() => Other.fromJSON(new DummyEstimator().toJSON())).toThrow(/not a Other/);
+        expect(() => Other.fromJSON(new DummyEstimator().toJSON())).toThrow(/not a test.Other/);
     });
 
     it('rejects prototype-polluting keys in model state', () => {

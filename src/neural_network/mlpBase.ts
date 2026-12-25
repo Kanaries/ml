@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 /**
  * Shared training core for MLPClassifier / MLPRegressor.
  *
@@ -167,14 +168,14 @@ export function resolveMLPProps(props: MLPProps = {}): MLPParams {
 
 export function validateMLPFitInput(X: number[][], y: ArrayLike<unknown>): void {
     if (X.length === 0) {
-        throw new Error('X must be non-empty');
+        throw new InvalidInputError('X must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
     const nFeatures = X[0].length;
     if (nFeatures === 0) {
-        throw new Error('X must have at least one feature');
+        throw new InvalidInputError('X must have at least one feature');
     }
     for (const row of X) {
         if (row.length !== nFeatures) {
@@ -182,7 +183,7 @@ export function validateMLPFitInput(X: number[][], y: ArrayLike<unknown>): void 
         }
         for (const v of row) {
             if (!Number.isFinite(v)) {
-                throw new Error('X contains NaN or non-finite values, which are not supported');
+                throw new InvalidInputError('X contains NaN or non-finite values, which are not supported');
             }
         }
     }

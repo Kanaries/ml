@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { ClusterBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { validateMatrix } from '../utils/numerics';
 import { createRandomGenerator } from '../utils/random';
 import { normalRandom } from '../utils/numerics';
@@ -8,8 +10,8 @@ export interface AffinityPropagationProps { damping?: number; maxIter?: number; 
 
 export class AffinityPropagation extends ClusterBase {
     private damping: number; private maxIter: number; private convergenceIter: number; private preference: number | null; private randomState?: number;
-    private centersState: number[][] = []; private centerIndicesState: number[] = []; private labelsState: number[] = []; private nIterState = 0; private trainingState: number[][] = [];
-    constructor(props: AffinityPropagationProps = {}) { super(); const { damping = .5, maxIter = 200, convergenceIter = 15, preference = null, randomState } = props; if (!Number.isFinite(damping) || damping < .5 || damping >= 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isInteger(convergenceIter) || convergenceIter < 1 || preference !== null && !Number.isFinite(preference)) throw new Error('invalid AffinityPropagation parameters'); this.damping = damping; this.maxIter = maxIter; this.convergenceIter = convergenceIter; this.preference = preference; this.randomState = randomState; }
+    private centersState: number[][] = []; private centerIndicesState: number[] = []; private nIterState = 0; private trainingState: number[][] = [];
+    constructor(props: ParamsInput<AffinityPropagationProps> = {}) { super(); props = resolveProps(AffinityPropagation, new.target, props); const { damping = .5, maxIter = 200, convergenceIter = 15, preference = null, randomState } = props; if (!Number.isFinite(damping) || damping < .5 || damping >= 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isInteger(convergenceIter) || convergenceIter < 1 || preference !== null && !Number.isFinite(preference)) throw new InvalidParameterError('invalid AffinityPropagation parameters'); this.damping = damping; this.maxIter = maxIter; this.convergenceIter = convergenceIter; this.preference = preference; this.randomState = randomState; }
     public getParams(): Params { return { damping: this.damping, maxIter: this.maxIter, convergenceIter: this.convergenceIter, preference: this.preference, randomState: this.randomState }; }
     private similarity(a: number[], b: number[]): number { return -a.reduce((sum, value, j) => sum + (value - b[j]) ** 2, 0); }
     public fit(X: number[][]): void {
@@ -44,7 +46,6 @@ export class AffinityPropagation extends ClusterBase {
         indices.forEach((sample, k) => labels[sample] = k); this.centerIndicesState = indices; this.centersState = indices.map(i => X[i].slice()); this.labelsState = labels;
     }
     public predict(X: number[][]): number[] { if (this.centersState.length === 0) return X.map(() => -1); return X.map(row => { let best = 0, score = -Infinity; this.centersState.forEach((center, i) => { const value = this.similarity(row, center); if (value > score) { score = value; best = i; } }); return best; }); }
-    public fitPredict(X: number[][]): number[] { this.fit(X); return this.labelsState.slice(); }
     public get clusterCenters(): number[][] { return this.centersState.map(row => row.slice()); }
     public get clusterCenterIndices(): number[] { return this.centerIndicesState.slice(); }
     public get nIter(): number { return this.nIterState; }

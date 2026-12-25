@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { dot, pseudoInverseSymmetric, solveLinear, validateRegressionData } from '../utils/numerics';
 
 export type KernelRidgeKernel = 'linear' | 'poly' | 'rbf' | 'sigmoid' | 'cosine';
@@ -8,10 +10,11 @@ export interface KernelRidgeProps { alpha?: number; kernel?: KernelRidgeKernel; 
 export class KernelRidge extends RegressorBase {
     private alpha: number; private kernel: KernelRidgeKernel; private gamma: number | null; private degree: number; private coef0: number;
     private trainingState: number[][] = []; private dualCoefState: number[] = []; private nFeaturesState = 0;
-    constructor(props: KernelRidgeProps = {}) {
+    constructor(props: ParamsInput<KernelRidgeProps> = {}) {
         super();
+        props = resolveProps(KernelRidge, new.target, props);
         const { alpha = 1, kernel = 'linear', gamma = null, degree = 3, coef0 = 1 } = props;
-        if (!Number.isFinite(alpha) || alpha < 0 || !['linear', 'poly', 'rbf', 'sigmoid', 'cosine'].includes(kernel) || gamma !== null && (!Number.isFinite(gamma) || gamma <= 0) || !Number.isInteger(degree) || degree < 1 || !Number.isFinite(coef0)) throw new Error('invalid KernelRidge parameters');
+        if (!Number.isFinite(alpha) || alpha < 0 || !['linear', 'poly', 'rbf', 'sigmoid', 'cosine'].includes(kernel) || gamma !== null && (!Number.isFinite(gamma) || gamma <= 0) || !Number.isInteger(degree) || degree < 1 || !Number.isFinite(coef0)) throw new InvalidParameterError('invalid KernelRidge parameters');
         this.alpha = alpha; this.kernel = kernel; this.gamma = gamma; this.degree = degree; this.coef0 = coef0;
     }
     public getParams(): Params { return { alpha: this.alpha, kernel: this.kernel, gamma: this.gamma, degree: this.degree, coef0: this.coef0 }; }

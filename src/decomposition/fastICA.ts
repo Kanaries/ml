@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 import { createRandomGenerator } from '../utils/random';
 
@@ -54,11 +56,12 @@ export class FastICA extends TransformerBase {
     private mixingState: number[][] = [];
     private nIterState = 0;
 
-    constructor(props: FastICAProps = {}) {
+    constructor(props: ParamsInput<FastICAProps> = {}) {
         super();
+        props = resolveProps(FastICA, new.target, props);
         const { nComponents = null, algorithm = 'parallel', whiten = 'unit-variance', fun = 'logcosh', funArgs = {}, maxIter = 200, tol = 1e-4, randomState } = props;
-        if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 1)) throw new Error('nComponents must be null or positive');
-        if ((algorithm !== 'parallel' && algorithm !== 'deflation') || (whiten !== false && whiten !== 'unit-variance' && whiten !== 'arbitrary-variance') || !['logcosh', 'exp', 'cube'].includes(fun) || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0) throw new Error('invalid FastICA parameters');
+        if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 1)) throw new InvalidParameterError('nComponents must be null or positive');
+        if ((algorithm !== 'parallel' && algorithm !== 'deflation') || (whiten !== false && whiten !== 'unit-variance' && whiten !== 'arbitrary-variance') || !['logcosh', 'exp', 'cube'].includes(fun) || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0) throw new InvalidParameterError('invalid FastICA parameters');
         this.nComponents = nComponents; this.algorithm = algorithm; this.whiten = whiten; this.fun = fun;
         this.funArgs = { ...funArgs }; this.maxIter = maxIter; this.tol = tol; this.randomState = randomState;
     }
@@ -72,7 +75,7 @@ export class FastICA extends TransformerBase {
         return [g, alpha * (1 - g * g)];
     }
     public fit(X: number[][]): void {
-        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) throw new Error('X must be a finite rectangular matrix with at least two rows');
+        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) throw new InvalidInputError('X must be a finite rectangular matrix with at least two rows');
         const n = X.length, p = X[0].length, k = this.whiten === false ? p : Math.min(this.nComponents ?? p, n, p);
         this.nIterState = 0;
         this.meanState = this.whiten === false ? new Array(p).fill(0) : Array.from({ length: p }, (_, j) => X.reduce((sum, row) => sum + row[j], 0) / n);

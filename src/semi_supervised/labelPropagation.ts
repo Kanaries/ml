@@ -1,5 +1,6 @@
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { argMax, knnKernel, multiply, rbfKernel, rowNormalize, transpose } from './utils';
 
 export type KernelType = 'rbf' | 'knn' | ((X: number[][], Y: number[][]) => number[][]);
@@ -25,8 +26,9 @@ export class LabelPropagation extends ClassifierBase {
     private transduction: number[] = [];
     private nIter: number = 0;
 
-    constructor(options: LabelPropagationOptions = {}) {
+    constructor(options: ParamsInput<LabelPropagationOptions> = {}) {
         super();
+        options = resolveProps(LabelPropagation, new.target, options);
         const { kernel = 'rbf', gamma = 20, nNeighbors = 7, maxIter = 1000, tol = 1e-3 } = options;
         this.kernel = kernel;
         this.gamma = gamma;

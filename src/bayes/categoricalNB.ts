@@ -1,7 +1,9 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { NaiveBayesBase } from './naiveBayes';
 import { forEachNonZeroInRow, matrixRow, matrixShape, type NumericMatrix } from '../data';
-import { ensureClassPrior, validateMatrix, validateXY } from './utils';
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
+import { classLogPriorFromCounts, ensureClassPrior } from './utils';
 
 export interface CategoricalNBProps {
     alpha?: number;
@@ -11,23 +13,22 @@ export interface CategoricalNBProps {
     minCategories?: number | number[] | null;
 }
 
-export class CategoricalNB extends ClassifierBase {
-    public readonly acceptedInputKinds = ['dense', 'csr'] as const;
+export class CategoricalNB extends NaiveBayesBase {
     private alpha: number;
     private forceAlpha: boolean;
     private fitPrior: boolean;
     private classPrior: number[] | null;
     private minCategories: number | number[] | null;
 
-    private classes: number[] = [];
     private classCount: number[] = [];
     private categoryCount: number[][][] = [];
     private classLogPrior: number[] = [];
     private featureLogProb: number[][][] = [];
     private nCategories: number[] = [];
 
-    constructor(props: CategoricalNBProps = {}) {
+    constructor(props: ParamsInput<CategoricalNBProps> = {}) {
         super();
+        props = resolveProps(CategoricalNB, new.target, props);
         const {
             alpha = 1.0,
             forceAlpha = true,
@@ -35,6 +36,9 @@ export class CategoricalNB extends ClassifierBase {
             classPrior = null,
             minCategories = null
         } = props;
+        if (!Number.isFinite(alpha) || alpha < 0) {
+            throw new InvalidParameterError('alpha must be a finite number >= 0');
+        }
         this.alpha = forceAlpha ? alpha : Math.max(alpha, 1e-10);
         this.forceAlpha = forceAlpha;
         this.fitPrior = fitPrior;
@@ -84,46 +88,31 @@ export class CategoricalNB extends ClassifierBase {
             this.categoryCount.push(mat.map(row => row.slice()));
             this.featureLogProb.push(mat.map(row => row.slice()));
         }
-        this.classCount = new Array(nClasses).fill(0);
     }
 
-    public fit(trainX: NumericMatrix, trainY: number[]): void {
-        validateXY(trainX, trainY);
-        this.classes = Array.from(new Set(trainY)).sort((a, b) => a - b);
-        const classIndex = new Map<number, number>();
-        this.classes.forEach((c, i) => classIndex.set(c, i));
+    public fit(trainX: NumericMatrix, trainY: number[], sampleWeight?: number[]): void {
+        const { classes, codes, weights, classCount } = this.encodeTargets(trainY, sampleWeight);
+        this.classes = classes;
+        this.classCount = classCount;
         this.initCounters(trainX);
         const [nSamples, nFeatures] = matrixShape(trainX);
-
-        for (let i = 0; i < nSamples; i++) {
-            const ci = classIndex.get(trainY[i])!;
-            this.classCount[ci] += 1;
-        }
 
         // Implicit sparse zeros are category 0 for every feature.
         for (let j = 0; j < nFeatures; j++) {
             for (let c = 0; c < this.classes.length; c++) this.categoryCount[j][c][0] = this.classCount[c];
         }
         for (let i = 0; i < nSamples; i++) {
-            const ci = classIndex.get(trainY[i])!;
+            const ci = codes[i];
             forEachNonZeroInRow(trainX, i, (j, value) => {
                 if (value >= this.nCategories[j]) return;
-                this.categoryCount[j][ci][0] -= 1;
-                this.categoryCount[j][ci][value] += 1;
+                this.categoryCount[j][ci][0] -= weights[i];
+                this.categoryCount[j][ci][value] += weights[i];
             });
         }
 
         const nClasses = this.classes.length;
         const prior = ensureClassPrior(this.classPrior, nClasses, 'classPrior');
-        if (prior) {
-            this.classLogPrior = prior.map(p => Math.log(p));
-        } else if (this.fitPrior) {
-            // sklearn never smooths the class prior with alpha
-            const totalCount = this.classCount.reduce((a, b) => a + b, 0);
-            this.classLogPrior = this.classCount.map(c => Math.log(c / totalCount));
-        } else {
-            this.classLogPrior = new Array(nClasses).fill(Math.log(1 / nClasses));
-        }
+        this.classLogPrior = classLogPriorFromCounts(this.classCount, this.fitPrior, prior);
 
         for (let j = 0; j < nFeatures; j++) {
             for (let c = 0; c < nClasses; c++) {
@@ -136,35 +125,20 @@ export class CategoricalNB extends ClassifierBase {
         }
     }
 
-    public predict(testX: NumericMatrix): number[] {
-        if (this.classes.length === 0) throw new Error('CategoricalNB must be fitted before calling predict');
-        const [nSamples, nFeatures] = matrixShape(testX);
-        validateMatrix(testX);
-        if (nFeatures !== this.nCategories.length) {
-            throw new Error('input feature size does not match fitted model');
-        }
-        const nClasses = this.classes.length;
-        const preds: number[] = [];
-        for (let i = 0; i < nSamples; i++) {
-            const row = matrixRow(testX, i);
-            let bestIdx = 0;
-            let bestScore = -Infinity;
-            for (let c = 0; c < nClasses; c++) {
-                let score = this.classLogPrior[c];
-                for (let j = 0; j < nFeatures; j++) {
-                    const v = row[j];
-                    if (v < this.nCategories[j]) {
-                        score += this.featureLogProb[j][c][v];
-                    }
+    protected jointLogLikelihood(X: NumericMatrix): number[][] {
+        return Array.from({ length: matrixShape(X)[0] }, (_, i) => {
+            const row = matrixRow(X, i);
+            const scores = this.classLogPrior.slice();
+            row.forEach((category, j) => {
+                if (!Number.isInteger(category) || category < 0) {
+                    throw new InvalidInputError('CategoricalNB requires non-negative integer feature values');
                 }
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestIdx = c;
-                }
-            }
-            preds.push(this.classes[bestIdx]);
-        }
-        return preds;
+                // A category that was not seen in fit says nothing about the class.
+                if (category >= this.nCategories[j]) return;
+                for (let c = 0; c < scores.length; c++) scores[c] += this.featureLogProb[j][c][category];
+            });
+            return scores;
+        });
     }
 }
 registerEstimator('CategoricalNB', CategoricalNB);

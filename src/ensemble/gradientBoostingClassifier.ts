@@ -1,22 +1,19 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { averageImportances, DecisionTreeRegressor } from '../tree';
 import { createRandomGenerator } from '../utils';
 
 export interface GradientBoostingClassifierProps {
     nEstimators?: number;
-    n_estimators?: number;
     learningRate?: number;
-    learning_rate?: number;
-    maxDepth?: number;
-    max_depth?: number;
+    /** Largest depth of a tree, 3 by default; `null` for no limit. */
+    maxDepth?: number | null;
     minSamplesSplit?: number;
-    min_samples_split?: number;
     subsample?: number;
     maxFeatures?: number | 'sqrt' | 'log2';
-    max_features?: number | 'sqrt' | 'log2';
     randomState?: number;
-    random_state?: number;
 }
 
 function sigmoid(v: number): number {
@@ -58,15 +55,16 @@ export class GradientBoostingClassifier extends ClassifierBase {
     private initFMulti: number[];
     private fitted: boolean;
 
-    constructor(props: GradientBoostingClassifierProps = {}) {
+    constructor(props: ParamsInput<GradientBoostingClassifierProps> = {}) {
         super();
-        this.nEstimators = props.nEstimators ?? props.n_estimators ?? 100;
-        this.learningRate = props.learningRate ?? props.learning_rate ?? 0.1;
-        this.maxDepth = props.maxDepth ?? props.max_depth ?? 3;
-        this.minSamplesSplit = props.minSamplesSplit ?? props.min_samples_split ?? 2;
+        props = resolveProps(GradientBoostingClassifier, new.target, props);
+        this.nEstimators = props.nEstimators ?? 100;
+        this.learningRate = props.learningRate ?? 0.1;
+        this.maxDepth = props.maxDepth === undefined ? 3 : props.maxDepth ?? Infinity;
+        this.minSamplesSplit = props.minSamplesSplit ?? 2;
         this.subsample = props.subsample ?? 1.0;
-        this.maxFeatures = props.maxFeatures ?? props.max_features;
-        this.randomState = props.randomState ?? props.random_state;
+        this.maxFeatures = props.maxFeatures;
+        this.randomState = props.randomState;
         this.estimators = [];
         this.multiEstimators = [];
         this.classes = [];
@@ -74,25 +72,23 @@ export class GradientBoostingClassifier extends ClassifierBase {
         this.initFMulti = [];
         this.fitted = false;
         if (!Number.isInteger(this.nEstimators) || this.nEstimators < 1) {
-            throw new Error('nEstimators must be a positive integer');
+            throw new InvalidParameterError('nEstimators must be a positive integer');
         }
         if (!Number.isFinite(this.learningRate) || this.learningRate <= 0) {
-            throw new Error('learningRate must be a positive finite number');
+            throw new InvalidParameterError('learningRate must be a positive finite number');
         }
         if (!(this.subsample > 0 && this.subsample <= 1)) {
-            throw new Error('subsample must be in (0, 1]');
+            throw new InvalidParameterError('subsample must be in (0, 1]');
         }
         if (!(Number.isInteger(this.maxDepth) || this.maxDepth === Infinity) || this.maxDepth < 1) {
-            throw new Error('maxDepth must be an integer >= 1 (or Infinity)');
+            throw new InvalidParameterError('maxDepth must be null or an integer >= 1');
         }
         if (!Number.isInteger(this.minSamplesSplit) || this.minSamplesSplit < 2) {
-            throw new Error('minSamplesSplit must be an integer >= 2');
+            throw new InvalidParameterError('minSamplesSplit must be an integer >= 2');
         }
     }
 
     public getParams(): Params {
-        // canonical camelCase keys; the snake_case aliases remain accepted
-        // by the constructor
         return {
             nEstimators: this.nEstimators,
             learningRate: this.learningRate,
@@ -118,9 +114,9 @@ export class GradientBoostingClassifier extends ClassifierBase {
 
     private buildTree(random: () => number): DecisionTreeRegressor {
         return new DecisionTreeRegressor({
-            max_depth: this.maxDepth,
-            min_samples_split: this.minSamplesSplit,
-            max_features: this.maxFeatures,
+            maxDepth: this.maxDepth,
+            minSamplesSplit: this.minSamplesSplit,
+            maxFeatures: this.maxFeatures,
             randomState: Math.floor(random() * 1_000_000_000),
         });
     }
@@ -160,10 +156,10 @@ export class GradientBoostingClassifier extends ClassifierBase {
 
     public fit(trainX: number[][], trainY: number[]): void {
         if (trainX.length === 0 || trainY.length === 0) {
-            throw new Error('X and y must be non-empty');
+            throw new InvalidInputError('X and y must be non-empty');
         }
         if (trainX.length !== trainY.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
         // validate before mutating state so a failed refit leaves a
         // previously fitted model intact

@@ -1,40 +1,39 @@
-import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
-import { getRadiusHits, resolveDistanceWeights, validateFitData, validatePredictData, weightedMode } from './utils';
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
+import { NeighborVoteClassifier } from './neighborVotes';
+import { validateNeighborParams, getRadiusHits, type NeighborHit } from './utils';
 
 export interface RadiusNeighborsClassifierProps {
     radius?: number;
     weights?: 'uniform' | 'distance';
     metric?: Distance.IDistanceType;
     p?: number;
+    /** Label for samples without neighbors; `null` (default) makes them an error. */
     outlierLabel?: number | null;
 }
 
-export class RadiusNeighborsClassifier extends ClassifierBase {
+export class RadiusNeighborsClassifier extends NeighborVoteClassifier {
     private radius: number;
-    private weights: 'uniform' | 'distance';
+    protected weights: 'uniform' | 'distance';
     private metric: Distance.IDistanceType;
     private p: number;
-    private trainX: number[][];
-    private trainY: number[];
-    private fitted: boolean;
     private outlierLabel: number | null;
 
-    constructor(props: RadiusNeighborsClassifierProps = {}) {
+    constructor(props: ParamsInput<RadiusNeighborsClassifierProps> = {}) {
         super();
+        props = resolveProps(RadiusNeighborsClassifier, new.target, props);
         const { radius = 1, weights = 'uniform', metric = 'euclidean', p = 2, outlierLabel = null } = props;
         if (!Number.isFinite(radius) || radius < 0) {
-            throw new Error('radius must be a finite number >= 0');
+            throw new InvalidParameterError('radius must be a finite number >= 0');
         }
+        validateNeighborParams(weights, metric);
         this.radius = radius;
         this.weights = weights;
         this.metric = metric;
         this.p = p;
         this.outlierLabel = outlierLabel;
-        this.trainX = [];
-        this.trainY = [];
-        this.fitted = false;
     }
 
     public getParams(): Params {
@@ -47,34 +46,21 @@ export class RadiusNeighborsClassifier extends ClassifierBase {
         };
     }
 
-    public fit(trainX: number[][], trainY: number[]): void {
-        validateFitData(trainX, trainY);
-        this.trainX = trainX;
-        this.trainY = trainY;
-        this.fitted = true;
+    protected voters(sample: number[]): NeighborHit[] {
+        return getRadiusHits(this.trainX, sample, this.radius, this.metric, this.p);
     }
 
-    public predict(testX: number[][]): number[] {
-        if (!this.fitted) {
-            throw new Error('model is not fitted');
+    protected labelWithoutVoters(): number {
+        if (this.outlierLabel === null) {
+            throw new InvalidInputError('No neighbors found within the configured radius; use a larger radius or set outlierLabel');
         }
-        validatePredictData(testX, this.trainX[0].length);
-        return testX.map(sample => {
-            const hits = getRadiusHits(this.trainX, sample, this.radius, this.metric, this.p);
-            if (hits.length === 0) {
-                if (this.outlierLabel !== null) {
-                    return this.outlierLabel;
-                }
-                throw new Error('No neighbors found within the configured radius');
-            }
-            const labels = hits.map(hit => this.trainY[hit.index]);
-            if (this.weights === 'uniform') {
-                const weights = new Array(labels.length).fill(1);
-                return weightedMode(labels, weights);
-            }
-            const weights = resolveDistanceWeights(hits.map(hit => hit.distance));
-            return weightedMode(labels, weights);
-        });
+        return this.outlierLabel;
+    }
+
+    /** All 0 when outlierLabel is not one of the classes, as in scikit-learn. */
+    protected sharesWithoutVoters(classes: number[]): number[] {
+        const outlier = this.labelWithoutVoters();
+        return classes.map(label => (label === outlier ? 1 : 0));
     }
 }
 registerEstimator('RadiusNeighborsClassifier', RadiusNeighborsClassifier);

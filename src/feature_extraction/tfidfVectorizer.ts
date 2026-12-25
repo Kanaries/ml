@@ -1,5 +1,6 @@
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix, TextDocuments } from '../data';
 import { CountVectorizer, CountVectorizerProps } from './countVectorizer';
 import { TfidfTransformer, TfidfTransformerProps } from './tfidfTransformer';
@@ -11,10 +12,12 @@ export class TfidfVectorizer extends TransformerBase<TextDocuments, CSRMatrix> {
     private props: TfidfVectorizerProps;
     private countState?: CountVectorizer;
     private tfidfState?: TfidfTransformer;
-    constructor(props: TfidfVectorizerProps = {}) {
+    constructor(props: ParamsInput<TfidfVectorizerProps> = {}) {
         super();
-        const countParams = new CountVectorizer(props).getParams();
-        const tfidfParams = new TfidfTransformer(props).getParams();
+        props = resolveProps(TfidfVectorizer, new.target, props);
+        const { norm, useIdf, smoothIdf, sublinearTf, ...countProps } = props as TfidfVectorizerProps;
+        const countParams = new CountVectorizer(countProps).getParams();
+        const tfidfParams = new TfidfTransformer({ norm, useIdf, smoothIdf, sublinearTf }).getParams();
         this.props = { ...countParams, ...tfidfParams } as TfidfVectorizerProps;
     }
     public getParams(): Params {
@@ -49,4 +52,4 @@ export class TfidfVectorizer extends TransformerBase<TextDocuments, CSRMatrix> {
         return this.countState.getFeatureNamesOut();
     }
 }
-registerEstimator('TfidfVectorizer', TfidfVectorizer);
+registerEstimator('TfidfVectorizer', TfidfVectorizer, { input: 'any' });

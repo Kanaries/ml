@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { dot, matMul, pseudoInverseSymmetric, transpose, validateMatrix } from '../utils/numerics';
 import { r2Score } from '../metrics';
 
@@ -10,7 +12,7 @@ abstract class BasePLS extends BaseEstimator {
     protected nComponents: number; protected scale: boolean; protected maxIter: number; protected tol: number; protected mode: 'A' | 'B'; protected canonical: boolean;
     protected xMean: number[] = []; protected yMean: number[] = []; protected xStd: number[] = []; protected yStd: number[] = [];
     protected xWeightsState: number[][] = []; protected yWeightsState: number[][] = []; protected xLoadingsState: number[][] = []; protected yLoadingsState: number[][] = []; protected xRotationsState: number[][] = []; protected yRotationsState: number[][] = []; protected nIterState: number[] = []; protected yWas1d = false;
-    constructor(props: PLSProps, mode: 'A' | 'B', canonical: boolean) { super(); const { nComponents = 2, scale = true, maxIter = 500, tol = 1e-6 } = props; if (!Number.isInteger(nComponents) || nComponents < 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0) throw new Error('invalid cross-decomposition parameters'); this.nComponents = nComponents; this.scale = scale; this.maxIter = maxIter; this.tol = tol; this.mode = mode; this.canonical = canonical; }
+    constructor(props: PLSProps, mode: 'A' | 'B', canonical: boolean) { super(); const { nComponents = 2, scale = true, maxIter = 500, tol = 1e-6 } = props; if (!Number.isInteger(nComponents) || nComponents < 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0) throw new InvalidParameterError('invalid cross-decomposition parameters'); this.nComponents = nComponents; this.scale = scale; this.maxIter = maxIter; this.tol = tol; this.mode = mode; this.canonical = canonical; }
     public getParams(): Params { return { nComponents: this.nComponents, scale: this.scale, maxIter: this.maxIter, tol: this.tol }; }
     private normalize(X: number[][]): { centered: number[][]; mean: number[]; std: number[] } {
         const n = X.length;
@@ -26,7 +28,7 @@ abstract class BasePLS extends BaseEstimator {
         const Y = yWas1d ? (y as number[]).map(value => [value]) : y as number[][];
         const q = Y[0]?.length;
         if (Y.length !== X.length || !q || Y.some(row => row.length !== q || row.some(value => !Number.isFinite(value)))) {
-            throw new Error('X and y must have matching finite rows');
+            throw new InvalidInputError('X and y must have matching finite rows');
         }
         if (this.nComponents > (this.canonical ? Math.min(X.length, p, q) : Math.min(X.length, p))) throw new Error('nComponents exceeds the rank upper bound');
         const xn = this.normalize(X), yn = this.normalize(Y);
@@ -106,9 +108,9 @@ abstract class BasePLS extends BaseEstimator {
 }
 
 export interface PLSRegressionProps extends PLSProps {}
-export class PLSRegression extends BasePLS { constructor(props: PLSRegressionProps = {}) { super(props, 'A', false); } }
-registerEstimator('PLSRegression', PLSRegression);
+export class PLSRegression extends BasePLS { constructor(props: ParamsInput<PLSRegressionProps> = {}) { props = resolveProps(PLSRegression, new.target, props); super(props, 'A', false); } }
+registerEstimator('PLSRegression', PLSRegression, { multiOutput: true });
 
 export interface CCAProps extends PLSProps {}
-export class CCA extends BasePLS { constructor(props: CCAProps = {}) { super(props, 'B', true); } }
-registerEstimator('CCA', CCA);
+export class CCA extends BasePLS { constructor(props: ParamsInput<CCAProps> = {}) { props = resolveProps(CCA, new.target, props); super(props, 'B', true); } }
+registerEstimator('CCA', CCA, { multiOutput: true });

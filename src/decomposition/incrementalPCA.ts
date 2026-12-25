@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { jacobiSVD } from '../discriminant_analysis/linalg';
 
 export interface IncrementalPCAProps { nComponents?: number | null; batchSize?: number; }
@@ -14,17 +16,18 @@ export class IncrementalPCA extends TransformerBase {
     private explainedVarianceState: number[] = [];
     private singularValuesState: number[] = [];
 
-    constructor(props: IncrementalPCAProps = {}) {
+    constructor(props: ParamsInput<IncrementalPCAProps> = {}) {
         super();
+        props = resolveProps(IncrementalPCA, new.target, props);
         const { nComponents = null, batchSize } = props;
-        if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 1)) throw new Error('nComponents must be null or positive');
-        if (batchSize !== undefined && (!Number.isInteger(batchSize) || batchSize < 1)) throw new Error('batchSize must be positive');
+        if (nComponents !== null && (!Number.isInteger(nComponents) || nComponents < 1)) throw new InvalidParameterError('nComponents must be null or positive');
+        if (batchSize !== undefined && (!Number.isInteger(batchSize) || batchSize < 1)) throw new InvalidParameterError('batchSize must be positive');
         this.nComponents = nComponents; this.batchSize = batchSize;
     }
     public getParams(): Params { return { nComponents: this.nComponents, batchSize: this.batchSize }; }
     private reset(): void { this.nSamplesSeenState = 0; this.meanState = []; this.varianceState = []; this.componentsState = []; this.explainedVarianceState = []; this.singularValuesState = []; }
     public partialFit(X: number[][]): this {
-        if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) throw new Error('X must be a non-empty finite rectangular matrix');
+        if (X.length === 0 || X[0].length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) throw new InvalidInputError('X must be a non-empty finite rectangular matrix');
         const n = X.length, p = X[0].length;
         const first = this.nSamplesSeenState === 0;
         if (!first && this.meanState.length !== p) throw new Error('feature count differs from previous partialFit calls');
@@ -64,7 +67,7 @@ export class IncrementalPCA extends TransformerBase {
     }
     public fit(X: number[][]): void {
         this.reset();
-        if (X.length === 0 || X[0].length === 0) throw new Error('X must be a non-empty rectangular matrix');
+        if (X.length === 0 || X[0].length === 0) throw new InvalidInputError('X must be a non-empty rectangular matrix');
         const batch = this.batchSize ?? Math.max(1, 5 * X[0].length);
         const minimum = this.nComponents ?? 0;
         for (let start = 0; start < X.length;) {

@@ -2,7 +2,7 @@ import { LinearSVC } from '../linearSVC';
 import { LinearSVR } from '../linearSVR';
 import { SVC } from '../svc';
 
-describe('LinearSVC (Pegasos)', () => {
+describe('LinearSVC', () => {
     test('separates perfectly separable data whose boundary is far from the origin', () => {
         // audit failure case: the old per-sample full regularization clamped
         // ||w|| so hard that this trivially separable 1-D problem sat at 50%
@@ -16,7 +16,7 @@ describe('LinearSVC (Pegasos)', () => {
             X.push([10.4 + i * 0.2]);
             Y.push(1);
         }
-        const clf = new LinearSVC({ C: 10, maxIter: 200, randomState: 1 });
+        const clf = new LinearSVC({ C: 10, interceptScaling: 100, maxIter: 100000, randomState: 1 });
         clf.fit(X, Y);
         const acc = clf.predict(X).filter((p, i) => p === Y[i]).length / Y.length;
         expect(acc).toBe(1);
@@ -46,7 +46,7 @@ describe('LinearSVC (Pegasos)', () => {
     });
 });
 
-describe('LinearSVR (Pegasos)', () => {
+describe('LinearSVR', () => {
     test('fits a steep slope without the regularization-clamp underfit', () => {
         // audit failure case: y = 100x learned w ~ 9.8 and predicted 188 at x=10
         const X = Array.from({ length: 20 }, (_, i) => [i]);

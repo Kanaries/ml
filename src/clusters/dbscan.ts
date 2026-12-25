@@ -1,5 +1,6 @@
 import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 
 const UNVISITED = -2;
@@ -10,42 +11,48 @@ export interface DBScanProps {
     /** minimum neighborhood size (including the point itself) for a core point */
     minSamples?: number;
     /** distance metric name */
-    distanceType?: Distance.IDistanceType;
+    metric?: Distance.IDistanceType;
+}
+
+/** Parameter names of 1.x that differ by more than casing. */
+interface DBScanPropsAliases {
+    /** @deprecated Use `metric`. */
+    distanceType?: DBScanProps['metric'];
 }
 
 export class DBScan extends ClusterBase {
     private eps: number;
     private minSamples: number;
-    private distanceType: Distance.IDistanceType;
-    constructor(props?: DBScanProps);
+    private metric: Distance.IDistanceType;
+    constructor(props?: ParamsInput<DBScanProps> & DBScanPropsAliases);
     /** @deprecated positional form; prefer the props-object constructor */
-    constructor(eps?: number, minSamples?: number, distanceType?: Distance.IDistanceType);
-    constructor(arg0: DBScanProps | number = {}, minSamplesArg: number = 5, distanceTypeArg: Distance.IDistanceType = 'euclidean') {
+    constructor(eps?: number, minSamples?: number, metric?: Distance.IDistanceType);
+    constructor(arg0: DBScanProps | number = {}, minSamplesArg: number = 5, metricArg: Distance.IDistanceType = 'euclidean') {
         super();
         const props: DBScanProps = typeof arg0 === 'number'
-            ? { eps: arg0, minSamples: minSamplesArg, distanceType: distanceTypeArg }
-            : arg0;
-        const { eps = 0.5, minSamples = 5, distanceType = 'euclidean' } = props;
+            ? { eps: arg0, minSamples: minSamplesArg, metric: metricArg }
+            : resolveProps(DBScan, new.target, arg0);
+        const { eps = 0.5, minSamples = 5, metric = 'euclidean' } = props;
         this.eps = eps;
         this.minSamples = minSamples;
-        this.distanceType = distanceType;
-        Distance.useDistance(distanceType); // validate the metric name eagerly
+        this.metric = metric;
+        Distance.useDistance(metric); // validate the metric name eagerly
     }
 
     public getParams(): Params {
         return {
             eps: this.eps,
             minSamples: this.minSamples,
-            distanceType: this.distanceType,
+            metric: this.metric,
         };
     }
 
     /** resolved lazily from the metric name so instances stay JSON-serializable */
     private get distance(): Distance.IDistance {
-        return Distance.useDistance(this.distanceType);
+        return Distance.useDistance(this.metric);
     }
 
-    public fitPredict(samplesX: number[][]): number[] {
+    public fit(samplesX: number[][]): void {
         const labels = new Array<number>(samplesX.length).fill(UNVISITED);
         let clusterId = 0;
         for (let i = 0; i < samplesX.length; i++) {
@@ -66,7 +73,7 @@ export class DBScan extends ClusterBase {
             }
             clusterId++;
         }
-        return labels;
+        this.labelsState = labels;
     }
 
     private enqueueNeighbors(neighbors: number[], queue: number[], labels: number[], clusterId: number): void {
@@ -89,4 +96,4 @@ export class DBScan extends ClusterBase {
         return neighbors;
     }
 }
-registerEstimator('DBScan', DBScan);
+registerEstimator('DBScan', DBScan, { aliases: { distanceType: 'metric' } });

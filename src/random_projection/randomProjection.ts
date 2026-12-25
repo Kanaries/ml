@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 import { matMul, normalRandom, pseudoInverseSymmetric, transpose, validateMatrix } from '../utils/numerics';
 
@@ -11,7 +13,7 @@ abstract class BaseRandomProjection extends TransformerBase {
     protected componentsState: number[][] = []; protected inverseState: number[][] = []; protected nFeaturesState = 0;
     constructor(props: BaseProps = {}) {
         super(); const { nComponents = 'auto', eps = .1, computeInverseComponents = false, randomState } = props;
-        if (nComponents !== 'auto' && (!Number.isInteger(nComponents) || nComponents < 1) || !Number.isFinite(eps) || eps <= 0 || eps >= 1) throw new Error('invalid random projection parameters');
+        if (nComponents !== 'auto' && (!Number.isInteger(nComponents) || nComponents < 1) || !Number.isFinite(eps) || eps <= 0 || eps >= 1) throw new InvalidParameterError('invalid random projection parameters');
         this.nComponents = nComponents; this.eps = eps; this.computeInverseComponents = computeInverseComponents; this.randomState = randomState;
     }
     public getParams(): Params { return { nComponents: this.nComponents, eps: this.eps, computeInverseComponents: this.computeInverseComponents, randomState: this.randomState }; }
@@ -41,6 +43,7 @@ abstract class BaseRandomProjection extends TransformerBase {
 
 export interface GaussianRandomProjectionProps extends BaseProps {}
 export class GaussianRandomProjection extends BaseRandomProjection {
+    constructor(props: ParamsInput<GaussianRandomProjectionProps> = {}) { super(resolveProps(GaussianRandomProjection, new.target, props)); }
     protected generate(rows: number, columns: number, random: () => number): number[][] { return Array.from({ length: rows }, () => Array.from({ length: columns }, () => normalRandom(random) / Math.sqrt(rows))); }
 }
 registerEstimator('GaussianRandomProjection', GaussianRandomProjection);
@@ -48,7 +51,7 @@ registerEstimator('GaussianRandomProjection', GaussianRandomProjection);
 export interface SparseRandomProjectionProps extends BaseProps { density?: number | 'auto'; denseOutput?: boolean; }
 export class SparseRandomProjection extends BaseRandomProjection {
     private density: number | 'auto'; private denseOutput: boolean;
-    constructor(props: SparseRandomProjectionProps = {}) { super(props); const { density = 'auto', denseOutput = false } = props; if (density !== 'auto' && (!Number.isFinite(density) || density <= 0 || density > 1)) throw new Error('density must be auto or in (0, 1]'); this.density = density; this.denseOutput = denseOutput; }
+    constructor(props: ParamsInput<SparseRandomProjectionProps> = {}) { props = resolveProps(SparseRandomProjection, new.target, props); super(props); const { density = 'auto', denseOutput = false } = props; if (density !== 'auto' && (!Number.isFinite(density) || density <= 0 || density > 1)) throw new InvalidParameterError('density must be auto or in (0, 1]'); this.density = density; this.denseOutput = denseOutput; }
     public getParams(): Params { return { ...super.getParams(), density: this.density, denseOutput: this.denseOutput }; }
     protected generate(rows: number, columns: number, random: () => number): number[][] {
         const density = this.density === 'auto' ? 1 / Math.sqrt(columns) : this.density, scale = Math.sqrt(1 / density) / Math.sqrt(rows);

@@ -1,9 +1,10 @@
 import type { BaseEstimator } from '../base';
 import type { FeatureImportanceCapability } from '../base/capabilities';
 import { createRandomGenerator } from '../utils';
+import { validateEnsembleSize } from './utils';
 
 export interface ForestMember extends BaseEstimator, FeatureImportanceCapability {
-    fit(X: number[][], y: number[]): void;
+    fit(X: number[][], y: number[], sampleWeight?: number[]): void;
     predict(X: number[][]): number[];
 }
 
@@ -15,58 +16,68 @@ export interface ForestFitOptions<TMember extends ForestMember> {
     createEstimator: (randomState: number) => TMember;
 }
 
-/** Shared bootstrap/training skeleton used by RandomForest and ExtraTrees. */
+/**
+ * Shared bootstrap/training skeleton used by RandomForest and ExtraTrees.
+ *
+ * A bootstrap sample is passed on as weights (how often each row was drawn,
+ * times its own weight), so every tree sees the full label set.
+ */
 export function fitForest<TMember extends ForestMember>(
     X: number[][],
     y: number[],
+    sampleWeight: number[] | undefined,
     options: ForestFitOptions<TMember>,
 ): TMember[] {
-    if (X.length === 0 || y.length === 0) throw new Error('X and y must be non-empty');
-    if (X.length !== y.length) throw new Error('X and y must have the same length');
-    if (!Number.isInteger(options.nEstimators) || options.nEstimators < 1) {
-        throw new Error('nEstimators must be a positive integer');
-    }
-
+    validateEnsembleSize(options.nEstimators);
     const random = createRandomGenerator(options.randomState);
     const estimators: TMember[] = [];
-    for (let i = 0; i < options.nEstimators; i++) {
+    while (estimators.length < options.nEstimators) {
         const estimator = options.createEstimator(Math.floor(random() * 1_000_000_000));
-        const sampleX: number[][] = [];
-        const sampleY: number[] = [];
-        if (options.bootstrap) {
-            for (let j = 0; j < X.length; j++) {
-                const index = Math.floor(random() * X.length);
-                sampleX.push(X[index]);
-                sampleY.push(y[index]);
-            }
-        } else {
-            sampleX.push(...X);
-            sampleY.push(...y);
-        }
-        estimator.fit(sampleX, sampleY);
+        estimator.fit(X, y, options.bootstrap ? bootstrapWeights(X.length, sampleWeight, random) : sampleWeight);
         estimators.push(estimator);
     }
     return estimators;
 }
 
-export function predictForestClassification(estimators: ForestMember[], X: number[][]): number[] {
-    return X.map(row => {
-        const votes = new Map<number, number>();
-        for (const estimator of estimators) {
-            const label = estimator.predict([row])[0];
-            votes.set(label, (votes.get(label) ?? 0) + 1);
+function bootstrapWeights(n: number, sampleWeight: number[] | undefined, random: () => number): number[] {
+    for (;;) {
+        const drawn = new Array(n).fill(0);
+        for (let i = 0; i < n; i++) drawn[Math.floor(random() * n)]++;
+        const weights = sampleWeight ? drawn.map((count, i) => count * sampleWeight[i]) : drawn;
+        // with mostly zero sample weights a draw can miss every usable row
+        if (weights.some(weight => weight > 0)) return weights;
+    }
+}
+
+export interface ClassifierMember {
+    predict(X: number[][]): number[];
+    predictProba?(X: number[][]): number[][];
+    readonly classes?: unknown;
+    getClasses?(): number[];
+}
+
+export function memberClasses(member: ClassifierMember): number[] | undefined {
+    const classes = member.getClasses ? member.getClasses() : member.classes;
+    return Array.isArray(classes) ? classes : undefined;
+}
+
+/**
+ * Average class probabilities of the members, columns ordered by `classes`.
+ * A member without probabilities counts as one vote for its prediction.
+ */
+export function averageProbabilities(members: ClassifierMember[], X: number[][], classes: number[]): number[][] {
+    const position = new Map(classes.map((label, index) => [label, index]));
+    const totals = X.map(() => new Array(classes.length).fill(0));
+    for (const member of members) {
+        const own = member.predictProba ? memberClasses(member) : undefined;
+        if (own) {
+            const columns = own.map(label => position.get(label)!);
+            member.predictProba!(X).forEach((row, i) => row.forEach((value, k) => { totals[i][columns[k]] += value; }));
+        } else {
+            member.predict(X).forEach((label, i) => { totals[i][position.get(label)!] += 1; });
         }
-        let bestLabel = 0;
-        let bestCount = -1;
-        for (const label of Array.from(votes.keys()).sort((a, b) => a - b)) {
-            const count = votes.get(label)!;
-            if (count > bestCount) {
-                bestCount = count;
-                bestLabel = label;
-            }
-        }
-        return bestLabel;
-    });
+    }
+    return totals.map(row => row.map(value => value / members.length));
 }
 
 export function predictForestRegression(estimators: ForestMember[], X: number[][]): number[] {

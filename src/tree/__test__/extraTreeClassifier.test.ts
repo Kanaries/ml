@@ -33,6 +33,7 @@ test('pre-probability serialized trees retain their legacy predictions', () => {
     model.fit(X, y);
     const expected = model.predict(X);
     const legacy = JSON.parse(JSON.stringify(model.toJSON())) as SerializedModel;
+    legacy.formatVersion = 1;
     const state = legacy.state as Record<string, unknown>;
     delete state.classesState;
     const removeProbabilities = (node: Record<string, unknown> | null): void => {

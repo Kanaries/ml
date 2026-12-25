@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix, forEachNonZeroInRow, isCSRMatrix, matrixShape, NumericMatrix } from '../data';
 
 export interface TfidfTransformerProps {
@@ -17,18 +19,19 @@ export class TfidfTransformer extends TransformerBase<NumericMatrix, CSRMatrix> 
     private sublinearTf: boolean;
     private idfState: number[] = [];
 
-    constructor(props: TfidfTransformerProps = {}) {
+    constructor(props: ParamsInput<TfidfTransformerProps> = {}) {
         super();
+        props = resolveProps(TfidfTransformer, new.target, props);
         const { norm = 'l2', useIdf = true, smoothIdf = true, sublinearTf = false } = props;
-        if (norm !== null && norm !== 'l1' && norm !== 'l2') throw new Error('norm must be l1, l2, or null');
-        if (typeof useIdf !== 'boolean' || typeof smoothIdf !== 'boolean' || typeof sublinearTf !== 'boolean') throw new Error('TF-IDF flags must be booleans');
+        if (norm !== null && norm !== 'l1' && norm !== 'l2') throw new InvalidParameterError('norm must be l1, l2, or null');
+        if (typeof useIdf !== 'boolean' || typeof smoothIdf !== 'boolean' || typeof sublinearTf !== 'boolean') throw new InvalidParameterError('TF-IDF flags must be booleans');
         this.norm = norm; this.useIdf = useIdf; this.smoothIdf = smoothIdf; this.sublinearTf = sublinearTf;
     }
     public getParams(): Params { return { norm: this.norm, useIdf: this.useIdf, smoothIdf: this.smoothIdf, sublinearTf: this.sublinearTf }; }
 
     private validateCounts(X: NumericMatrix): [number, number] {
         const shape = matrixShape(X);
-        if (!isCSRMatrix(X) && X.some(row => row.length !== shape[1])) throw new Error('X must be a rectangular count matrix');
+        if (!isCSRMatrix(X) && X.some(row => row.length !== shape[1])) throw new InvalidInputError('X must be a rectangular count matrix');
         for (let row = 0; row < shape[0]; row++) forEachNonZeroInRow(X, row, (_column, value) => {
             if (!Number.isFinite(value) || value < 0) throw new Error('TfidfTransformer requires finite non-negative term counts');
         });
@@ -37,7 +40,7 @@ export class TfidfTransformer extends TransformerBase<NumericMatrix, CSRMatrix> 
 
     public fit(X: NumericMatrix): void {
         const [nSamples, nFeatures] = this.validateCounts(X);
-        if (nSamples === 0 || nFeatures === 0) throw new Error('X must be non-empty');
+        if (nSamples === 0 || nFeatures === 0) throw new InvalidInputError('X must be non-empty');
         const df = new Array(nFeatures).fill(0);
         for (let row = 0; row < nSamples; row++) forEachNonZeroInRow(X, row, column => { df[column]++; });
         const smooth = this.smoothIdf ? 1 : 0;

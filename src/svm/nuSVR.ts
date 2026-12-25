@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { SVR } from './svr';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { KernelMatrix, KernelType, SVRSolution, solveNuSVR } from './smo';
 
 export interface NuSVRProps {
@@ -29,11 +31,12 @@ export class NuSVR extends SVR {
     /** tube half-width found by the optimizer (libsvm's -r); 0 before fit */
     protected fittedEpsilon: number;
 
-    constructor(props: NuSVRProps = {}) {
+    constructor(props: ParamsInput<NuSVRProps> = {}) {
+        props = resolveProps(NuSVR, new.target, props);
         const { nu = 0.5, ...rest } = props;
         super(rest);
         if (!Number.isFinite(nu) || nu <= 0 || nu > 1) {
-            throw new Error('nu <= 0 or nu > 1');
+            throw new InvalidParameterError('nu <= 0 or nu > 1');
         }
         this.nu = nu;
         this.fittedEpsilon = 0;

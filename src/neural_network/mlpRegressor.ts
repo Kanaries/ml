@@ -1,5 +1,7 @@
+import { InvalidInputError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { r2Score } from '../metrics';
 import {
     MLPParams,
@@ -35,8 +37,9 @@ export class MLPRegressor extends RegressorBase {
     private lossCurveState: number[];
     private nIterState: number;
 
-    constructor(props: MLPRegressorProps = {}) {
+    constructor(props: ParamsInput<MLPRegressorProps> = {}) {
         super();
+        props = resolveProps(MLPRegressor, new.target, props);
         this.params = resolveMLPProps(props);
         this.fitted = false;
         this.coefsState = [];
@@ -63,7 +66,7 @@ export class MLPRegressor extends RegressorBase {
         validateMLPFitInput(trainX, trainY);
         for (const v of trainY) {
             if (!Number.isFinite(v)) {
-                throw new Error('y contains NaN or non-finite values, which are not supported');
+                throw new InvalidInputError('y contains NaN or non-finite values, which are not supported');
             }
         }
         const Y = trainY.map(v => [v]);

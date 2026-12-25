@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { ClassifierBase } from '../base';
-import { BaseEstimator, Params, registerEstimator, registerSerializableClass } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, registerSerializableClass } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { StratifiedKFold } from '../utils/modelSelection';
 import { IsotonicRegression } from '../isotonic';
 
@@ -62,7 +64,7 @@ export class SigmoidCalibration {
             throw new Error('scores and targets must be non-empty arrays of the same length');
         }
         const w = sampleWeight ?? new Array<number>(n).fill(1);
-        if (w.length !== n) throw new Error('sampleWeight must have the same length as scores');
+        if (w.length !== n) throw new InvalidInputError('sampleWeight must have the same length as scores');
 
         let prior0 = 0;
         let prior1 = 0;
@@ -191,17 +193,18 @@ export class CalibratedClassifierCV extends ClassifierBase {
     private calibratedPairs: CalibratedPair[] = [];
     private fitted = false;
 
-    constructor(props: CalibratedClassifierCVProps) {
+    constructor(props: ParamsInput<CalibratedClassifierCVProps>) {
         super();
+        props = resolveProps(CalibratedClassifierCV, new.target, props);
         const { estimator, method = 'sigmoid', cv = 5, ensemble = true } = props ?? {};
         if (!(estimator instanceof BaseEstimator) || typeof (estimator as CalibratableClassifier).fit !== 'function') {
-            throw new Error('estimator must be a contract classifier (a BaseEstimator with fit/predict)');
+            throw new InvalidParameterError('estimator must be a contract classifier (a BaseEstimator with fit/predict)');
         }
         if (method !== 'sigmoid' && method !== 'isotonic') {
-            throw new Error("method must be 'sigmoid' or 'isotonic'");
+            throw new InvalidParameterError("method must be 'sigmoid' or 'isotonic'");
         }
         if (!Number.isInteger(cv) || cv < 2) {
-            throw new Error('cv must be an integer >= 2');
+            throw new InvalidParameterError('cv must be an integer >= 2');
         }
         this.estimator = estimator;
         this.method = method;
@@ -279,7 +282,7 @@ export class CalibratedClassifierCV extends ClassifierBase {
 
     public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
         if (!Array.isArray(X) || X.length === 0 || X.length !== y.length) {
-            throw new Error('X and y must be non-empty arrays of the same length');
+            throw new InvalidInputError('X and y must be non-empty arrays of the same length');
         }
         const classes = Array.from(new Set(y)).sort((a, b) => a - b);
         if (classes.length < 2) {
@@ -381,4 +384,4 @@ export class CalibratedClassifierCV extends ClassifierBase {
         });
     }
 }
-registerEstimator('CalibratedClassifierCV', CalibratedClassifierCV);
+registerEstimator('CalibratedClassifierCV', CalibratedClassifierCV, { input: 'any' });

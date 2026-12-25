@@ -1,5 +1,6 @@
 import { ClassifierBase } from '../base';
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import {
     ClassifierLike,
     argmax,
@@ -82,9 +83,12 @@ export class OneVsOneClassifier extends ClassifierBase {
     private estimator: ClassifierLike;
     private classes_: number[];
     private estimators_: ClassifierLike[];
+    /** Set for a model of 1.x whose members had no scores then. */
+    private votesOnly = false;
 
-    constructor(props: OneVsOneClassifierProps) {
+    constructor(props: ParamsInput<OneVsOneClassifierProps>) {
         super();
+        props = resolveProps(OneVsOneClassifier, new.target, props);
         const { estimator } = props ?? {};
         this.estimator = validateClassifierEstimator(estimator, 'OneVsOneClassifier');
         this.classes_ = [];
@@ -97,7 +101,7 @@ export class OneVsOneClassifier extends ClassifierBase {
 
     /** Supports own params plus nested `estimator__param` addressing. */
     public setParams(params: Params): this {
-        const { own, nested } = splitEstimatorParams(params, this.constructor.name);
+        const { own, nested } = splitEstimatorParams(params, estimatorName(this));
         if (Object.keys(own).length > 0) {
             super.setParams(own);
         }
@@ -146,6 +150,7 @@ export class OneVsOneClassifier extends ClassifierBase {
             }
         }
         this.classes_ = classes;
+        this.votesOnly = false;
         this.estimators_ = estimators;
     }
 
@@ -159,10 +164,10 @@ export class OneVsOneClassifier extends ClassifierBase {
     private decisionMatrix(X: number[][]): number[][] {
         const predictions = this.estimators_.map((est) => est.predict(X));
         const confidences = this.estimators_.map((est) => {
-            if (typeof est.decisionFunction === 'function') {
+            if (!this.votesOnly && typeof est.decisionFunction === 'function') {
                 return flattenDecision(est.decisionFunction(X));
             }
-            if (typeof est.predictProba === 'function') {
+            if (!this.votesOnly && typeof est.predictProba === 'function') {
                 return est.predictProba(X).map((row) => row[row.length - 1]);
             }
             // no confidence source: ties fall back to the first tied class
@@ -187,4 +192,4 @@ export class OneVsOneClassifier extends ClassifierBase {
         return this.classes_.length === 2 ? Y.map((row) => row[1]) : Y;
     }
 }
-registerEstimator('OneVsOneClassifier', OneVsOneClassifier);
+registerEstimator('OneVsOneClassifier', OneVsOneClassifier, { input: 'any' });

@@ -1,5 +1,7 @@
-import { ClusterBase } from '../base/cluster';
-import { registerEstimator, Params } from '../base/estimator';
+import { InvalidParameterError } from '../base/errors';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { CenterClusterBase } from './centerCluster';
 import { kmeansPlusPlus } from './kmeans_plusplus';
 import { createRandomGenerator } from '../utils/random';
 
@@ -65,7 +67,7 @@ interface MiniBatchStepResult {
     squaredDiff: number;
 }
 
-export class MiniBatchKMeans extends ClusterBase {
+export class MiniBatchKMeans extends CenterClusterBase {
     private nClusters: number;
     private initParams: 'k-means++' | 'random';
     private maxIter: number;
@@ -75,13 +77,11 @@ export class MiniBatchKMeans extends ClusterBase {
     private nInit: number;
     private reassignmentRatio: number;
     private randomState?: number;
-    private centers: number[][] | null = null;
     private counts: number[] = [];
-    private labels: number[] = [];
-    private inertia: number = Infinity;
 
-    constructor(props: MiniBatchKMeansProps = {}) {
+    constructor(props: ParamsInput<MiniBatchKMeansProps> = {}) {
         super();
+        props = resolveProps(MiniBatchKMeans, new.target, props);
         const {
             nClusters = 8,
             initParams = 'k-means++',
@@ -94,10 +94,10 @@ export class MiniBatchKMeans extends ClusterBase {
             randomState,
         } = props;
         if (initParams !== 'k-means++' && initParams !== 'random') {
-            throw new Error(`Unknown initParams "${initParams}"; expected 'k-means++' or 'random'`);
+            throw new InvalidParameterError(`Unknown initParams "${initParams}"; expected 'k-means++' or 'random'`);
         }
         if (batchSize < 1) {
-            throw new Error('batchSize must be at least 1');
+            throw new InvalidParameterError('batchSize must be at least 1');
         }
         this.nClusters = nClusters;
         this.initParams = initParams;
@@ -125,12 +125,7 @@ export class MiniBatchKMeans extends ClusterBase {
     }
 
     public fit(samplesX: number[][], sampleWeights?: number[]): this {
-        this.centers = null;
-        this.counts = [];
-        this.labels = [];
-        this.inertia = Infinity;
         const n = samplesX.length;
-        if (n === 0) return this;
         const weights = sampleWeights ? sampleWeights : samplesX.map(() => 1);
         const rng = createRandomGenerator(this.randomState);
         const k = this.nClusters;
@@ -219,36 +214,11 @@ export class MiniBatchKMeans extends ClusterBase {
 
         // final full-dataset assignment
         const { labels, inertia } = assignToCenters(samplesX, centers, weights);
-        this.centers = centers;
+        this.centersState = centers;
         this.counts = counts;
-        this.labels = labels;
-        this.inertia = inertia;
+        this.labelsState = labels;
+        this.inertiaState = inertia;
         return this;
-    }
-
-    public fitPredict(samplesX: number[][], sampleWeights?: number[]): number[] {
-        this.fit(samplesX, sampleWeights);
-        return this.labels;
-    }
-
-    /** Assign each (new) sample to its nearest fitted center. */
-    public predict(samplesX: number[][]): number[] {
-        if (this.centers === null) {
-            throw new Error('MiniBatchKMeans: call fit before predict');
-        }
-        return assignToCenters(samplesX, this.centers, samplesX.map(() => 1)).labels;
-    }
-
-    public getCentroids(): number[][] | null {
-        return this.centers;
-    }
-
-    public getInertia(): number {
-        return this.inertia;
-    }
-
-    public getLabels(): number[] {
-        return this.labels;
     }
 
     /** One candidate initialization on a random subsample of size initSize. */

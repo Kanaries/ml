@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { logsumexp } from '../mixture/math';
 import { logGamma, validateMatrix } from '../utils/numerics';
 
@@ -35,9 +37,10 @@ function scaledDifference(value: number, sample: number, bandwidth: number): num
 export class KernelDensity extends BaseEstimator {
     private bandwidth: number; private kernel: DensityKernel; private atol: number; private rtol: number;
     private trainingState: number[][] = []; private nFeaturesState = 0;
-    constructor(props: KernelDensityProps = {}) {
-        super(); const { bandwidth = 1, kernel = 'gaussian', atol = 0, rtol = 0 } = props;
-        if (!Number.isFinite(bandwidth) || bandwidth <= 0 || !['gaussian', 'tophat', 'epanechnikov', 'exponential', 'linear', 'cosine'].includes(kernel) || !Number.isFinite(atol) || atol < 0 || !Number.isFinite(rtol) || rtol < 0) throw new Error('invalid KernelDensity parameters');
+    constructor(props: ParamsInput<KernelDensityProps> = {}) {
+        super();
+        props = resolveProps(KernelDensity, new.target, props); const { bandwidth = 1, kernel = 'gaussian', atol = 0, rtol = 0 } = props;
+        if (!Number.isFinite(bandwidth) || bandwidth <= 0 || !['gaussian', 'tophat', 'epanechnikov', 'exponential', 'linear', 'cosine'].includes(kernel) || !Number.isFinite(atol) || atol < 0 || !Number.isFinite(rtol) || rtol < 0) throw new InvalidParameterError('invalid KernelDensity parameters');
         this.bandwidth = bandwidth; this.kernel = kernel; this.atol = atol; this.rtol = rtol;
     }
     public getParams(): Params { return { bandwidth: this.bandwidth, kernel: this.kernel, atol: this.atol, rtol: this.rtol }; }

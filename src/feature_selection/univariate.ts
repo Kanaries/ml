@@ -1,10 +1,11 @@
+import { InvalidInputError } from '../base/errors';
 import { createRandomGenerator } from '../utils/random';
 
 export type ScoreResult = [scores: number[], pValues: number[]];
 
 function validateXY(X: number[][], y: number[]): number {
     if (X.length === 0 || X.length !== y.length || X[0].length === 0) {
-        throw new Error('X and y must be non-empty and have the same number of samples');
+        throw new InvalidInputError('X and y must be non-empty and have the same number of samples');
     }
     const p = X[0].length;
     if (X.some(row => row.length !== p)) throw new Error('all rows in X must have the same length');

@@ -90,7 +90,7 @@ test('1/10 Iris pipeline runs multiclass LogisticRegression regularization throu
     const data = fixture.iris;
     const pipeline = new Pipeline({ steps: [
         ['scale', new StandardScaler()],
-        ['lr', new LogisticRegression({ learningRate: .2, maxIter: 1800 })],
+        ['lr', new LogisticRegression()],
     ] });
     const search = new GridSearchCV({
         estimator: pipeline,
@@ -149,16 +149,15 @@ test('4/10 pooled Olivetti faces exercise PCA, NMF, and FastICA reconstruction',
 test('5/10 anomaly comparison exercises all four detectors with sklearn label conventions', () => {
     const { X, truth, expected } = fixture.anomaly;
     const models = {
-        isolationForest: new IsolationForest({ subsampling_size: 128, tree_num: 100, contamination: .1, random_state: 42 }),
+        isolationForest: new IsolationForest({ maxSamples: 128, nEstimators: 100, contamination: .1, randomState: 42 }),
         oneClassSVM: new OneClassSVM({ kernel: 'rbf', gamma: 'scale', nu: .1 }),
         localOutlierFactor: new LocalOutlierFactor({ nNeighbors: 20, contamination: .1 }),
         ellipticEnvelope: new EllipticEnvelope({ contamination: .1, supportFraction: .8, randomState: 42 }),
     };
     for (const [name, model] of Object.entries(models)) {
-        let labels = model.fitPredict(X);
-        if (name === 'isolationForest') labels = labels.map(value => value === 1 ? -1 : 1);
+        const labels = model.fitPredict(X);
         const scores = name === 'isolationForest'
-            ? X.map((row: number[]) => -(model as IsolationForest).anomalyScore(row))
+            ? (model as IsolationForest).scoreSamples(X)
             : name === 'localOutlierFactor'
                 ? (model as LocalOutlierFactor).negativeOutlierFactor
                 : (model as OneClassSVM | EllipticEnvelope).decisionFunction(X);

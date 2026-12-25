@@ -52,18 +52,21 @@ runEstimatorConformance([
     },
     {
         name: 'Normalizer',
+        stateless: true,
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new Normalizer({ norm: 'l2' }),
     },
     {
         name: 'Binarizer',
+        stateless: true,
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new Binarizer({ threshold: 1 }),
     },
     {
         name: 'SimpleImputer',
+        input: 'any',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new SimpleImputer({ strategy: 'mean' }),
@@ -91,18 +94,21 @@ runEstimatorConformance([
 runEstimatorConformance([
     {
         name: 'RobustScaler',
+        input: 'missing',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new RobustScaler({ quantileRange: [25, 75], unitVariance: false }),
     },
     {
         name: 'PowerTransformer',
+        input: 'missing',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new PowerTransformer({ method: 'yeo-johnson', standardize: true }),
     },
     {
         name: 'QuantileTransformer',
+        input: 'missing',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new QuantileTransformer({ nQuantiles: 20, outputDistribution: 'uniform', randomState: 42 }),
@@ -121,18 +127,22 @@ runEstimatorConformance([
     },
     {
         name: 'KNNImputer',
+        input: 'missing',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new KNNImputer({ nNeighbors: 3, weights: 'uniform' }),
     },
     {
         name: 'MissingIndicator',
+        input: 'missing',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new MissingIndicator({ features: 'all' }),
     },
     {
         name: 'FunctionTransformer',
+        input: 'any',
+        stateless: true,
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new FunctionTransformer({ func: 'expm1', inverseFunc: 'log1p' }),
@@ -145,6 +155,7 @@ runEstimatorConformance([
     },
     {
         name: 'TargetEncoder',
+        input: 'any',
         kind: 'transformer',
         dataset: 'blobs',
         create: () => new TargetEncoder({ smooth: 2, targetType: 'continuous' }) as any,
@@ -370,7 +381,7 @@ const SEARCH_Y = [0, 0, 0, 1, 1, 1];
 describe('GridSearchCV conformance (hand-rolled)', () => {
     const create = () => new GridSearchCV({
         estimator: new LogisticRegression({ maxIter: 100 }),
-        paramGrid: { learningRate: [0.1, 0.5] },
+        paramGrid: { C: [0.1, 1] },
         cv: new KFold({ nSplits: 3, shuffle: true, randomState: 42 }),
         scoring: 'accuracyScore',
     });
@@ -433,7 +444,7 @@ describe('GridSearchCV conformance (hand-rolled)', () => {
     it('toJSON throws for a factory-based search (functions are not serializable)', () => {
         const legacy = new GridSearchCV({
             estimatorFactory: params => new LogisticRegression(params),
-            paramGrid: { learningRate: [0.1] },
+            paramGrid: { C: [0.1] },
         });
         expect(() => JSON.stringify(legacy)).toThrow(/Cannot serialize a value of type "function"/);
     });
@@ -441,7 +452,7 @@ describe('GridSearchCV conformance (hand-rolled)', () => {
     it('throws at fit time for an unknown scoring name', () => {
         const search = new GridSearchCV({
             estimator: new LogisticRegression({ maxIter: 10 }),
-            paramGrid: { learningRate: [0.1] },
+            paramGrid: { C: [0.1] },
             scoring: 'notAScorer',
         });
         expect(() => search.fit(SEARCH_X, SEARCH_Y)).toThrow(/Unknown scoring/);
@@ -451,7 +462,7 @@ describe('GridSearchCV conformance (hand-rolled)', () => {
 describe('RandomizedSearchCV conformance (hand-rolled)', () => {
     const create = () => new RandomizedSearchCV({
         estimator: new LogisticRegression({ maxIter: 100 }),
-        paramDistributions: { learningRate: [0.05, 0.1, 0.5] },
+        paramDistributions: { C: [0.1, 1, 10] },
         nIter: 2,
         cv: new KFold({ nSplits: 3, shuffle: true, randomState: 42 }),
         scoring: 'accuracyScore',

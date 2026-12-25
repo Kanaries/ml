@@ -1,3 +1,4 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 /**
  * Voting meta-estimators, mirroring sklearn's `VotingClassifier` and
  * `VotingRegressor`.
@@ -7,7 +8,8 @@
  * `votingClf.setParams({ lr__maxIter: 50 })`.
  */
 import { ClassifierBase, RegressorBase } from '../base';
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 /** Structural contract for a voting/stacking classifier member. */
 export interface ClassifierLike extends BaseEstimator {
@@ -79,10 +81,10 @@ export function validateVotingWeights(weights: number[] | undefined, nEstimators
 
 function validateXY(X: number[][], y: number[]): void {
     if (!Array.isArray(X) || X.length === 0 || !Array.isArray(y) || y.length === 0) {
-        throw new Error('X and y must be non-empty');
+        throw new InvalidInputError('X and y must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
 }
 
@@ -127,12 +129,13 @@ export class VotingClassifier extends ClassifierBase {
     private classes: number[];
     private fitted: boolean;
 
-    constructor(props: VotingClassifierProps) {
+    constructor(props: ParamsInput<VotingClassifierProps>) {
         super();
+        props = resolveProps(VotingClassifier, new.target, props);
         const { estimators, voting = 'hard', weights } = props ?? {};
         validateNamedEstimators(estimators, 'VotingClassifier');
         if (voting !== 'hard' && voting !== 'soft') {
-            throw new Error(`voting must be 'hard' or 'soft', got "${voting}"`);
+            throw new InvalidParameterError(`voting must be 'hard' or 'soft', got "${voting}"`);
         }
         validateVotingWeights(weights, estimators.length);
         this.estimators = estimators.map(([name, est]) => [name, est]);
@@ -182,7 +185,7 @@ export class VotingClassifier extends ClassifierBase {
             for (const [name, est] of this.estimators) {
                 if (typeof est.predictProba !== 'function') {
                     throw new Error(`voting='soft' requires every estimator to implement predictProba; ` +
-                        `"${name}" (${est.constructor.name}) does not`);
+                        `"${name}" (${estimatorName(est)}) does not`);
                 }
             }
         }
@@ -251,7 +254,7 @@ export class VotingClassifier extends ClassifierBase {
         return avg;
     }
 }
-registerEstimator('VotingClassifier', VotingClassifier);
+registerEstimator('VotingClassifier', VotingClassifier, { input: 'any', params: ['estimators', 'voting', 'weights'] });
 
 export interface VotingRegressorProps {
     /** Named members; addressable as `name__param` in setParams. */
@@ -266,8 +269,9 @@ export class VotingRegressor extends RegressorBase {
     private weights?: number[];
     private fitted: boolean;
 
-    constructor(props: VotingRegressorProps) {
+    constructor(props: ParamsInput<VotingRegressorProps>) {
         super();
+        props = resolveProps(VotingRegressor, new.target, props);
         const { estimators, weights } = props ?? {};
         validateNamedEstimators(estimators, 'VotingRegressor');
         validateVotingWeights(weights, estimators.length);
@@ -330,4 +334,4 @@ export class VotingRegressor extends RegressorBase {
         });
     }
 }
-registerEstimator('VotingRegressor', VotingRegressor);
+registerEstimator('VotingRegressor', VotingRegressor, { input: 'any', params: ['estimators', 'weights'] });

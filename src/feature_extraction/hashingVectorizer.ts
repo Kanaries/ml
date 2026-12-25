@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix, TextDocuments } from '../data';
 import { hashedRows } from './hashing';
 
@@ -8,9 +10,10 @@ export interface HashingVectorizerProps { nFeatures?: number; lowercase?: boolea
 export class HashingVectorizer extends TransformerBase<TextDocuments, CSRMatrix> {
     public readonly acceptedInputKinds = ['text'] as const;
     private nFeatures: number; private lowercase: boolean; private stopWords: string[]; private ngramRange: [number, number]; private binary: boolean; private norm: 'l1' | 'l2' | null; private alternateSign: boolean;
-    constructor(props: HashingVectorizerProps = {}) {
-        super(); const { nFeatures = 2 ** 20, lowercase = true, stopWords = [], ngramRange = [1, 1], binary = false, norm = 'l2', alternateSign = true } = props;
-        if (!Number.isInteger(nFeatures) || nFeatures < 1 || !Array.isArray(ngramRange) || !Number.isInteger(ngramRange[0]) || !Number.isInteger(ngramRange[1]) || ngramRange[0] < 1 || ngramRange[0] > ngramRange[1] || !['l1', 'l2', null].includes(norm)) throw new Error('invalid HashingVectorizer parameters');
+    constructor(props: ParamsInput<HashingVectorizerProps> = {}) {
+        super();
+        props = resolveProps(HashingVectorizer, new.target, props); const { nFeatures = 2 ** 20, lowercase = true, stopWords = [], ngramRange = [1, 1], binary = false, norm = 'l2', alternateSign = true } = props;
+        if (!Number.isInteger(nFeatures) || nFeatures < 1 || !Array.isArray(ngramRange) || !Number.isInteger(ngramRange[0]) || !Number.isInteger(ngramRange[1]) || ngramRange[0] < 1 || ngramRange[0] > ngramRange[1] || !['l1', 'l2', null].includes(norm)) throw new InvalidParameterError('invalid HashingVectorizer parameters');
         this.nFeatures = nFeatures; this.lowercase = lowercase; this.stopWords = stopWords.slice(); this.ngramRange = [...ngramRange]; this.binary = binary; this.norm = norm; this.alternateSign = alternateSign;
     }
     public getParams(): Params { return { nFeatures: this.nFeatures, lowercase: this.lowercase, stopWords: this.stopWords.slice(), ngramRange: [...this.ngramRange], binary: this.binary, norm: this.norm, alternateSign: this.alternateSign }; }
@@ -36,4 +39,4 @@ export class HashingVectorizer extends TransformerBase<TextDocuments, CSRMatrix>
         return new CSRMatrix(data, indices, indptr, matrix.shape);
     }
 }
-registerEstimator('HashingVectorizer', HashingVectorizer);
+registerEstimator('HashingVectorizer', HashingVectorizer, { input: 'any', stateless: true });

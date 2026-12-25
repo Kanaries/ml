@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { SVC } from './svc';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { KernelMatrix, KernelType, SMOSolution, solveNuSVC } from './smo';
 
 export interface NuSVCProps {
@@ -23,11 +25,12 @@ export interface NuSVCProps {
 export class NuSVC extends SVC {
     private nu: number;
 
-    constructor(props: NuSVCProps = {}) {
+    constructor(props: ParamsInput<NuSVCProps> = {}) {
+        props = resolveProps(NuSVC, new.target, props);
         const { nu = 0.5, ...rest } = props;
         super(rest);
         if (!Number.isFinite(nu) || nu <= 0 || nu > 1) {
-            throw new Error('nu <= 0 or nu > 1');
+            throw new InvalidParameterError('nu <= 0 or nu > 1');
         }
         this.nu = nu;
     }

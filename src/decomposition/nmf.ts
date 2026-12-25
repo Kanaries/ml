@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { jacobiSVD } from '../discriminant_analysis/linalg';
 import { createRandomGenerator } from '../utils/random';
 
@@ -39,11 +41,12 @@ export class NMF extends TransformerBase {
     private reconstructionErrState = 0;
     private nIterState = 0;
 
-    constructor(props: NMFProps = {}) {
+    constructor(props: ParamsInput<NMFProps> = {}) {
         super();
+        props = resolveProps(NMF, new.target, props);
         const { nComponents = 2, init = 'nndsvda', maxIter = 200, tol = 1e-4, alphaW = 0, alphaH = 0, l1Ratio = 0, randomState } = props;
-        if (!Number.isInteger(nComponents) || nComponents < 1) throw new Error('nComponents must be positive');
-        if (!['random', 'nndsvd', 'nndsvda', 'nndsvdar'].includes(init) || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol < 0 || !Number.isFinite(alphaW) || alphaW < 0 || !Number.isFinite(alphaH) || alphaH < 0 || !Number.isFinite(l1Ratio) || l1Ratio < 0 || l1Ratio > 1) throw new Error('invalid NMF parameters');
+        if (!Number.isInteger(nComponents) || nComponents < 1) throw new InvalidParameterError('nComponents must be positive');
+        if (!['random', 'nndsvd', 'nndsvda', 'nndsvdar'].includes(init) || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol < 0 || !Number.isFinite(alphaW) || alphaW < 0 || !Number.isFinite(alphaH) || alphaH < 0 || !Number.isFinite(l1Ratio) || l1Ratio < 0 || l1Ratio > 1) throw new InvalidParameterError('invalid NMF parameters');
         this.nComponents = nComponents; this.init = init; this.maxIter = maxIter; this.tol = tol;
         this.alphaW = alphaW; this.alphaH = alphaH; this.l1Ratio = l1Ratio; this.randomState = randomState;
     }

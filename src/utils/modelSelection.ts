@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { accuracyScore, f1Score, meanSquaredError, r2Score } from '../metrics';
-import { BaseEstimator, registerEstimator, registerSerializableClass, Params } from '../base/estimator';
+import { BaseEstimator, fitEstimator, registerEstimator, resolveProps, registerSerializableClass, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { ClassifierBase } from '../base/classifier';
 import { createRandomGenerator } from './random';
 
@@ -172,7 +174,7 @@ function evaluateEstimator(
         const testX = fold.testIndices.map(i => X[i]);
         const testY = fold.testIndices.map(i => y[i]);
         const estimator = build(params);
-        estimator.fit(trainX, trainY);
+        fitEstimator(estimator, trainX, trainY);
         if (scoring) {
             return scoring(estimator.predict(testX), testY);
         }
@@ -192,7 +194,7 @@ export class KFold {
     constructor(props: KFoldProps = {}) {
         const { nSplits = 5, shuffle = false, randomState } = props;
         if (!Number.isInteger(nSplits) || nSplits < 2) {
-            throw new Error('nSplits must be an integer >= 2');
+            throw new InvalidParameterError('nSplits must be an integer >= 2');
         }
         this.nSplits = nSplits;
         this.shuffle = shuffle;
@@ -201,10 +203,10 @@ export class KFold {
 
     public split(X: any[], y?: any[]): FoldIndices[] {
         if (X.length < 2) {
-            throw new Error('X must contain at least 2 samples');
+            throw new InvalidInputError('X must contain at least 2 samples');
         }
         if (y && y.length !== X.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
         if (this.nSplits > X.length) {
             throw new Error('nSplits cannot be greater than number of samples');
@@ -244,7 +246,7 @@ export class StratifiedKFold implements SplitterLike {
     constructor(props: KFoldProps = {}) {
         const { nSplits = 5, shuffle = false, randomState } = props;
         if (!Number.isInteger(nSplits) || nSplits < 2) {
-            throw new Error('nSplits must be an integer >= 2');
+            throw new InvalidParameterError('nSplits must be an integer >= 2');
         }
         this.nSplits = nSplits;
         this.shuffle = shuffle;
@@ -256,10 +258,10 @@ export class StratifiedKFold implements SplitterLike {
             throw new Error('StratifiedKFold requires y labels');
         }
         if (X.length < 2) {
-            throw new Error('X must contain at least 2 samples');
+            throw new InvalidInputError('X must contain at least 2 samples');
         }
         if (X.length !== y.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
         if (this.nSplits > X.length) {
             throw new Error('nSplits cannot be greater than number of samples');
@@ -320,8 +322,9 @@ export class GridSearchCV extends BaseEstimator {
     public bestScore: number;
     public bestEstimator: EstimatorLike | null;
 
-    constructor(props: GridSearchCVProps) {
+    constructor(props: ParamsInput<GridSearchCVProps>) {
         super();
+        props = resolveProps(GridSearchCV, new.target, props);
         validateSearchSource(props);
         this.estimator = props.estimator;
         this.estimatorFactory = props.estimatorFactory;
@@ -354,10 +357,10 @@ export class GridSearchCV extends BaseEstimator {
 
     public fit(X: number[][], y: number[]): void {
         if (X.length === 0 || y.length === 0) {
-            throw new Error('X and y must be non-empty');
+            throw new InvalidInputError('X and y must be non-empty');
         }
         if (X.length !== y.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
 
         const combinations = parameterCombinations(this.paramGrid);
@@ -376,7 +379,7 @@ export class GridSearchCV extends BaseEstimator {
 
         if (this.refit && this.bestParams) {
             this.bestEstimator = this.buildEstimator(this.bestParams);
-            this.bestEstimator.fit(X, y);
+            fitEstimator(this.bestEstimator, X, y);
         }
     }
 
@@ -401,7 +404,7 @@ export class GridSearchCV extends BaseEstimator {
         return accuracyScore(this.bestEstimator.predict(X), y);
     }
 }
-registerEstimator('GridSearchCV', GridSearchCV);
+registerEstimator('GridSearchCV', GridSearchCV, { input: 'any' });
 
 export class RandomizedSearchCV extends BaseEstimator {
     private estimator?: SearchEstimator;
@@ -416,10 +419,11 @@ export class RandomizedSearchCV extends BaseEstimator {
     public bestScore: number;
     public bestEstimator: EstimatorLike | null;
 
-    constructor(props: RandomizedSearchCVProps) {
+    constructor(props: ParamsInput<RandomizedSearchCVProps>) {
         super();
+        props = resolveProps(RandomizedSearchCV, new.target, props);
         if (!Number.isInteger(props.nIter) || props.nIter <= 0) {
-            throw new Error('nIter must be an integer > 0');
+            throw new InvalidParameterError('nIter must be an integer > 0');
         }
         validateSearchSource(props);
         this.estimator = props.estimator;
@@ -457,10 +461,10 @@ export class RandomizedSearchCV extends BaseEstimator {
 
     public fit(X: number[][], y: number[]): void {
         if (X.length === 0 || y.length === 0) {
-            throw new Error('X and y must be non-empty');
+            throw new InvalidInputError('X and y must be non-empty');
         }
         if (X.length !== y.length) {
-            throw new Error('X and y must have the same length');
+            throw new InvalidInputError('X and y must have the same length');
         }
 
         const combinations = parameterCombinations(this.paramDistributions);
@@ -482,7 +486,7 @@ export class RandomizedSearchCV extends BaseEstimator {
 
         if (this.refit && this.bestParams) {
             this.bestEstimator = this.buildEstimator(this.bestParams);
-            this.bestEstimator.fit(X, y);
+            fitEstimator(this.bestEstimator, X, y);
         }
     }
 
@@ -507,7 +511,7 @@ export class RandomizedSearchCV extends BaseEstimator {
         return accuracyScore(this.bestEstimator.predict(X), y);
     }
 }
-registerEstimator('RandomizedSearchCV', RandomizedSearchCV);
+registerEstimator('RandomizedSearchCV', RandomizedSearchCV, { input: 'any' });
 
 export function crossValScore(
     estimatorFactory: () => EstimatorLike,
@@ -516,10 +520,10 @@ export function crossValScore(
     options: CrossValScoreOptions = {},
 ): number[] {
     if (X.length === 0 || y.length === 0) {
-        throw new Error('X and y must be non-empty');
+        throw new InvalidInputError('X and y must be non-empty');
     }
     if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
+        throw new InvalidInputError('X and y must have the same length');
     }
 
     const splitter = resolveSplitter(options.cv);
@@ -534,7 +538,7 @@ export function crossValScore(
         const testY = fold.testIndices.map(i => y[i]);
 
         const estimator = estimatorFactory();
-        estimator.fit(trainX, trainY);
+        fitEstimator(estimator, trainX, trainY);
 
         if (options.scoring) {
             const predY = estimator.predict(testX);
@@ -561,7 +565,7 @@ export function crossValPredict(
     y: number[],
     options: { cv?: number | SplitterLike; groups?: unknown[] } = {},
 ): number[] {
-    if (X.length === 0 || X.length !== y.length) throw new Error('X and y must be non-empty and have the same length');
+    if (X.length === 0 || X.length !== y.length) throw new InvalidInputError('X and y must be non-empty and have the same length');
     let splitter: SplitterLike;
     if (typeof options.cv === 'object') splitter = options.cv;
     else {
@@ -576,7 +580,7 @@ export function crossValPredict(
     const seen = new Array<boolean>(X.length).fill(false);
     for (const fold of folds) {
         const estimator = estimatorFactory();
-        estimator.fit(fold.trainIndices.map(i => X[i]), fold.trainIndices.map(i => y[i]));
+        fitEstimator(estimator, fold.trainIndices.map(i => X[i]), fold.trainIndices.map(i => y[i]));
         const values = estimator.predict(fold.testIndices.map(i => X[i]));
         if (values.length !== fold.testIndices.length) throw new Error('estimator returned the wrong number of predictions');
         for (let i = 0; i < values.length; i++) {

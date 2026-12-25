@@ -1,7 +1,10 @@
 import { accuracyScore } from "../metrics";
-import { BaseEstimator } from "./estimator";
+import { BaseEstimator, type EstimatorType } from "./estimator";
 
 export abstract class ClassifierBase extends BaseEstimator {
+    public get estimatorType(): EstimatorType {
+        return 'classifier';
+    }
     public abstract fit(trainX: number[][], trainY: number[], sampleWeight?: number[]): void;
     public abstract predict(testX: number[][]): number[];
     /**

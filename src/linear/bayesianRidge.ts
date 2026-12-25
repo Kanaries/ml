@@ -1,5 +1,8 @@
+import { warnNotConverged } from '../base/warnings';
+import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { leastSquaresQR, reduceQR, solveUpperTriangular } from '../algebra/lstsq';
 import { dot, identity, transpose, validateRegressionData } from '../utils/numerics';
 
@@ -22,9 +25,10 @@ function posterior(X: number[][], y: number[], alpha: number, lambda: number[]) 
     return { coef, sigma, gamma };
 }
 
-function mean(values: number[]): number {
+function mean(values: number[], weights?: number[]): number {
     const origin = values[0];
-    return origin + values.reduce((sum, value) => sum + (value - origin) / values.length, 0);
+    const total = weights ? weights.reduce((sum, weight) => sum + weight, 0) : values.length;
+    return origin + values.reduce((sum, value, i) => sum + (value - origin) * (weights ? weights[i] : 1) / total, 0);
 }
 
 interface BayesianProps { maxIter?: number; tol?: number; alpha1?: number; alpha2?: number; lambda1?: number; lambda2?: number; fitIntercept?: boolean; }
@@ -32,17 +36,20 @@ interface BayesianProps { maxIter?: number; tol?: number; alpha1?: number; alpha
 export class BayesianRidge extends RegressorBase {
     private maxIter: number; private tol: number; private alpha1: number; private alpha2: number; private lambda1: number; private lambda2: number; private fitIntercept: boolean;
     private coefState: number[] = []; private interceptState = 0; private alphaState = 1; private lambdaState = 1; private sigmaState: number[][] = []; private nIterState = 0; private xOffsetState: number[] = [];
-    constructor(props: BayesianProps = {}) { super(); const { maxIter = 300, tol = 1e-3, alpha1 = 1e-6, alpha2 = 1e-6, lambda1 = 1e-6, lambda2 = 1e-6, fitIntercept = true } = props; if (!Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0 || [alpha1, alpha2, lambda1, lambda2].some(value => !Number.isFinite(value) || value < 0)) throw new Error('invalid BayesianRidge parameters'); this.maxIter = maxIter; this.tol = tol; this.alpha1 = alpha1; this.alpha2 = alpha2; this.lambda1 = lambda1; this.lambda2 = lambda2; this.fitIntercept = fitIntercept; }
+    constructor(props: ParamsInput<BayesianProps> = {}) { super(); props = resolveProps(BayesianRidge, new.target, props); const { maxIter = 300, tol = 1e-3, alpha1 = 1e-6, alpha2 = 1e-6, lambda1 = 1e-6, lambda2 = 1e-6, fitIntercept = true } = props; if (!Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0 || [alpha1, alpha2, lambda1, lambda2].some(value => !Number.isFinite(value) || value < 0)) throw new InvalidParameterError('invalid BayesianRidge parameters'); this.maxIter = maxIter; this.tol = tol; this.alpha1 = alpha1; this.alpha2 = alpha2; this.lambda1 = lambda1; this.lambda2 = lambda2; this.fitIntercept = fitIntercept; }
     public getParams(): Params { return { maxIter: this.maxIter, tol: this.tol, alpha1: this.alpha1, alpha2: this.alpha2, lambda1: this.lambda1, lambda2: this.lambda2, fitIntercept: this.fitIntercept }; }
-    public fit(X: number[][], y: number[]): void {
-        const p = validateRegressionData(X, y), n = X.length;
-        const xOffset = this.fitIntercept ? transpose(X).map(mean) : new Array(p).fill(0);
-        const yMean = this.fitIntercept ? mean(y) : 0;
-        const centered = X.map(row => row.map((value, j) => value - xOffset[j]));
-        const target = y.map(value => value - yMean);
+    public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
+        const p = validateRegressionData(X, y);
+        // A sample with weight w counts as w samples.
+        const n = sampleWeight ? sampleWeight.reduce((a, b) => a + b, 0) : X.length;
+        const xOffset = this.fitIntercept ? transpose(X).map(column => mean(column, sampleWeight)) : new Array(p).fill(0);
+        const yMean = this.fitIntercept ? mean(y, sampleWeight) : 0;
+        const root = y.map((_, i) => sampleWeight ? Math.sqrt(sampleWeight[i]) : 1);
+        const centered = X.map((row, i) => row.map((value, j) => root[i] * (value - xOffset[j])));
+        const target = y.map((value, i) => root[i] * (value - yMean));
         // The posterior only depends on the triangular factor of a tall design.
         // Reduce it once so that each iteration factors 2p rows instead of n + p.
-        const { R: design, qtb: projected } = n > p ? reduceQR(centered, target) : { R: centered, qtb: target };
+        const { R: design, qtb: projected } = X.length > p ? reduceQR(centered, target) : { R: centered, qtb: target };
         let alpha = 1 / (dot(target, target) / n + Number.EPSILON);
         let lambda = 1;
         let previous: number[] | undefined;
@@ -57,6 +64,7 @@ export class BayesianRidge extends RegressorBase {
             previous = coef;
         }
         const { coef, sigma } = posterior(design, projected, alpha, new Array(p).fill(lambda));
+        if (iteration > this.maxIter) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
         this.nIterState = Math.min(iteration, this.maxIter);
         this.alphaState = alpha;
         this.lambdaState = lambda;
@@ -75,11 +83,11 @@ export interface ARDRegressionProps extends BayesianProps { thresholdLambda?: nu
 export class ARDRegression extends RegressorBase {
     private maxIter: number; private tol: number; private alpha1: number; private alpha2: number; private lambda1: number; private lambda2: number; private thresholdLambda: number; private fitIntercept: boolean;
     private coefState: number[] = []; private interceptState = 0; private alphaState = 1; private lambdaState: number[] = []; private sigmaState: number[][] = []; private nIterState = 0; private xOffsetState: number[] = [];
-    constructor(props: ARDRegressionProps = {}) { super(); const { maxIter = 300, tol = 1e-3, alpha1 = 1e-6, alpha2 = 1e-6, lambda1 = 1e-6, lambda2 = 1e-6, thresholdLambda = 1e4, fitIntercept = true } = props; if (!Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0 || !Number.isFinite(thresholdLambda) || thresholdLambda <= 0) throw new Error('invalid ARDRegression parameters'); this.maxIter = maxIter; this.tol = tol; this.alpha1 = alpha1; this.alpha2 = alpha2; this.lambda1 = lambda1; this.lambda2 = lambda2; this.thresholdLambda = thresholdLambda; this.fitIntercept = fitIntercept; }
+    constructor(props: ParamsInput<ARDRegressionProps> = {}) { super(); props = resolveProps(ARDRegression, new.target, props); const { maxIter = 300, tol = 1e-3, alpha1 = 1e-6, alpha2 = 1e-6, lambda1 = 1e-6, lambda2 = 1e-6, thresholdLambda = 1e4, fitIntercept = true } = props; if (!Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol <= 0 || !Number.isFinite(thresholdLambda) || thresholdLambda <= 0) throw new InvalidParameterError('invalid ARDRegression parameters'); this.maxIter = maxIter; this.tol = tol; this.alpha1 = alpha1; this.alpha2 = alpha2; this.lambda1 = lambda1; this.lambda2 = lambda2; this.thresholdLambda = thresholdLambda; this.fitIntercept = fitIntercept; }
     public getParams(): Params { return { maxIter: this.maxIter, tol: this.tol, alpha1: this.alpha1, alpha2: this.alpha2, lambda1: this.lambda1, lambda2: this.lambda2, thresholdLambda: this.thresholdLambda, fitIntercept: this.fitIntercept }; }
     public fit(X: number[][], y: number[]): void {
         const p = validateRegressionData(X, y), n = X.length;
-        const xOffset = this.fitIntercept ? transpose(X).map(mean) : new Array(p).fill(0);
+        const xOffset = this.fitIntercept ? transpose(X).map(column => mean(column)) : new Array(p).fill(0);
         const yMean = this.fitIntercept ? mean(y) : 0;
         const centered = X.map(row => row.map((value, j) => value - xOffset[j]));
         const target = y.map(value => value - yMean);
@@ -106,6 +114,7 @@ export class ARDRegression extends RegressorBase {
             if (active.length === 0 || (previous && coef.reduce((sum, value, i) => sum + Math.abs(value - previous![i]), 0) < this.tol)) break;
             previous = coef.slice();
         }
+        if (iteration > this.maxIter) warnNotConverged(this, this.maxIter, 'increase maxIter or tol.');
         this.nIterState = Math.min(iteration, this.maxIter);
         this.coefState = coef;
         this.alphaState = alpha;

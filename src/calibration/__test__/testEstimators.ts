@@ -1,48 +1,5 @@
-/**
- * Test-only base classifiers for the calibration suite.
- *
- * The library's GaussianNB does not expose predictProba, and
- * CalibratedClassifierCV requires the base classifier to provide continuous
- * scores, so the tests use a thin subclass deriving softmax probabilities
- * from the fitted Gaussian log-joint. A minimal decisionFunction-only
- * classifier covers the other score path.
- */
-import { GaussianNB } from '../../bayes';
 import { ClassifierBase } from '../../base';
 import { Params, registerEstimator } from '../../base/estimator';
-
-interface GaussianNBState {
-    classes: number[];
-    theta: number[][];
-    variances: number[][];
-    classPrior: number[];
-    fitted: boolean;
-}
-
-export class GaussianNBProba extends GaussianNB {
-    public predictProba(X: number[][]): number[][] {
-        const state = this as unknown as GaussianNBState;
-        if (!state.fitted) {
-            throw new Error('GaussianNBProba must be fitted before calling predictProba');
-        }
-        return X.map((row) => {
-            const logJoint = state.classes.map((_, c) => {
-                let value = Math.log(state.classPrior[c]);
-                for (let j = 0; j < row.length; j++) {
-                    const variance = state.variances[c][j];
-                    const diff = row[j] - state.theta[c][j];
-                    value += -0.5 * Math.log(2 * Math.PI * variance) - (0.5 * diff * diff) / variance;
-                }
-                return value;
-            });
-            const max = Math.max(...logJoint);
-            const exps = logJoint.map((v) => Math.exp(v - max));
-            const sum = exps.reduce((a, b) => a + b, 0);
-            return exps.map((e) => e / sum);
-        });
-    }
-}
-registerEstimator('test.GaussianNBProba', GaussianNBProba);
 
 /** Binary classifier exposing only decisionFunction (margin = x0 - midpoint). */
 export class MarginClassifier extends ClassifierBase {

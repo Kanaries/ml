@@ -191,6 +191,8 @@ export interface PlainSGDConfig {
     eta0: number;
     powerT: number;
     nIterNoChange: number;
+    /** Multiplies the gradient step of each sample. */
+    sampleWeight?: number[];
 }
 
 export interface PlainSGDResult {
@@ -213,7 +215,7 @@ export function shuffleIndices(indices: number[], rand: () => number): void {
 export function plainSGD(config: PlainSGDConfig): PlainSGDResult {
     const {
         X, y, loss, penalty, alpha, l1Ratio, fitIntercept,
-        maxIter, tol, shuffle, rand, learningRate, eta0, powerT, nIterNoChange,
+        maxIter, tol, shuffle, rand, learningRate, eta0, powerT, nIterNoChange, sampleWeight,
     } = config;
     const nSamples = X.length;
     const nFeatures = X[0].length;
@@ -266,6 +268,7 @@ export function plainSGD(config: PlainSGDConfig): PlainSGDResult {
             let dl = loss.dloss(p, y[i]);
             if (dl > MAX_DLOSS) dl = MAX_DLOSS;
             else if (dl < -MAX_DLOSS) dl = -MAX_DLOSS;
+            if (sampleWeight) dl *= sampleWeight[i];
 
             // L2: scale the weight vector (the intercept is never regularized).
             if (l2Factor > 0) {
@@ -323,24 +326,6 @@ export function plainSGD(config: PlainSGDConfig): PlainSGDResult {
 // ---------------------------------------------------------------------------
 // Shared validation
 // ---------------------------------------------------------------------------
-
-export function validateSGDData(X: number[][], y: number[]): void {
-    if (X.length === 0 || y.length === 0) {
-        throw new Error('X and y must be non-empty');
-    }
-    if (X.length !== y.length) {
-        throw new Error('X and y must have the same length');
-    }
-    const nFeatures = X[0].length;
-    if (nFeatures === 0) {
-        throw new Error('X must have at least one feature');
-    }
-    for (const row of X) {
-        if (row.length !== nFeatures) {
-            throw new Error('all rows in X must have the same length');
-        }
-    }
-}
 
 export function validatePenalty(penalty: unknown): SGDPenalty {
     if (penalty === null || penalty === 'l2' || penalty === 'l1' || penalty === 'elasticnet') {

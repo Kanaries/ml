@@ -1,13 +1,14 @@
+import { InvalidInputError } from '../base/errors';
 /** Numeric bins occupy 0..254. NaN has its own bin even when every training value is present. */
 const MISSING_BIN = 255;
 const MIN_CHILD_HESSIAN = 1e-3;
 
 function validateRows(X: number[][], width: number): void {
     for (const row of X) {
-        if (!Array.isArray(row) || row.length !== width) throw new Error('X must match the fitted feature count');
+        if (!Array.isArray(row) || row.length !== width) throw new InvalidInputError('X must match the fitted feature count');
         for (const value of row) {
             if (typeof value !== 'number' || (!Number.isFinite(value) && !Number.isNaN(value))) {
-                throw new Error('X must contain only finite numbers or NaN');
+                throw new InvalidInputError('X must contain only finite numbers or NaN');
             }
         }
     }
@@ -23,11 +24,11 @@ function midpoint(a: number, b: number): number {
 /** Per-feature thresholds for the averaged inverse empirical CDF, ignoring NaN and zero-weight rows. */
 export function fitBinning(X: number[][], maxBins: number, sampleWeight?: number[]): number[][] {
     if (!Number.isInteger(maxBins) || maxBins < 2 || maxBins > 255) throw new Error('maxBins must be in [2, 255]');
-    if (!X.length || !X[0]?.length) throw new Error('X must contain at least one sample and feature');
+    if (!X.length || !X[0]?.length) throw new InvalidInputError('X must contain at least one sample and feature');
     const width = X[0].length;
     validateRows(X, width);
     if (sampleWeight && (sampleWeight.length !== X.length || sampleWeight.some(w => !Number.isFinite(w) || w < 0))) {
-        throw new Error('sampleWeight must contain one finite non-negative weight per sample');
+        throw new InvalidInputError('sampleWeight must contain one finite non-negative weight per sample');
     }
     return Array.from({ length: width }, (_, feature) => {
         const order: number[] = [];

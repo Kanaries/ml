@@ -20,6 +20,7 @@ Usage: python scripts/check_fixture_drift.py   (after `yarn gen-data`)
 import gzip
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,11 @@ FIELD_ATOL = {
     'test_data/phase3_e2e.json.gz.manifold.expected.tsne.distanceCorrelation': 0.005,
     'test_data/phase3_e2e.json.gz.manifold.expected.tsne.trustworthiness': 0.005,
 }
+
+# Average score of a randomized scikit-learn model over ten seeds: a tie between
+# two splits that rounds differently on another CPU changes a few predictions.
+RANDOMIZED_SCORE = re.compile(r'test_data/differential\.json\.gz.*\.expected\.(score|auc)$')
+RANDOMIZED_SCORE_ATOL = 0.02
 
 # Chaotic estimator outputs: sklearn's per-arch wheels are not bit-reproducible
 # (FMA contraction differs between linux x86-64 and macOS arm64 builds), and
@@ -103,7 +109,7 @@ def compare(a, b, path, errors):
             if a != b:
                 errors.append(f'{path}: {a} != {b} (integer mismatch)')
             return
-        atol = FIELD_ATOL.get(path, ATOL)
+        atol = RANDOMIZED_SCORE_ATOL if RANDOMIZED_SCORE.search(path) else FIELD_ATOL.get(path, ATOL)
         if not math.isclose(a, b, rel_tol=RTOL, abs_tol=atol):
             errors.append(f'{path}: {a} !~ {b} (beyond rtol={RTOL}, atol={atol})')
         return

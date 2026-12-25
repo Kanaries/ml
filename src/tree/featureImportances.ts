@@ -1,19 +1,15 @@
-import type { IDTree } from './decisionTreeClassifier';
+import { treeNodes, type IDTree } from './treeBuilder';
 
 export function treeImportances(root: IDTree | null, nFeatures: number, normalize = true): number[] {
     const values = new Array(nFeatures).fill(0);
-    const visit = (node: IDTree | null): void => {
-        if (!node) return;
+    for (const node of treeNodes(root)) {
         if (node.splitIndex >= 0 && node.splitIndex < nFeatures) {
             if (node.weightedImpurityDecrease === undefined) {
                 throw new Error('featureImportances are unavailable for this legacy tree model; refit the model');
             }
             values[node.splitIndex] += Math.max(0, node.weightedImpurityDecrease);
         }
-        visit(node.leftChild);
-        visit(node.rightChild);
-    };
-    visit(root);
+    }
     const total = values.reduce((sum, value) => sum + value, 0);
     return !normalize || total === 0 ? values : values.map(value => value / total);
 }

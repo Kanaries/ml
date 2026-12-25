@@ -14,7 +14,9 @@ import { VotingClassifier, VotingRegressor } from './voting';
 import { StackingClassifier, StackingRegressor } from './stacking';
 
 export { IsolationForest, AdaBoostClassifier, AdaBoostRegressor, BaggingClassifier, BaggingRegressor, ExtraTreesClassifier, ExtraTreesRegressor, GradientBoostingClassifier, GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor, XGBoostClassifier, XGBoostRegressor, VotingClassifier, VotingRegressor, StackingClassifier, StackingRegressor };
-export { fitForest, predictForestClassification, predictForestRegression } from './forest';
+export { fitForest, predictForestRegression } from './forest';
+export type { RandomForestClassifierProps } from './randomForestClassifier';
+export type { RandomForestRegressorProps } from './randomForestRegressor';
 export type { ForestMember, ForestFitOptions } from './forest';
 export type { VotingClassifierProps, VotingRegressorProps, ClassifierLike, RegressorLike, NamedEstimator } from './voting';
 export type { StackingClassifierProps, StackingRegressorProps, StackMethod } from './stacking';

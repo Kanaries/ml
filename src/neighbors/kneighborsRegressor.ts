@@ -1,7 +1,9 @@
+import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
-import { getNeighborHits, resolveDistanceWeights, validateFitData, validatePredictData, weightedAverage } from './utils';
+import { validateNeighborParams, getNeighborHits, resolveDistanceWeights, validateFitData, validatePredictData, weightedAverage } from './utils';
 
 export interface KNeighborsRegressorProps {
     nNeighbors?: number;
@@ -19,7 +21,7 @@ export class KNeighborsRegressor extends RegressorBase {
     private trainY: number[];
     private fitted: boolean;
 
-    constructor(props?: KNeighborsRegressorProps);
+    constructor(props?: ParamsInput<KNeighborsRegressorProps>);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(nNeighbors: number, weights?: 'uniform' | 'distance', metric?: Distance.IDistanceType, p?: number);
     constructor(
@@ -31,11 +33,12 @@ export class KNeighborsRegressor extends RegressorBase {
         super();
         const props = typeof propsOrNeighbors === 'number'
             ? { nNeighbors: propsOrNeighbors, weights: weightsArg, metric: metricArg, p: pArg }
-            : propsOrNeighbors;
+            : resolveProps(KNeighborsRegressor, new.target, propsOrNeighbors);
         const { nNeighbors = 5, weights = 'uniform', metric = 'euclidean', p = 2 } = props;
         if (!Number.isInteger(nNeighbors) || nNeighbors <= 0) {
-            throw new Error('nNeighbors must be an integer > 0');
+            throw new InvalidParameterError('nNeighbors must be an integer > 0');
         }
+        validateNeighborParams(weights, metric);
         this.nNeighbors = nNeighbors;
         this.weights = weights;
         this.metric = metric;

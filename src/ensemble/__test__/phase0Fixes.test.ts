@@ -60,12 +60,12 @@ describe('AdaBoostRegressor', () => {
     });
 
     test('weak first estimator with error >= 0.5 is kept, not dropped', () => {
-        // depth-0 trees predict a constant, so the first round's weighted
+        // trees that never split predict a constant, so the first round's weighted
         // error exceeds 0.5 — the ensemble must not end up empty
         const X = Array.from({ length: 10 }, (_, i) => [i]);
         const y = X.map((_, i) => (i < 6 ? 0 : 1000));
         const reg = new AdaBoostRegressor({
-            estimator: new DecisionTreeRegressor({ max_depth: 0 }),
+            estimator: new DecisionTreeRegressor({ minSamplesSplit: 100 }),
             n_estimators: 1,
             randomState: 0,
         });

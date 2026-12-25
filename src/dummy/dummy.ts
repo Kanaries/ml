@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { ClassifierBase, RegressorBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 
 export type DummyClassifierStrategy = 'prior' | 'mostFrequent' | 'stratified' | 'uniform' | 'constant';
@@ -72,12 +74,13 @@ export class DummyClassifier extends ClassifierBase {
     private classPrior: number[] = [];
     private fitted = false;
 
-    constructor(props: DummyClassifierProps = {}) {
+    constructor(props: ParamsInput<DummyClassifierProps> = {}) {
         super();
+        props = resolveProps(DummyClassifier, new.target, props);
         const { strategy = 'prior', constant, randomState } = props;
         const strategies: DummyClassifierStrategy[] = ['prior', 'mostFrequent', 'stratified', 'uniform', 'constant'];
         if (!strategies.includes(strategy)) {
-            throw new Error(`Unknown strategy "${strategy}". Valid strategies: ${strategies.join(', ')}.`);
+            throw new InvalidParameterError(`Unknown strategy "${strategy}". Valid strategies: ${strategies.join(', ')}.`);
         }
         this.strategy = strategy;
         this.constant = constant;
@@ -94,10 +97,10 @@ export class DummyClassifier extends ClassifierBase {
 
     public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
         if (!Array.isArray(y) || y.length === 0 || X.length !== y.length) {
-            throw new Error('X and y must be non-empty arrays of the same length');
+            throw new InvalidInputError('X and y must be non-empty arrays of the same length');
         }
         if (sampleWeight !== undefined && sampleWeight.length !== y.length) {
-            throw new Error('sampleWeight must have the same length as y');
+            throw new InvalidInputError('sampleWeight must have the same length as y');
         }
         const classes = Array.from(new Set(y)).sort((a, b) => a - b);
         const counts = new Map<number, number>(classes.map((c) => [c, 0]));
@@ -188,7 +191,7 @@ export class DummyClassifier extends ClassifierBase {
         }
     }
 }
-registerEstimator('DummyClassifier', DummyClassifier);
+registerEstimator('DummyClassifier', DummyClassifier, { input: 'any' });
 
 /**
  * Regressor that ignores the features, mirroring `sklearn.dummy.DummyRegressor`.
@@ -209,16 +212,17 @@ export class DummyRegressor extends RegressorBase {
     private value = 0;
     private fitted = false;
 
-    constructor(props: DummyRegressorProps = {}) {
+    constructor(props: ParamsInput<DummyRegressorProps> = {}) {
         super();
+        props = resolveProps(DummyRegressor, new.target, props);
         const { strategy = 'mean', quantile, constant } = props;
         const strategies: DummyRegressorStrategy[] = ['mean', 'median', 'quantile', 'constant'];
         if (!strategies.includes(strategy)) {
-            throw new Error(`Unknown strategy "${strategy}". Valid strategies: ${strategies.join(', ')}.`);
+            throw new InvalidParameterError(`Unknown strategy "${strategy}". Valid strategies: ${strategies.join(', ')}.`);
         }
         if (strategy === 'quantile') {
             if (quantile === undefined || !Number.isFinite(quantile) || quantile < 0 || quantile > 1) {
-                throw new Error("strategy 'quantile' requires the quantile param, a number in [0, 1]");
+                throw new InvalidParameterError("strategy 'quantile' requires the quantile param, a number in [0, 1]");
             }
         }
         this.strategy = strategy;
@@ -236,10 +240,10 @@ export class DummyRegressor extends RegressorBase {
 
     public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
         if (!Array.isArray(y) || y.length === 0 || X.length !== y.length) {
-            throw new Error('X and y must be non-empty arrays of the same length');
+            throw new InvalidInputError('X and y must be non-empty arrays of the same length');
         }
         if (sampleWeight !== undefined && sampleWeight.length !== y.length) {
-            throw new Error('sampleWeight must have the same length as y');
+            throw new InvalidInputError('sampleWeight must have the same length as y');
         }
         switch (this.strategy) {
             case 'mean': {
@@ -256,7 +260,7 @@ export class DummyRegressor extends RegressorBase {
             case 'median':
             case 'quantile': {
                 if (sampleWeight !== undefined) {
-                    throw new Error(`sampleWeight is not supported for strategy '${this.strategy}'`);
+                    throw new InvalidInputError(`DummyRegressor does not support sampleWeight with strategy '${this.strategy}'`);
                 }
                 this.value = quantileLinear(y, this.strategy === 'median' ? 0.5 : this.quantile!);
                 break;
@@ -279,4 +283,4 @@ export class DummyRegressor extends RegressorBase {
         return new Array<number>(X.length).fill(this.value);
     }
 }
-registerEstimator('DummyRegressor', DummyRegressor);
+registerEstimator('DummyRegressor', DummyRegressor, { input: 'any' });

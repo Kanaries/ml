@@ -1,4 +1,6 @@
-import { BaseEstimator, Params, registerEstimator } from '../base/estimator';
+import { prefixError } from '../base/errors';
+import { BaseEstimator, Params, registerEstimator, resolveProps, estimatorName, fitEstimator } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import type { FeatureData, FeatureDataKind, NumericMatrix } from '../data';
 import { CSRMatrix, isCSRMatrix } from '../data';
 
@@ -27,18 +29,17 @@ function transformAtStep(name: string, transformer: TransformerLike, X: FeatureD
     try {
         return transformer.transform(X);
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new Error(`Pipeline step "${name}" failed to transform ${kind} input: ${message}`);
+        throw prefixError(`Pipeline step "${name}" failed to transform ${kind} input`, error);
     }
 }
 
-function fitTransformerAtStep(name: string, transformer: TransformerLike, X: FeatureData, y?: number[]): void {
+function fitTransformerAtStep(name: string, transformer: TransformerLike, X: FeatureData, y?: number[], sampleWeight?: number[]): void {
     const kind = featureDataKind(X);
     const accepted = transformer.acceptedInputKinds ?? ['dense'];
     if (!accepted.includes(kind)) {
         throw new Error(`Pipeline step "${name}" does not accept ${kind} input`);
     }
-    transformer.fit(X, y);
+    fitEstimator(transformer, X, y, sampleWeight);
 }
 interface PredictorLike extends BaseEstimator {
     readonly acceptedInputKinds?: readonly FeatureDataKind[];
@@ -123,8 +124,9 @@ function validateSteps(steps: readonly PipelineStep[]): void {
 export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly PipelineStep[]> extends BaseEstimator {
     private steps: PipelineStep[];
 
-    constructor(props: PipelineProps<TSteps>) {
+    constructor(props: ParamsInput<PipelineProps<TSteps>>) {
         super();
+        props = resolveProps(Pipeline, new.target, props);
         const { steps } = props ?? {};
         validateSteps(steps);
         this.steps = steps.map(([name, est]) => [name, est]);
@@ -178,11 +180,11 @@ export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly Pi
         const finalStep = this.finalStep;
         const name = this.steps[this.steps.length - 1][0];
         if (isTransformer(finalStep)) {
-            fitTransformerAtStep(name, finalStep, Xt, y);
+            fitTransformerAtStep(name, finalStep, Xt, y, sampleWeight);
             return;
         }
         const final = finalStep as PredictorLike;
-        final.fit(numericAtFinalStep(name, final, Xt), y, sampleWeight);
+        fitEstimator(final, numericAtFinalStep(name, final, Xt), y, sampleWeight);
     }
 
     private fitIntermediate(X: FeatureData, y?: number[]): FeatureData {
@@ -230,14 +232,14 @@ export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly Pi
         return transformAtStep(this.steps[this.steps.length - 1][0], final, this.applyIntermediate(X)) as PipelineOutput<TSteps>;
     }
 
-    public fitTransform(X: FeatureData, y?: number[]): PipelineOutput<TSteps> {
+    public fitTransform(X: FeatureData, y?: number[], sampleWeight?: number[]): PipelineOutput<TSteps> {
         const final = this.finalStep;
         if (!isTransformer(final)) {
             throw new Error('The final pipeline step does not implement transform()');
         }
         const Xt = this.fitIntermediate(X, y);
         const name = this.steps[this.steps.length - 1][0];
-        fitTransformerAtStep(name, final, Xt, y);
+        fitTransformerAtStep(name, final, Xt, y, sampleWeight);
         return transformAtStep(name, final, Xt) as PipelineOutput<TSteps>;
     }
 
@@ -250,7 +252,7 @@ export class Pipeline<const TSteps extends readonly PipelineStep[] = readonly Pi
         return final.score(numericAtFinalStep(name, final, this.applyIntermediate(X)), y);
     }
 }
-registerEstimator('Pipeline', Pipeline);
+registerEstimator('Pipeline', Pipeline, { input: 'any', params: ['steps'] });
 
 /** `makePipeline(new StandardScaler(), new SVC())` — names derived from class names. */
 type NamedSteps<T extends readonly BaseEstimator[]> = {
@@ -260,7 +262,8 @@ type NamedSteps<T extends readonly BaseEstimator[]> = {
 export function makePipeline<const T extends readonly BaseEstimator[]>(...estimators: T): Pipeline<NamedSteps<T>> {
     const counts = new Map<string, number>();
     const steps: PipelineStep[] = estimators.map((est) => {
-        const base = est.constructor.name.toLowerCase();
+        // without the prefix of names such as `mylib.Scaler`
+        const base = estimatorName(est).split('.').pop()!.toLowerCase();
         const seen = counts.get(base) ?? 0;
         counts.set(base, seen + 1);
         return [seen === 0 ? base : `${base}-${seen + 1}`, est];

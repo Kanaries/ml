@@ -1,5 +1,6 @@
 import { RegressorBase } from '../../base';
-import { registerEstimator, Params } from '../../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../../base/estimator';
+import type { ParamsInput } from '../../base/params';
 import {
     XGBoostParams,
     XGBoostProps,
@@ -7,6 +8,7 @@ import {
     predictBoostedMargin,
     resolveXGBoostProps,
     validateXGBoostFitInput,
+    type XGBoostAliases,
 } from './xgboostBase';
 import { XGBTree } from './xgbTree';
 import { averageImportances } from '../../tree/featureImportances';
@@ -32,8 +34,9 @@ export class XGBoostRegressor extends RegressorBase {
     private fitted: boolean;
     private nFeatures: number;
 
-    constructor(props: XGBoostRegressorProps = {}) {
+    constructor(props: ParamsInput<XGBoostRegressorProps> & XGBoostAliases = {}) {
         super();
+        props = resolveProps(XGBoostRegressor, new.target, props);
         this.params = resolveXGBoostProps(props);
         this.trees = [];
         this.baseMargin = 0;
@@ -68,4 +71,4 @@ export class XGBoostRegressor extends RegressorBase {
         return averageImportances(raw);
     }
 }
-registerEstimator('XGBoostRegressor', XGBoostRegressor);
+registerEstimator('XGBoostRegressor', XGBoostRegressor, { aliases: { regLambda: 'lambda', colsampleBytree: 'colsampleByTree' } });

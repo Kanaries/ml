@@ -1,3 +1,4 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 /**
  * Additional preprocessing transformers (sklearn-matching semantics, camelCase
  * props). Everything here follows the estimator contract
@@ -15,7 +16,8 @@
  *    the same unimodal optimum to ~1e-9 on well-behaved data).
  */
 import { BaseEstimator, TransformerBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from './random';
 
 // ---------------------------------------------------------------------------
@@ -24,15 +26,15 @@ import { createRandomGenerator } from './random';
 
 function validateMatrix(X: number[][]): void {
     if (X.length === 0) {
-        throw new Error('X must be non-empty');
+        throw new InvalidInputError('X must be non-empty');
     }
     const nFeatures = X[0].length;
     if (nFeatures === 0) {
-        throw new Error('X must contain at least one feature');
+        throw new InvalidInputError('X must contain at least one feature');
     }
     for (let i = 1; i < X.length; i++) {
         if (X[i].length !== nFeatures) {
-            throw new Error('X must be a rectangular matrix');
+            throw new InvalidInputError('X must be a rectangular matrix');
         }
     }
 }
@@ -206,12 +208,13 @@ export class RobustScaler extends TransformerBase {
     private scales: number[];
     private fitted: boolean;
 
-    constructor(props: RobustScalerProps = {}) {
+    constructor(props: ParamsInput<RobustScalerProps> = {}) {
         super();
+        props = resolveProps(RobustScaler, new.target, props);
         const { withCentering = true, withScaling = true, quantileRange = [25, 75], unitVariance = false } = props;
         const [qMin, qMax] = quantileRange;
         if (!(qMin >= 0 && qMax <= 100 && qMin < qMax)) {
-            throw new Error('quantileRange must satisfy 0 <= qMin < qMax <= 100');
+            throw new InvalidParameterError('quantileRange must satisfy 0 <= qMin < qMax <= 100');
         }
         this.withCentering = withCentering;
         this.withScaling = withScaling;
@@ -287,7 +290,7 @@ export class RobustScaler extends TransformerBase {
         }));
     }
 }
-registerEstimator('RobustScaler', RobustScaler);
+registerEstimator('RobustScaler', RobustScaler, { input: 'missing' });
 
 // ---------------------------------------------------------------------------
 // PowerTransformer
@@ -345,11 +348,12 @@ export class PowerTransformer extends TransformerBase {
     private scales: number[];
     private fitted: boolean;
 
-    constructor(props: PowerTransformerProps = {}) {
+    constructor(props: ParamsInput<PowerTransformerProps> = {}) {
         super();
+        props = resolveProps(PowerTransformer, new.target, props);
         const { method = 'yeo-johnson', standardize = true } = props;
         if (method !== 'yeo-johnson' && method !== 'box-cox') {
-            throw new Error(`Unknown method "${method}". Expected 'yeo-johnson' or 'box-cox'.`);
+            throw new InvalidParameterError(`Unknown method "${method}". Expected 'yeo-johnson' or 'box-cox'.`);
         }
         this.method = method;
         this.standardize = standardize;
@@ -461,7 +465,7 @@ export class PowerTransformer extends TransformerBase {
         }));
     }
 }
-registerEstimator('PowerTransformer', PowerTransformer);
+registerEstimator('PowerTransformer', PowerTransformer, { input: 'missing' });
 
 // ---------------------------------------------------------------------------
 // QuantileTransformer
@@ -505,21 +509,22 @@ export class QuantileTransformer extends TransformerBase {
     private quantiles: number[][];
     private fitted: boolean;
 
-    constructor(props: QuantileTransformerProps = {}) {
+    constructor(props: ParamsInput<QuantileTransformerProps> = {}) {
         super();
+        props = resolveProps(QuantileTransformer, new.target, props);
         const { nQuantiles = 1000, outputDistribution = 'uniform', subsample = 100000, randomState } = props;
         if (!Number.isInteger(nQuantiles) || nQuantiles < 1) {
-            throw new Error('nQuantiles must be a positive integer');
+            throw new InvalidParameterError('nQuantiles must be a positive integer');
         }
         if (!Number.isInteger(subsample) || subsample < 1) {
-            throw new Error('subsample must be a positive integer');
+            throw new InvalidParameterError('subsample must be a positive integer');
         }
         if (nQuantiles > subsample) {
-            throw new Error(`nQuantiles (${nQuantiles}) cannot be greater than subsample (${subsample}); ` +
+            throw new InvalidParameterError(`nQuantiles (${nQuantiles}) cannot be greater than subsample (${subsample}); ` +
                 'quantiles would be fabricated from fewer observations than requested');
         }
         if (outputDistribution !== 'uniform' && outputDistribution !== 'normal') {
-            throw new Error(`Unknown outputDistribution "${outputDistribution}". Expected 'uniform' or 'normal'.`);
+            throw new InvalidParameterError(`Unknown outputDistribution "${outputDistribution}". Expected 'uniform' or 'normal'.`);
         }
         this.nQuantiles = nQuantiles;
         this.outputDistribution = outputDistribution;
@@ -607,7 +612,7 @@ export class QuantileTransformer extends TransformerBase {
         }));
     }
 }
-registerEstimator('QuantileTransformer', QuantileTransformer);
+registerEstimator('QuantileTransformer', QuantileTransformer, { input: 'missing' });
 
 // ---------------------------------------------------------------------------
 // PolynomialFeatures
@@ -652,14 +657,15 @@ export class PolynomialFeatures extends TransformerBase {
     private combos: number[][];
     private fitted: boolean;
 
-    constructor(props: PolynomialFeaturesProps = {}) {
+    constructor(props: ParamsInput<PolynomialFeaturesProps> = {}) {
         super();
+        props = resolveProps(PolynomialFeatures, new.target, props);
         const { degree = 2, interactionOnly = false, includeBias = true } = props;
         if (!Number.isInteger(degree) || degree < 0) {
-            throw new Error('degree must be a non-negative integer');
+            throw new InvalidParameterError('degree must be a non-negative integer');
         }
         if (degree === 0 && !includeBias) {
-            throw new Error('degree=0 with includeBias=false would produce an empty output');
+            throw new InvalidParameterError('degree=0 with includeBias=false would produce an empty output');
         }
         this.degree = degree;
         this.interactionOnly = interactionOnly;
@@ -788,17 +794,18 @@ export class KBinsDiscretizer extends TransformerBase {
     private nBinsPerFeature: number[];
     private fitted: boolean;
 
-    constructor(props: KBinsDiscretizerProps = {}) {
+    constructor(props: ParamsInput<KBinsDiscretizerProps> = {}) {
         super();
+        props = resolveProps(KBinsDiscretizer, new.target, props);
         const { nBins = 5, encode = 'ordinal', strategy = 'uniform' } = props;
         if (!Number.isInteger(nBins) || nBins < 2) {
-            throw new Error('nBins must be an integer >= 2');
+            throw new InvalidParameterError('nBins must be an integer >= 2');
         }
         if (encode !== 'ordinal' && encode !== 'onehot-dense') {
-            throw new Error(`Unknown encode "${encode}". Expected 'ordinal' or 'onehot-dense'.`);
+            throw new InvalidParameterError(`Unknown encode "${encode}". Expected 'ordinal' or 'onehot-dense'.`);
         }
         if (strategy !== 'uniform' && strategy !== 'quantile' && strategy !== 'kmeans') {
-            throw new Error(`Unknown strategy "${strategy}". Expected 'uniform', 'quantile' or 'kmeans'.`);
+            throw new InvalidParameterError(`Unknown strategy "${strategy}". Expected 'uniform', 'quantile' or 'kmeans'.`);
         }
         this.nBins = nBins;
         this.encode = encode;
@@ -951,20 +958,21 @@ export class KNNImputer extends TransformerBase {
     private statistics: number[];
     /** indices of fit features that had at least one observed value */
     private validFeatures: number[];
-    private nFeaturesIn: number;
+    private nInputFeatures: number;
     private fitted: boolean;
 
-    constructor(props: KNNImputerProps = {}) {
+    constructor(props: ParamsInput<KNNImputerProps> = {}) {
         super();
+        props = resolveProps(KNNImputer, new.target, props);
         const { nNeighbors = 5, weights = 'uniform', metric = 'nanEuclidean' } = props;
         if (!Number.isInteger(nNeighbors) || nNeighbors < 1) {
-            throw new Error('nNeighbors must be a positive integer');
+            throw new InvalidParameterError('nNeighbors must be a positive integer');
         }
         if (weights !== 'uniform' && weights !== 'distance') {
-            throw new Error(`Unknown weights "${weights}". Expected 'uniform' or 'distance'.`);
+            throw new InvalidParameterError(`Unknown weights "${weights}". Expected 'uniform' or 'distance'.`);
         }
         if (metric !== 'nanEuclidean') {
-            throw new Error(`Unknown metric "${metric}". Only 'nanEuclidean' is supported.`);
+            throw new InvalidParameterError(`Unknown metric "${metric}". Only 'nanEuclidean' is supported.`);
         }
         this.nNeighbors = nNeighbors;
         this.weights = weights;
@@ -972,7 +980,7 @@ export class KNNImputer extends TransformerBase {
         this.fitX = [];
         this.statistics = [];
         this.validFeatures = [];
-        this.nFeaturesIn = 0;
+        this.nInputFeatures = 0;
         this.fitted = false;
     }
 
@@ -982,20 +990,20 @@ export class KNNImputer extends TransformerBase {
 
     public fit(X: number[][]): void {
         validateMatrix(X);
-        this.nFeaturesIn = X[0].length;
+        this.nInputFeatures = X[0].length;
         // sklearn drops fit samples that are missing in every feature ...
         const rows = X.filter(row => row.some(v => !Number.isNaN(v)));
         if (rows.length === 0) {
-            throw new Error('X has no rows with observed values');
+            throw new InvalidInputError('X has no rows with observed values');
         }
         // ... and features with no observed values at all (their columns are
         // removed from the output rather than crashing fold-local imputation)
         this.validFeatures = [];
-        for (let j = 0; j < this.nFeaturesIn; j++) {
+        for (let j = 0; j < this.nInputFeatures; j++) {
             if (rows.some(row => !Number.isNaN(row[j]))) this.validFeatures.push(j);
         }
         if (this.validFeatures.length === 0) {
-            throw new Error('X has no features with observed values');
+            throw new InvalidInputError('X has no features with observed values');
         }
         this.fitX = rows.map(row => this.validFeatures.map(j => row[j]));
         this.statistics = this.validFeatures.map((_, j) => meanOf(observedColumn(this.fitX, j)));
@@ -1006,7 +1014,7 @@ export class KNNImputer extends TransformerBase {
         if (!this.fitted) {
             throw new Error('KNNImputer must be fitted before calling transform');
         }
-        assertSameFeatureCount(X, this.nFeaturesIn, 'X has different number of features than fitted data');
+        assertSameFeatureCount(X, this.nInputFeatures, 'X has different number of features than fitted data');
         return X.map(fullRow => {
             const row = this.validFeatures.map(j => fullRow[j]);
             if (!row.some(v => Number.isNaN(v))) {
@@ -1050,7 +1058,7 @@ export class KNNImputer extends TransformerBase {
         });
     }
 }
-registerEstimator('KNNImputer', KNNImputer);
+registerEstimator('KNNImputer', KNNImputer, { input: 'missing' });
 
 // ---------------------------------------------------------------------------
 // LabelBinarizer
@@ -1073,11 +1081,12 @@ export class LabelBinarizer extends BaseEstimator {
     private classes: number[];
     private fitted: boolean;
 
-    constructor(props: LabelBinarizerProps = {}) {
+    constructor(props: ParamsInput<LabelBinarizerProps> = {}) {
         super();
+        props = resolveProps(LabelBinarizer, new.target, props);
         const { negLabel = 0, posLabel = 1 } = props;
         if (negLabel >= posLabel) {
-            throw new Error('negLabel must be strictly less than posLabel');
+            throw new InvalidParameterError('negLabel must be strictly less than posLabel');
         }
         this.negLabel = negLabel;
         this.posLabel = posLabel;
@@ -1091,7 +1100,7 @@ export class LabelBinarizer extends BaseEstimator {
 
     public fit(y: number[]): void {
         if (y.length === 0) {
-            throw new Error('y must be non-empty');
+            throw new InvalidInputError('y must be non-empty');
         }
         this.classes = Array.from(new Set(y)).sort((a, b) => a - b);
         this.fitted = true;
@@ -1144,7 +1153,7 @@ export class LabelBinarizer extends BaseEstimator {
         }
         return Y.map(row => {
             if (row.length !== this.classes.length) {
-                throw new Error('X has different number of columns than fitted classes');
+                throw new InvalidInputError('X has different number of columns than fitted classes');
             }
             let best = 0;
             for (let i = 1; i < row.length; i++) {
@@ -1154,7 +1163,7 @@ export class LabelBinarizer extends BaseEstimator {
         });
     }
 }
-registerEstimator('LabelBinarizer', LabelBinarizer);
+registerEstimator('LabelBinarizer', LabelBinarizer, { input: 'any' });
 
 // ---------------------------------------------------------------------------
 // FunctionTransformer
@@ -1186,8 +1195,9 @@ export class FunctionTransformer extends TransformerBase {
     private func: ElementwiseFunc | string;
     private inverseFunc: ElementwiseFunc | string;
 
-    constructor(props: FunctionTransformerProps = {}) {
+    constructor(props: ParamsInput<FunctionTransformerProps> = {}) {
         super();
+        props = resolveProps(FunctionTransformer, new.target, props);
         // stored as passed (string name or raw function); resolved lazily so
         // string-configured instances stay serializable.
         this.func = props.func ?? 'identity';
@@ -1223,7 +1233,7 @@ export class FunctionTransformer extends TransformerBase {
         return X.map(row => row.map(fn));
     }
 }
-registerEstimator('FunctionTransformer', FunctionTransformer);
+registerEstimator('FunctionTransformer', FunctionTransformer, { input: 'any', stateless: true });
 
 // ---------------------------------------------------------------------------
 // MissingIndicator
@@ -1246,11 +1256,12 @@ export class MissingIndicator extends TransformerBase {
     private nInputFeatures: number;
     private fitted: boolean;
 
-    constructor(props: MissingIndicatorProps = {}) {
+    constructor(props: ParamsInput<MissingIndicatorProps> = {}) {
         super();
+        props = resolveProps(MissingIndicator, new.target, props);
         const { features = 'missing-only' } = props;
         if (features !== 'missing-only' && features !== 'all') {
-            throw new Error(`Unknown features "${features}". Expected 'missing-only' or 'all'.`);
+            throw new InvalidParameterError(`Unknown features "${features}". Expected 'missing-only' or 'all'.`);
         }
         this.features = features;
         this.featureIndices = [];
@@ -1283,4 +1294,4 @@ export class MissingIndicator extends TransformerBase {
         return X.map(row => this.featureIndices.map(j => (Number.isNaN(row[j]) ? 1 : 0)));
     }
 }
-registerEstimator('MissingIndicator', MissingIndicator);
+registerEstimator('MissingIndicator', MissingIndicator, { input: 'missing' });

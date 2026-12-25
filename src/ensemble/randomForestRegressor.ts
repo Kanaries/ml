@@ -1,84 +1,18 @@
-import { RegressorBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
-import { averageImportances, DecisionTreeRegressor } from '../tree';
-import { SubsetSizeOption } from '../utils/paramResolvers';
-import { fitForest, predictForestRegression } from './forest';
+import { registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { DecisionTreeRegressor } from '../tree';
+import { BaseForestRegressor, type ForestRegressorProps } from './baseForest';
 
-export interface RandomForestRegressorProps {
-    nEstimators?: number;
-    bootstrap?: boolean;
-    maxDepth?: number;
-    minSamplesSplit?: number;
-    maxFeatures?: SubsetSizeOption;
-    randomState?: number;
-}
+export type RandomForestRegressorProps = ForestRegressorProps;
 
-export class RandomForestRegressor extends RegressorBase {
-    private nEstimators: number;
-    private bootstrap: boolean;
-    private maxDepth?: number;
-    private minSamplesSplit?: number;
-    private maxFeatures: SubsetSizeOption;
-    private randomState?: number;
-    private estimators: DecisionTreeRegressor[];
-    private fitted: boolean;
-
-    constructor(props: RandomForestRegressorProps = {}) {
-        super();
-        const {
-            nEstimators = 100,
-            bootstrap = true,
-            maxDepth,
-            minSamplesSplit,
-            // sklearn's RandomForestRegressor default is all features
-            maxFeatures = 'all',
-            randomState,
-        } = props;
-        this.nEstimators = nEstimators;
-        this.bootstrap = bootstrap;
-        this.maxDepth = maxDepth;
-        this.minSamplesSplit = minSamplesSplit;
-        this.maxFeatures = maxFeatures;
-        this.randomState = randomState;
-        this.estimators = [];
-        this.fitted = false;
+/** Bagged decision trees that examine a random subset of features at every split. */
+export class RandomForestRegressor extends BaseForestRegressor {
+    constructor(props: ParamsInput<RandomForestRegressorProps> = {}) {
+        super(resolveProps(RandomForestRegressor, new.target, props));
     }
 
-    public getParams(): Params {
-        return {
-            nEstimators: this.nEstimators,
-            bootstrap: this.bootstrap,
-            maxDepth: this.maxDepth,
-            minSamplesSplit: this.minSamplesSplit,
-            maxFeatures: this.maxFeatures,
-            randomState: this.randomState,
-        };
-    }
-
-    public fit(trainX: number[][], trainY: number[]): void {
-        this.estimators = fitForest(trainX, trainY, {
-            nEstimators: this.nEstimators,
-            bootstrap: this.bootstrap,
-            randomState: this.randomState,
-            createEstimator: randomState => new DecisionTreeRegressor({
-                max_depth: this.maxDepth,
-                min_samples_split: this.minSamplesSplit,
-                max_features: this.maxFeatures,
-                randomState,
-            }),
-        });
-        this.fitted = true;
-    }
-
-    public predict(testX: number[][]): number[] {
-        if (!this.fitted) {
-            throw new Error('model is not fitted');
-        }
-        return predictForestRegression(this.estimators, testX);
-    }
-    public get featureImportances(): number[] {
-        if (!this.fitted) throw new Error('model is not fitted');
-        return averageImportances(this.estimators.map(tree => tree.featureImportances));
+    protected createTree(props: ConstructorParameters<typeof DecisionTreeRegressor>[0]): DecisionTreeRegressor {
+        return new DecisionTreeRegressor(props);
     }
 }
 registerEstimator('RandomForestRegressor', RandomForestRegressor);

@@ -1,47 +1,4 @@
-import { assert } from "../utils";
-
-export function valuesAllSame(arr: any[]): boolean {
-    if (arr.length === 0) return true;
-    const set = new Set();
-    set.add(arr[0]);
-    
-    let i = 1;
-    for (i = 1; i < arr.length; i++) {
-        if (!set.has(arr[i])) return false;
-    }
-    return set.size === 1 ? true : false;
-}
-type ISplitMethod = 'random' | 'uniform';
-export function generateSplitValues (min: number, max: number, number: number = 2, method: ISplitMethod = 'random'): number[] {
-    assert(number >= 1, 'number should larger than 0');
-    if (number === 1) return [];
-    if (method === 'random') {
-        const splitValues: number[] = new Array(number - 1).fill(0).map(() => Math.random());
-        // 有一定概率存在相同的值，有待确定这种情况是否合理.
-        splitValues.sort((a, b) => a - b);
-        return splitValues;
-    } else {
-        const step = (max - min) / number;
-        const splitValues: number[] = new Array(number - 1).fill(0).map((_, i) => min + (i + 1) * step);
-        return splitValues;
-    }
-}
-
-export function filterWithIndices<T = any>(arr: T[], condition: (v: T, i: number, arr: T[]) => boolean) {
-    const subArr: T[] = [];
-    const indices: number[] = [];
-    for (let i = 0; i < arr.length; i++) {
-        if (condition(arr[i], i, arr)) {
-            subArr.push(arr[i]);
-            indices.push(i)
-        }
-    }
-    return {
-        subArr,
-        indices
-    }
-}
-
+import { InvalidParameterError } from '../base/errors';
 /**
  * Define a function-valued working field (e.g. a seeded RNG) as a
  * non-enumerable own property so it is skipped by the estimator-contract
@@ -57,13 +14,20 @@ export function defineHiddenField(obj: object, key: string, value: unknown): voi
     });
 }
 
-export function getUniqueFreqs(arr: any[]): number[] {
-    const freqMap: Map<any, number> = new Map();
-    for (let item of arr) {
-        if (!freqMap.has(item)) {
-            freqMap.set(item, 0);
-        }
-        freqMap.set(item, freqMap.get(item) + 1)
+/** Check the size limits of a tree; `null` means no depth limit, as in scikit-learn. */
+export function resolveTreeLimits(maxDepth: number | null | undefined, minSamplesSplit: number): { maxDepth: number; minSamplesSplit: number } {
+    const depth = maxDepth ?? Infinity;
+    if (!(Number.isInteger(depth) || depth === Infinity) || depth < 1) {
+        throw new InvalidParameterError('maxDepth must be null or an integer >= 1');
     }
-    return [...freqMap.values()]
+    if (!Number.isInteger(minSamplesSplit) || minSamplesSplit < 2) {
+        throw new InvalidParameterError('minSamplesSplit must be an integer >= 2');
+    }
+    return { maxDepth: depth, minSamplesSplit };
+}
+
+export function validateCriterion(criterion: unknown): void {
+    if (criterion !== 'gini' && criterion !== 'entropy') {
+        throw new InvalidParameterError(`criterion must be 'gini' or 'entropy', got ${JSON.stringify(criterion)}`);
+    }
 }

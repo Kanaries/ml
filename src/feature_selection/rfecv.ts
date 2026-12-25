@@ -1,6 +1,8 @@
-import { Params, registerEstimator } from '../base/estimator';
+import { InvalidInputError } from '../base/errors';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { KFold, isClassifierLike, resolveScoring, ScoringFunction, SplitterLike, StratifiedKFold } from '../utils/modelSelection';
-import { FeatureSelectingEstimator, resolveFeatureCount, resolveStep } from './common';
+import { FeatureSelectingEstimator, resolveFeatureCount, validateSelectionInput, resolveStep } from './common';
 import { RFE, RFEProps } from './rfe';
 
 export interface RFECVProps extends Omit<RFEProps, 'nFeaturesToSelect'> {
@@ -16,7 +18,8 @@ export class RFECV extends RFE {
     private cvScores: number[] = [];
     private featureCounts: number[] = [];
 
-    constructor(props: RFECVProps) {
+    constructor(props: ParamsInput<RFECVProps>) {
+        props = resolveProps(RFECV, new.target, props);
         super({ estimator: props.estimator, step: props.step });
         this.minFeaturesToSelect = props.minFeaturesToSelect ?? 1;
         this.cv = props.cv ?? 5;
@@ -28,7 +31,8 @@ export class RFECV extends RFE {
     }
 
     public fit(X: number[][], y?: number[]): void {
-        if (!y) throw new Error('RFECV requires y');
+        if (!y) throw new InvalidInputError('RFECV requires y');
+        validateSelectionInput(X, y);
         const min = resolveFeatureCount(this.minFeaturesToSelect, X[0].length, 1);
         const splitter = typeof this.cv === 'number'
             ? isClassifierLike(this.estimator)
@@ -75,4 +79,4 @@ export class RFECV extends RFE {
         return { nFeatures: this.featureCounts.slice(), meanTestScore: this.cvScores.slice() };
     }
 }
-registerEstimator('RFECV', RFECV);
+registerEstimator('RFECV', RFECV, { input: 'any' });

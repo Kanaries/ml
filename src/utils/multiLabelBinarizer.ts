@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix } from '../data';
 
 export type MultiLabel = string | number;
@@ -16,15 +18,16 @@ export class MultiLabelBinarizer extends BaseEstimator {
     private classesState: MultiLabel[] = [];
     private fitted = false;
 
-    constructor(props: MultiLabelBinarizerProps = {}) {
+    constructor(props: ParamsInput<MultiLabelBinarizerProps> = {}) {
         super();
-        if (props.classes && new Set(props.classes.map(value => `${typeof value}:${String(value)}`)).size !== props.classes.length) throw new Error('classes must be unique');
+        props = resolveProps(MultiLabelBinarizer, new.target, props);
+        if (props.classes && new Set(props.classes.map(value => `${typeof value}:${String(value)}`)).size !== props.classes.length) throw new InvalidParameterError('classes must be unique');
         this.classesParam = props.classes?.slice();
         this.sparseOutput = props.sparseOutput ?? false;
     }
     public getParams(): Params { return { classes: this.classesParam?.slice(), sparseOutput: this.sparseOutput }; }
     public fit(y: MultiLabel[][]): void {
-        if (!Array.isArray(y)) throw new Error('y must be an array of label collections');
+        if (!Array.isArray(y)) throw new InvalidInputError('y must be an array of label collections');
         const found = this.classesParam ?? Array.from(new Set(y.flat()));
         this.classesState = this.classesParam ? found.slice() : found.slice().sort(compareLabels);
         this.fitted = true;
@@ -55,4 +58,4 @@ export class MultiLabelBinarizer extends BaseEstimator {
     public get classes(): MultiLabel[] { if (!this.fitted) throw new Error('MultiLabelBinarizer is not fitted'); return this.classesState.slice(); }
 }
 
-registerEstimator('MultiLabelBinarizer', MultiLabelBinarizer);
+registerEstimator('MultiLabelBinarizer', MultiLabelBinarizer, { input: 'any' });

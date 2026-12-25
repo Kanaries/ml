@@ -1,6 +1,7 @@
 import { Inverse } from '../algebra';
 import { TransformerBase } from '../base/transformer';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 
 export interface LocallyLinearEmbeddingProps {
@@ -18,14 +19,14 @@ export class LocallyLinearEmbedding extends TransformerBase {
     private trainX: number[][] = [];
     private trainY: number[][] = [];
 
-    constructor(props?: LocallyLinearEmbeddingProps);
+    constructor(props?: ParamsInput<LocallyLinearEmbeddingProps>);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(nNeighbors?: number, nComponents?: number, reg?: number, randomState?: number);
     constructor(arg0: LocallyLinearEmbeddingProps | number = {}, nComponentsArg: number = 2, regArg: number = 0.001, randomStateArg?: number) {
         super();
         const props: LocallyLinearEmbeddingProps = typeof arg0 === 'number'
             ? { nNeighbors: arg0, nComponents: nComponentsArg, reg: regArg, randomState: randomStateArg }
-            : arg0;
+            : resolveProps(LocallyLinearEmbedding, new.target, arg0);
         const { nNeighbors = 5, nComponents = 2, reg = 0.001, randomState } = props;
         this.nNeighbors = nNeighbors;
         this.nComponents = nComponents;

@@ -1,5 +1,6 @@
-import { RegressorBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { warnNotConverged } from '../base/warnings';
 import { createRandomGenerator } from '../utils/random';
 import {
     RegressionLossName,
@@ -8,9 +9,9 @@ import {
     getRegressionLoss,
     plainSGD,
     validatePenalty,
-    validateSGDData,
     validateSchedule,
 } from './sgdBase';
+import { LinearRegressorBase } from './linearModel';
 
 export interface SGDRegressorProps {
     loss?: RegressionLossName;
@@ -35,7 +36,7 @@ export interface SGDRegressorProps {
  * descent, mirroring scikit-learn's `SGDRegressor` (default schedule
  * `invscaling` with eta0=0.01, powerT=0.25).
  */
-export class SGDRegressor extends RegressorBase {
+export class SGDRegressor extends LinearRegressorBase {
     private loss: RegressionLossName;
     private epsilon: number;
     private penalty: SGDPenalty;
@@ -51,13 +52,11 @@ export class SGDRegressor extends RegressorBase {
     private powerT: number;
     private nIterNoChange: number;
 
-    private coefState: number[];
-    private intercept: number;
-    private fitted: boolean;
     private nIter: number;
 
-    constructor(props: SGDRegressorProps = {}) {
+    constructor(props: ParamsInput<SGDRegressorProps> = {}) {
         super();
+        props = resolveProps(SGDRegressor, new.target, props);
         this.loss = props.loss ?? 'squaredError';
         this.epsilon = props.epsilon ?? 0.1;
         this.penalty = validatePenalty(props.penalty === undefined ? 'l2' : props.penalty);
@@ -72,9 +71,6 @@ export class SGDRegressor extends RegressorBase {
         this.eta0 = props.eta0 ?? 0.01;
         this.powerT = props.powerT ?? 0.25;
         this.nIterNoChange = props.nIterNoChange ?? 5;
-        this.coefState = [];
-        this.intercept = 0;
-        this.fitted = false;
         this.nIter = 0;
     }
 
@@ -97,8 +93,7 @@ export class SGDRegressor extends RegressorBase {
         };
     }
 
-    public fit(trainX: number[][], trainY: number[]): void {
-        validateSGDData(trainX, trainY);
+    public fit(trainX: number[][], trainY: number[], sampleWeight?: number[]): void {
         const loss = getRegressionLoss(this.loss, this.epsilon);
         validateSchedule(this.learningRate, this.eta0, this.alpha);
         const rand = createRandomGenerator(this.randomState);
@@ -118,30 +113,18 @@ export class SGDRegressor extends RegressorBase {
             eta0: this.eta0,
             powerT: this.powerT,
             nIterNoChange: this.nIterNoChange,
+            sampleWeight,
         });
         this.coefState = weights;
         this.intercept = intercept;
         this.nIter = nIter;
-        this.fitted = true;
-    }
-
-    public predict(testX: number[][]): number[] {
-        if (!this.fitted) {
-            throw new Error('SGDRegressor must be fitted before calling predict');
+        if (this.tol !== null && nIter === this.maxIter) {
+            warnNotConverged(this, this.maxIter, 'increase maxIter or tol, or scale the features.');
         }
-        return testX.map(x => {
-            let p = this.intercept;
-            for (let j = 0; j < this.coefState.length; j++) p += this.coefState[j] * x[j];
-            return p;
-        });
     }
 
     public getCoef(): number[] {
         return this.coefState.slice();
-    }
-
-    public get coef(): number[] {
-        return this.getCoef();
     }
 
     public getIntercept(): number {

@@ -1,5 +1,6 @@
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { Distance } from '../metrics';
 import { validateFitData, validatePredictData } from './utils';
 
@@ -24,8 +25,9 @@ export class NearestCentroid extends ClassifierBase {
     private centroids: number[][];
     private fitted: boolean;
 
-    constructor(props: NearestCentroidProps = {}) {
+    constructor(props: ParamsInput<NearestCentroidProps> = {}) {
         super();
+        props = resolveProps(NearestCentroid, new.target, props);
         const { metric = 'euclidean', p = 2 } = props;
         this.metric = metric;
         this.p = p;

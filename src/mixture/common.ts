@@ -252,7 +252,7 @@ export function initializeResponsibilities(
     const resp: number[][] = [];
     if (initParams === 'kmeans') {
         const seed = Math.floor(rng() * 2147483646) + 1;
-        const km = new KMeans({ n_clusters: nComponents, random_state: seed, n_init: 1, max_iter: 100 });
+        const km = new KMeans({ nClusters: nComponents, randomState: seed, nInit: 1, maxIter: 100 });
         const labels = km.fitPredict(X);
         for (let i = 0; i < n; i++) {
             const row = new Array(nComponents).fill(0);

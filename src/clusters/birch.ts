@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { ClusterBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { validateMatrix } from '../utils/numerics';
 import { AgglomerativeClustering } from './agglomerativeClustering';
 
@@ -13,9 +15,10 @@ function squaredDistance(a: number[], b: number[]): number { return a.reduce((su
 export class Birch extends ClusterBase {
     private threshold: number; private branchingFactor: number; private nClusters: number | null;
     private rootState?: CFNode; private subclusterCentersState: number[][] = []; private subclusterLabelsState: number[] = []; private nFeaturesState = 0;
-    constructor(props: BirchProps = {}) {
-        super(); const { threshold = .5, branchingFactor = 50, nClusters = 3 } = props;
-        if (!Number.isFinite(threshold) || threshold <= 0 || !Number.isInteger(branchingFactor) || branchingFactor < 2 || nClusters !== null && (!Number.isInteger(nClusters) || nClusters < 1)) throw new Error('invalid Birch parameters');
+    constructor(props: ParamsInput<BirchProps> = {}) {
+        super();
+        props = resolveProps(Birch, new.target, props); const { threshold = .5, branchingFactor = 50, nClusters = 3 } = props;
+        if (!Number.isFinite(threshold) || threshold <= 0 || !Number.isInteger(branchingFactor) || branchingFactor < 2 || nClusters !== null && (!Number.isInteger(nClusters) || nClusters < 1)) throw new InvalidParameterError('invalid Birch parameters');
         this.threshold = threshold; this.branchingFactor = branchingFactor; this.nClusters = nClusters;
     }
     public getParams(): Params { return { threshold: this.threshold, branchingFactor: this.branchingFactor, nClusters: this.nClusters }; }
@@ -78,14 +81,13 @@ export class Birch extends ClusterBase {
         const features = validateMatrix(X); if (this.nFeaturesState !== 0 && features !== this.nFeaturesState) throw new Error('feature count differs from previous partialFit'); this.nFeaturesState = features;
         if (!this.rootState) this.rootState = { leaf: true, subclusters: [] };
         for (const row of X) { const sibling = this.insert(this.rootState, row); if (sibling) this.rootState = { leaf: false, subclusters: [this.aggregate(this.rootState), this.aggregate(sibling)] }; }
-        this.finalize(); return this;
+        this.finalize(); this.labelsState = this.predict(X); return this;
     }
     public fit(X: number[][]): void { this.rootState = undefined; this.nFeaturesState = 0; this.subclusterCentersState = []; this.subclusterLabelsState = []; this.partialFit(X); }
     public predict(X: number[][]): number[] {
         if (this.subclusterCentersState.length === 0) throw new Error('Birch is not fitted');
         return X.map(row => { if (row.length !== this.nFeaturesState) throw new Error('feature count differs from fitted Birch'); return this.subclusterLabelsState[this.nearest(this.subclusterCentersState.map(center => ({ count: 1, sum: center, squaredSum: 0 })), row)]; });
     }
-    public fitPredict(X: number[][]): number[] { this.fit(X); return this.predict(X); }
     public get subclusterCenters(): number[][] { return this.subclusterCentersState.map(row => row.slice()); }
     public get subclusterLabels(): number[] { return this.subclusterLabelsState.slice(); }
 }

@@ -18,7 +18,7 @@ test('a failed refit preserves a usable trained posterior', () => {
     const expected = model.predict([[0.5]], { returnStd: true });
     expect(() => model.fit([[0], [0]], [3, 4])).toThrow(/alpha/);
     expect(model.predict([[0.5]], { returnStd: true })).toEqual(expected);
-    expect(() => model.predict([[0, 1]])).toThrow(/feature count/);
+    expect(() => model.predict([[0, 1]])).toThrow(/2 features/);
 });
 
 test('constant targets normalize exactly and observation-specific noise may span many orders', () => {

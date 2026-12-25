@@ -1,3 +1,4 @@
+import { InvalidInputError } from '../base/errors';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
 export function dot(a: number[], b: number[]): number {
@@ -80,14 +81,14 @@ export function logDetSymmetricPositive(A: number[][]): number {
 
 export function validateMatrix(X: number[][], minimumRows = 1): number {
     if (X.length < minimumRows || X[0]?.length === 0 || X.some(row => row.length !== X[0].length || row.some(value => !Number.isFinite(value)))) {
-        throw new Error('X must be a non-empty finite rectangular matrix');
+        throw new InvalidInputError('X must be a non-empty finite rectangular matrix');
     }
     return X[0].length;
 }
 
 export function validateRegressionData(X: number[][], y: number[]): number {
     const p = validateMatrix(X);
-    if (y.length !== X.length || y.some(value => !Number.isFinite(value))) throw new Error('X and y must have the same length and finite values');
+    if (y.length !== X.length || y.some(value => !Number.isFinite(value))) throw new InvalidInputError('X and y must have the same length and finite values');
     return p;
 }
 

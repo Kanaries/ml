@@ -1,6 +1,8 @@
-import { lstsq } from '../algebra/lstsq';
+import { InvalidParameterError } from '../base/errors';
 import { RegressorBase } from '../base/regressor';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { centeredIntercept, centerProblem, linearPredict, minimumNormLeastSquares } from './linearModel';
 
 export interface PolynomialRegressionProps {
     degree?: number;
@@ -12,19 +14,19 @@ export class PolynomialRegression extends RegressorBase {
     // input features, so this estimator intentionally does not declare the
     // input-feature `coef` capability.
     private polynomialCoef: number[];
-    private intercept: number;
-    private fitted: boolean;
+    /** Constant term of the fitted model. */
+    public intercept: number;
 
-    constructor(props: PolynomialRegressionProps = {}) {
+    constructor(props: ParamsInput<PolynomialRegressionProps> = {}) {
         super();
+        props = resolveProps(PolynomialRegression, new.target, props);
         const { degree = 2 } = props;
         if (!Number.isInteger(degree) || degree < 1) {
-            throw new Error('degree must be an integer >= 1');
+            throw new InvalidParameterError('degree must be an integer >= 1');
         }
         this.degree = degree;
         this.polynomialCoef = [];
         this.intercept = 0;
-        this.fitted = false;
     }
 
     public getParams(): Params {
@@ -43,46 +45,19 @@ export class PolynomialRegression extends RegressorBase {
         });
     }
 
-    public fit(X: number[][], Y: number[]): void {
-        if (X.length === 0 || Y.length === 0) {
-            throw new Error('X and Y must be non-empty');
-        }
-        if (X.length !== Y.length) {
-            throw new Error('X and Y must have the same length');
-        }
-
-        const nFeatures = X[0].length;
-        for (const row of X) {
-            if (row.length !== nFeatures) {
-                throw new Error('all rows in X must have the same length');
-            }
-        }
-        const Xpoly = this.transform(X);
-        const Xb = Xpoly.map(r => [1, ...r]);
-        const params = lstsq(Xb, Y);
-        if (params === false) {
-            throw new Error(
-                'polynomial design matrix is singular: too few samples for the requested degree or collinear features'
-            );
-        }
-
-        this.intercept = params[0];
-        this.polynomialCoef = params.slice(1);
-        this.fitted = true;
+    public fit(X: number[][], y: number[], sampleWeight?: number[]): void {
+        const problem = centerProblem(this.transform(X), y, true, sampleWeight);
+        // Powers differ by many orders of magnitude. Solving for columns of unit
+        // length keeps the small ones from being taken for rounding errors.
+        const lengths = problem.xMean.map((_, j) => Math.sqrt(problem.rows.reduce((total, row) => total + row[j] ** 2, 0)) || 1);
+        const rows = problem.rows.map(row => row.map((value, j) => value / lengths[j]));
+        const coef = minimumNormLeastSquares(rows, problem.target).map((value, j) => value / lengths[j]);
+        this.polynomialCoef = coef;
+        this.intercept = centeredIntercept(problem, coef);
     }
 
     public predict(X: number[][]): number[] {
-        if (!this.fitted) {
-            throw new Error('PolynomialRegression must be fitted before calling predict');
-        }
-        const Xpoly = this.transform(X);
-        return Xpoly.map(row => {
-            let sum = this.intercept;
-            for (let i = 0; i < this.polynomialCoef.length; i++) {
-                sum += this.polynomialCoef[i] * row[i];
-            }
-            return sum;
-        });
+        return linearPredict(this.transform(X), this.polynomialCoef, this.intercept);
     }
 }
 registerEstimator('PolynomialRegression', PolynomialRegression);

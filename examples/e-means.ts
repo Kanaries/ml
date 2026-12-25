@@ -23,7 +23,7 @@ function render() {
     const train = sample(900), test = sample(600), epochs = Number(budget.value);
     const models = [
         ['E-Means', new EMeans({ nClusters: 3, epochs, initCenters: groupCenters, randomState: 42, revivalThreshold: revival.checked ? 0.1 : 0 })],
-        ['Lloyd', new KMeans({ n_clusters: 3, max_iter: epochs, initCenters: groupCenters, tol: 0 })],
+        ['Lloyd', new KMeans({ nClusters: 3, maxIter: epochs, initCenters: groupCenters, tol: 0 })],
         ['MiniBatchKMeans', new MiniBatchKMeans({ nClusters: 3, maxIter: epochs, batchSize: 36, nInit: 1, randomState: 42, maxNoImprovement: null })],
     ] as const;
     const scores = document.querySelector<HTMLTableSectionElement>('#scores')!;

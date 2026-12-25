@@ -1,11 +1,12 @@
+import { InvalidInputError } from '../base/errors';
 import { ClassifierBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
+import { validateEnsembleSize, validateLearningRate } from './utils';
 
 export interface AdaBoostClassifierProps {
     nEstimators?: number;
-    n_estimators?: number;
     learningRate?: number;
-    learning_rate?: number;
 }
 
 interface Stump {
@@ -55,10 +56,13 @@ export class AdaBoostClassifier extends ClassifierBase {
     private classes: number[];
     private nFeatures: number;
 
-    constructor(props: AdaBoostClassifierProps = {}) {
+    constructor(props: ParamsInput<AdaBoostClassifierProps> = {}) {
         super();
-        const nEstimators = props.nEstimators ?? props.n_estimators ?? 50;
-        const learningRate = props.learningRate ?? props.learning_rate ?? 1.0;
+        props = resolveProps(AdaBoostClassifier, new.target, props);
+        const nEstimators = props.nEstimators ?? 50;
+        const learningRate = props.learningRate ?? 1.0;
+        validateEnsembleSize(nEstimators);
+        validateLearningRate(learningRate);
         this.nEstimators = nEstimators;
         this.learningRate = learningRate;
         this.estimators = [];
@@ -70,8 +74,6 @@ export class AdaBoostClassifier extends ClassifierBase {
     }
 
     public getParams(): Params {
-        // canonical camelCase keys; the snake_case aliases remain accepted
-        // by the constructor
         return {
             nEstimators: this.nEstimators,
             learningRate: this.learningRate,
@@ -83,7 +85,7 @@ export class AdaBoostClassifier extends ClassifierBase {
             throw new Error('Input data cannot be empty');
         }
         if (X.length !== y.length) {
-            throw new Error('X and y must have the same number of samples');
+            throw new InvalidInputError('X and y must have the same number of samples');
         }
         if (X[0].length === 0) {
             throw new Error('Features cannot be empty');

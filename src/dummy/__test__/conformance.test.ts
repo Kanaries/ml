@@ -4,6 +4,7 @@ import { DummyClassifier, DummyRegressor } from '../dummy';
 runEstimatorConformance([
     {
         name: 'DummyClassifier',
+        input: 'any',
         kind: 'classifier',
         dataset: 'multiclass',
         // 'stratified' exercises the predict-time RNG: a fresh generator is
@@ -12,6 +13,7 @@ runEstimatorConformance([
     },
     {
         name: 'DummyRegressor',
+        input: 'any',
         kind: 'regressor',
         dataset: 'regression',
         create: () => new DummyRegressor({ strategy: 'quantile', quantile: 0.75 }),

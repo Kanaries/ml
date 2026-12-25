@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { ClusterBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { validateMatrix } from '../utils/numerics';
 import { createRandomGenerator } from '../utils/random';
 import { KMeans } from './kmeans';
@@ -23,8 +25,8 @@ function nearestCenter(row: number[], centers: number[][]): number {
 export class BisectingKMeans extends ClusterBase {
     private nClusters: number; private maxIter: number; private tol: number; private nInit: number; private randomState?: number; private strategy: 'biggestInertia' | 'largestCluster';
     private treeState?: PredictionNode;
-    private centersState: number[][] = []; private labelsState: number[] = []; private inertiaState = 0; private nFeaturesState = 0;
-    constructor(props: BisectingKMeansProps = {}) { super(); const { nClusters = 8, maxIter = 300, tol = 1e-4, nInit = 1, randomState, bisectingStrategy = 'biggestInertia' } = props; if (!Number.isInteger(nClusters) || nClusters < 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol < 0 || !Number.isInteger(nInit) || nInit < 1 || !['biggestInertia', 'largestCluster'].includes(bisectingStrategy)) throw new Error('invalid BisectingKMeans parameters'); this.nClusters = nClusters; this.maxIter = maxIter; this.tol = tol; this.nInit = nInit; this.randomState = randomState; this.strategy = bisectingStrategy; }
+    private centersState: number[][] = []; private inertiaState = 0; private nFeaturesState = 0;
+    constructor(props: ParamsInput<BisectingKMeansProps> = {}) { super(); props = resolveProps(BisectingKMeans, new.target, props); const { nClusters = 8, maxIter = 300, tol = 1e-4, nInit = 1, randomState, bisectingStrategy = 'biggestInertia' } = props; if (!Number.isInteger(nClusters) || nClusters < 1 || !Number.isInteger(maxIter) || maxIter < 1 || !Number.isFinite(tol) || tol < 0 || !Number.isInteger(nInit) || nInit < 1 || !['biggestInertia', 'largestCluster'].includes(bisectingStrategy)) throw new InvalidParameterError('invalid BisectingKMeans parameters'); this.nClusters = nClusters; this.maxIter = maxIter; this.tol = tol; this.nInit = nInit; this.randomState = randomState; this.strategy = bisectingStrategy; }
     public getParams(): Params { return { nClusters: this.nClusters, maxIter: this.maxIter, tol: this.tol, nInit: this.nInit, randomState: this.randomState, bisectingStrategy: this.strategy }; }
     private summarize(X: number[][], indices: number[], fallbackCenter?: number[]): Partition { const center = indices.length === 0 ? (fallbackCenter?.slice() ?? new Array(this.nFeaturesState).fill(0)) : Array.from({ length: this.nFeaturesState }, (_, j) => indices.reduce((sum, i) => sum + X[i][j], 0) / indices.length); const inertia = indices.reduce((sum, i) => sum + X[i].reduce((d, value, j) => d + (value - center[j]) ** 2, 0), 0); return { indices, center, inertia }; }
     public fit(X: number[][]): void {
@@ -34,9 +36,9 @@ export class BisectingKMeans extends ClusterBase {
         while (partitions.length < this.nClusters) {
             let selected = 0; for (let i = 1; i < partitions.length; i++) if ((this.strategy === 'largestCluster' ? partitions[i].indices.length : partitions[i].inertia) > (this.strategy === 'largestCluster' ? partitions[selected].indices.length : partitions[selected].inertia)) selected = i;
             const parent = partitions.splice(selected, 1)[0], subset = parent.indices.map(i => X[i]);
-            const model = new KMeans({ n_clusters: 2, max_iter: this.maxIter, tol: this.tol, n_init: this.nInit, random_state: Math.floor(random() * 2147483646) + 1 });
-            model.fitPredict(subset);
-            const centers = (model.getCentroids() ?? [parent.center, parent.center]).map(center => center.slice());
+            const model = new KMeans({ nClusters: 2, maxIter: this.maxIter, tol: this.tol, nInit: this.nInit, randomState: Math.floor(random() * 2147483646) + 1 });
+            model.fit(subset);
+            const centers = model.clusterCenters;
             centers.sort((a, b) => {
                 for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return a[j] - b[j];
                 return 0;
@@ -73,7 +75,6 @@ export class BisectingKMeans extends ClusterBase {
             return node.label!;
         });
     }
-    public fitPredict(X: number[][]): number[] { this.fit(X); return this.labelsState.slice(); }
     public get clusterCenters(): number[][] { return this.centersState.map(row => row.slice()); }
     public get inertia(): number { return this.inertiaState; }
 }

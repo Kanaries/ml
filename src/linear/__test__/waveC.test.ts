@@ -76,7 +76,10 @@ test('Huber, RANSAC, Theil-Sen, and quantile robust fits track sklearn fixtures'
     const ransac = new RANSACRegressor({ minSamples: 3, residualThreshold: .5, maxTrials: 100, randomState: 0 }); ransac.fit(X, y); expect(ransac.inlierMask).toEqual(fixture.ransac.inliers); const fitted = ransac.estimatorFitted as any; fitted.coef.forEach((value: number, i: number) => expect(value).toBeCloseTo(fixture.ransac.coef[i], 8)); expect(fitted.intercept).toBeCloseTo(fixture.ransac.intercept, 8); ransac.predict(rows).forEach((value, i) => expect(value).toBeCloseTo(fixture.ransac.prediction[i], 8));
     const theil = new TheilSenRegressor({ maxSubpopulation: 10000, maxIter: 500, tol: 1e-6, randomState: 0 }); theil.fit(X.slice(0, 12), y.slice(0, 12)); theil.coef.forEach((value, i) => expect(value).toBeCloseTo(fixture.theil_sen.coef[i], 2)); expect(theil.intercept).toBeCloseTo(fixture.theil_sen.intercept, 2);
     theil.predict(rows).forEach((value, i) => expect(value).toBeCloseTo(fixture.theil_sen.prediction[i], 2));
-    const quantile = new QuantileRegressor({ quantile: .5, alpha: 0 }); quantile.fit(X, y); quantile.coef.forEach((value, i) => expect(value).toBeCloseTo(fixture.quantile.coef[i], 2)); expect(quantile.intercept).toBeCloseTo(fixture.quantile.intercept, 2); quantile.predict(rows).forEach((value, i) => expect(value).toBeCloseTo(fixture.quantile.prediction[i], 2));
+    // several medians fit this data equally well, so compare the error and not the coefficients
+    const quantile = new QuantileRegressor({ quantile: .5, alpha: 0 }); quantile.fit(X, y);
+    const absoluteError = (coef: number[], intercept: number) => X.reduce((sum: number, row: number[], i: number) => sum + Math.abs(y[i] - intercept - row.reduce((total, value, j) => total + value * coef[j], 0)), 0);
+    expect(absoluteError(quantile.coef, quantile.intercept)).toBeCloseTo(absoluteError(fixture.quantile.coef, fixture.quantile.intercept), 9);
     const regularized = new QuantileRegressor({ quantile: .5, alpha: .1 }); regularized.fit(X, y); regularized.coef.forEach((value, i) => expect(value).toBeCloseTo(fixture.quantile_regularized.coef[i], 2)); expect(regularized.intercept).toBeCloseTo(fixture.quantile_regularized.intercept, 2);
 });
 

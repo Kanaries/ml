@@ -1,6 +1,7 @@
 import { runEstimatorConformance } from '../../__test__/conformance/harness';
 import { CalibratedClassifierCV } from '../calibratedClassifierCV';
-import { GaussianNBProba } from './testEstimators';
+import { GaussianNB } from '../../bayes';
+
 
 runEstimatorConformance([
     {
@@ -8,6 +9,6 @@ runEstimatorConformance([
         kind: 'classifier',
         dataset: 'multiclass',
         // GaussianNB is deterministic; StratifiedKFold without shuffle is too.
-        create: () => new CalibratedClassifierCV({ estimator: new GaussianNBProba(), cv: 3 }),
+        create: () => new CalibratedClassifierCV({ estimator: new GaussianNB(), cv: 3 }),
     },
 ]);

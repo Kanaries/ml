@@ -1,4 +1,5 @@
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { SGDClassifier } from './sgdClassifier';
 import { SGDPenalty } from './sgdBase';
 
@@ -22,7 +23,8 @@ export interface PerceptronProps {
  * (the perceptron has no probability model).
  */
 export class Perceptron extends SGDClassifier {
-    constructor(props: PerceptronProps = {}) {
+    constructor(props: ParamsInput<PerceptronProps> = {}) {
+        props = resolveProps(Perceptron, new.target, props);
         super({
             loss: 'perceptron',
             penalty: props.penalty === undefined ? null : props.penalty,

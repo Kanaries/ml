@@ -1,6 +1,7 @@
 import { dot, symmetricEigen } from '../algebra/eigen';
 import { TransformerBase } from '../base/transformer';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 export interface PCAProps {
     /** number of components to keep; null keeps all features */
@@ -13,7 +14,7 @@ export class PCA extends TransformerBase {
     protected mean: number[];
     protected explainedVariance: number[];
 
-    constructor(props?: PCAProps);
+    constructor(props?: ParamsInput<PCAProps>);
     /** @deprecated positional form; prefer the props-object constructor */
     constructor(nComponents?: number | null);
     constructor(arg0: PCAProps | number | null = {}) {
@@ -24,7 +25,7 @@ export class PCA extends TransformerBase {
         } else if (arg0 === null) {
             props = { nComponents: null };
         } else {
-            props = arg0;
+            props = resolveProps(PCA, new.target, arg0);
         }
         const { nComponents = null } = props;
         this.nComponents = nComponents;

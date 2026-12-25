@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { FeatureSelectingEstimator, estimatorImportancesSquared, resolveFeatureCount, resolveStep, selectColumns, validateSelectionInput } from './common';
 
 export interface RFEProps {
@@ -17,9 +19,10 @@ export class RFE extends BaseEstimator {
     protected fittedEstimator?: FeatureSelectingEstimator;
     protected nFeatures = 0;
 
-    constructor(props: RFEProps) {
+    constructor(props: ParamsInput<RFEProps>) {
         super();
-        if (!props?.estimator) throw new Error('RFE requires an estimator');
+        props = resolveProps(RFE, new.target, props);
+        if (!props?.estimator) throw new InvalidParameterError('RFE requires an estimator');
         this.estimator = props.estimator;
         this.nFeaturesToSelect = props.nFeaturesToSelect;
         this.step = props.step ?? 1;
@@ -30,7 +33,7 @@ export class RFE extends BaseEstimator {
     }
 
     public fit(X: number[][], y?: number[]): void {
-        if (!y) throw new Error('RFE requires y');
+        if (!y) throw new InvalidInputError('RFE requires y');
         this.nFeatures = validateSelectionInput(X, y);
         const target = resolveFeatureCount(this.nFeaturesToSelect, this.nFeatures, Math.floor(this.nFeatures / 2) || 1);
         const active = Array.from({ length: this.nFeatures }, (_, i) => i);
@@ -62,7 +65,8 @@ export class RFE extends BaseEstimator {
 
     public transform(X: number[][]): number[][] {
         if (!this.fittedEstimator) throw new Error('RFE is not fitted');
-        if (X.some(row => row.length !== this.nFeatures)) throw new Error('input feature size does not match fitted selector');
+        validateSelectionInput(X);
+        if (X[0].length !== this.nFeatures) throw new InvalidInputError('input feature size does not match fitted selector');
         return selectColumns(X, this.supportIndices);
     }
 
@@ -84,4 +88,4 @@ export class RFE extends BaseEstimator {
 
     public get ranking(): number[] { return this.rankingState.slice(); }
 }
-registerEstimator('RFE', RFE);
+registerEstimator('RFE', RFE, { input: 'any' });

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { CSRMatrix } from '../../data';
 import { FactorAnalysis } from '../factorAnalysis';
 import { LatentDirichletAllocation } from '../latentDirichletAllocation';
 
@@ -34,5 +35,13 @@ test('LatentDirichletAllocation separates the same two word topics as sklearn', 
     transformed.forEach(row => expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12));
     const swap = direct[0] + direct[1] < swapped[0] + swapped[1];
     transformed.forEach((row, i) => row.forEach((value, topic) => expect(value).toBeCloseTo(fixture.transform[i][swap ? 1 - topic : topic], 1)));
-    expect(() => model.transform(fixture.X.map((row: number[]) => row.slice(1)))).toThrow(/feature count/);
+    expect(() => model.transform(fixture.X.map((row: number[]) => row.slice(1)))).toThrow(/5 features/);
+});
+
+test('LatentDirichletAllocation takes a sparse count matrix and gives the dense result', () => {
+    const counts = [[3, 0, 1, 0], [2, 1, 0, 0], [0, 0, 2, 4], [0, 1, 1, 3], [4, 0, 0, 1]];
+    const props = { nComponents: 2, randomState: 0 };
+    const dense = new LatentDirichletAllocation(props).fitTransform(counts);
+    const sparse = new LatentDirichletAllocation(props).fitTransform(CSRMatrix.fromDense(counts));
+    sparse.forEach((row, i) => row.forEach((value, k) => expect(value).toBeCloseTo(dense[i][k], 12)));
 });

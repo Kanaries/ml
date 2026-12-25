@@ -148,7 +148,7 @@ describe('DummyRegressor', () => {
         const missing = new DummyRegressor({ strategy: 'constant' });
         expect(() => missing.fit(X4, [1, 2, 3, 4])).toThrow(/constant/);
         const med = new DummyRegressor({ strategy: 'median' });
-        expect(() => med.fit(X4, [1, 2, 3, 4], [1, 1, 1, 1])).toThrow(/sampleWeight is not supported/);
+        expect(() => med.fit(X4, [1, 2, 3, 4], [1, 1, 1, 1])).toThrow(/does not support sampleWeight/);
         const reg = new DummyRegressor();
         expect(() => reg.predict([[0]])).toThrow(/must be fitted/);
     });

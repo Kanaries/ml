@@ -1,3 +1,4 @@
+import { InvalidParameterError } from '../base/errors';
 export type SubsetSizeOption = number | 'sqrt' | 'log2' | 'all';
 
 let warnedIntegerOne = false;
@@ -32,13 +33,13 @@ export function resolveSubsetSize(
         return Math.max(1, Math.floor(Math.log2(total)));
     }
     if (typeof option !== 'number' || !Number.isFinite(option) || option <= 0) {
-        throw new Error(`${paramName} must be a positive number, 'sqrt', 'log2' or 'all'`);
+        throw new InvalidParameterError(`${paramName} must be a positive number, 'sqrt', 'log2' or 'all'`);
     }
     if (option < 1) {
         return Math.max(1, Math.floor(option * total));
     }
     if (!Number.isInteger(option)) {
-        throw new Error(`${paramName} must be an integer when >= 1 (got ${option}); use a fraction in (0, 1) or 'all'`);
+        throw new InvalidParameterError(`${paramName} must be an integer when >= 1 (got ${option}); use a fraction in (0, 1) or 'all'`);
     }
     if (option === 1 && !warnedIntegerOne) {
         warnedIntegerOne = true;

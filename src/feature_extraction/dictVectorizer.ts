@@ -1,5 +1,6 @@
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix, NumericMatrix, matrixRow, matrixShape } from '../data';
 
 export type FeatureDictionary = Record<string, number | string>;
@@ -7,7 +8,7 @@ export interface DictVectorizerProps { sparse?: boolean; sort?: boolean; separat
 
 export class DictVectorizer extends TransformerBase<any, any> {
     private sparse: boolean; private sort: boolean; private separator: string; private vocabularyState = new Map<string, number>();
-    constructor(props: DictVectorizerProps = {}) { super(); const { sparse = true, sort = true, separator = '=' } = props; this.sparse = sparse; this.sort = sort; this.separator = separator; }
+    constructor(props: ParamsInput<DictVectorizerProps> = {}) { super(); props = resolveProps(DictVectorizer, new.target, props); const { sparse = true, sort = true, separator = '=' } = props; this.sparse = sparse; this.sort = sort; this.separator = separator; }
     public getParams(): Params { return { sparse: this.sparse, sort: this.sort, separator: this.separator }; }
     private entries(sample: FeatureDictionary): Array<[string, number]> {
         if (sample === null || typeof sample !== 'object' || Array.isArray(sample)) throw new Error('DictVectorizer expects plain feature dictionaries');
@@ -46,4 +47,4 @@ export class DictVectorizer extends TransformerBase<any, any> {
     public getFeatureNamesOut(): string[] { return Array.from(this.vocabularyState).sort((a, b) => a[1] - b[1]).map(([name]) => name); }
     public get vocabulary(): ReadonlyMap<string, number> { return new Map(this.vocabularyState); }
 }
-registerEstimator('DictVectorizer', DictVectorizer);
+registerEstimator('DictVectorizer', DictVectorizer, { input: 'any' });

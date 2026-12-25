@@ -1,5 +1,7 @@
+import { InvalidParameterError } from '../base/errors';
 import { TransformerBase } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { CSRMatrix, TextDocuments } from '../data';
 
 export interface CountVectorizerProps {
@@ -31,18 +33,19 @@ export class CountVectorizer extends TransformerBase<TextDocuments, CSRMatrix> {
     private fixedVocabulary?: Array<[string, number]>;
     private vocabularyState = new Map<string, number>();
 
-    constructor(props: CountVectorizerProps = {}) {
+    constructor(props: ParamsInput<CountVectorizerProps> = {}) {
         super();
+        props = resolveProps(CountVectorizer, new.target, props);
         const {
             lowercase = true, stopWords = [], ngramRange = [1, 1], minDf = 1,
             maxDf = 1, maxFeatures, binary = false, vocabulary,
         } = props;
-        if (typeof lowercase !== 'boolean' || typeof binary !== 'boolean' || !Array.isArray(stopWords) || stopWords.some(word => typeof word !== 'string')) throw new Error('lowercase and binary must be booleans and stopWords must contain strings');
+        if (typeof lowercase !== 'boolean' || typeof binary !== 'boolean' || !Array.isArray(stopWords) || stopWords.some(word => typeof word !== 'string')) throw new InvalidParameterError('lowercase and binary must be booleans and stopWords must contain strings');
         if (!Array.isArray(ngramRange) || !Number.isInteger(ngramRange[0]) || !Number.isInteger(ngramRange[1]) || ngramRange[0] < 1 || ngramRange[0] > ngramRange[1]) {
-            throw new Error('ngramRange must contain positive integers [min, max]');
+            throw new InvalidParameterError('ngramRange must contain positive integers [min, max]');
         }
-        if (!Number.isFinite(minDf) || minDf <= 0 || !Number.isFinite(maxDf) || maxDf <= 0) throw new Error('minDf and maxDf must be positive finite numbers');
-        if (maxFeatures !== undefined && (!Number.isInteger(maxFeatures) || maxFeatures < 1)) throw new Error('maxFeatures must be a positive integer');
+        if (!Number.isFinite(minDf) || minDf <= 0 || !Number.isFinite(maxDf) || maxDf <= 0) throw new InvalidParameterError('minDf and maxDf must be positive finite numbers');
+        if (maxFeatures !== undefined && (!Number.isInteger(maxFeatures) || maxFeatures < 1)) throw new InvalidParameterError('maxFeatures must be a positive integer');
         this.lowercase = lowercase;
         this.stopWords = stopWords.slice();
         this.ngramRange = [...ngramRange];
@@ -52,9 +55,9 @@ export class CountVectorizer extends TransformerBase<TextDocuments, CSRMatrix> {
         this.binary = binary;
         if (vocabulary !== undefined) {
             const entries = vocabulary instanceof Map ? Array.from(vocabulary) : Object.entries(vocabulary);
-            if (entries.some(([term]) => typeof term !== 'string')) throw new Error('vocabulary terms must be strings');
+            if (entries.some(([term]) => typeof term !== 'string')) throw new InvalidParameterError('vocabulary terms must be strings');
             const indices = entries.map(([, index]) => index).sort((a, b) => a - b);
-            if (indices.some((index, i) => !Number.isInteger(index) || index !== i)) throw new Error('vocabulary indices must be contiguous from 0');
+            if (indices.some((index, i) => !Number.isInteger(index) || index !== i)) throw new InvalidParameterError('vocabulary indices must be contiguous from 0');
             this.fixedVocabulary = entries.map(([term, index]) => [term, index]);
             this.vocabularyState = new Map(this.fixedVocabulary);
         }
@@ -132,4 +135,4 @@ export class CountVectorizer extends TransformerBase<TextDocuments, CSRMatrix> {
         return Array.from(this.vocabularyState).sort((a, b) => a[1] - b[1]).map(([term]) => term);
     }
 }
-registerEstimator('CountVectorizer', CountVectorizer);
+registerEstimator('CountVectorizer', CountVectorizer, { input: 'any', stateless: true });

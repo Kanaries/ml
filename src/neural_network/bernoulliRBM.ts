@@ -1,5 +1,6 @@
 import { TransformerBase } from '../base';
-import { registerEstimator, Params } from '../base/estimator';
+import { registerEstimator, resolveProps, Params } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 
 export interface BernoulliRBMOptions {
     nComponents?: number;
@@ -42,8 +43,9 @@ export class BernoulliRBM extends TransformerBase {
     private interceptHidden: number[] = [];
     private interceptVisible: number[] = [];
 
-    constructor(options: BernoulliRBMOptions = {}) {
+    constructor(options: ParamsInput<BernoulliRBMOptions> = {}) {
         super();
+        options = resolveProps(BernoulliRBM, new.target, options);
         this.nComponents = options.nComponents ?? 256;
         this.learningRate = options.learningRate ?? 0.1;
         this.batchSize = options.batchSize ?? 10;

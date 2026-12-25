@@ -1,5 +1,7 @@
+import { InvalidInputError, InvalidParameterError } from '../base/errors';
 import { BaseEstimator } from '../base';
-import { Params, registerEstimator } from '../base/estimator';
+import { Params, registerEstimator, resolveProps } from '../base/estimator';
+import type { ParamsInput } from '../base/params';
 import { createRandomGenerator } from '../utils/random';
 import { symmetricEigDecomposition } from '../discriminant_analysis/linalg';
 
@@ -187,10 +189,11 @@ export class MinCovDet extends BaseEstimator {
     private rawCovarianceState: number[][] = [];
     private rawSupportState: boolean[] = [];
 
-    constructor(props: MinCovDetProps = {}) {
+    constructor(props: ParamsInput<MinCovDetProps> = {}) {
         super();
+        props = resolveProps(MinCovDet, new.target, props);
         const { supportFraction, randomState, assumeCentered = false } = props;
-        if (supportFraction !== undefined && (!(supportFraction > 0) || supportFraction > 1)) throw new Error('supportFraction must be in (0, 1]');
+        if (supportFraction !== undefined && (!(supportFraction > 0) || supportFraction > 1)) throw new InvalidParameterError('supportFraction must be in (0, 1]');
         this.supportFraction = supportFraction;
         this.randomState = randomState;
         this.assumeCentered = assumeCentered;
@@ -199,7 +202,7 @@ export class MinCovDet extends BaseEstimator {
     public getParams(): Params { return { supportFraction: this.supportFraction, randomState: this.randomState, assumeCentered: this.assumeCentered }; }
 
     public fit(X: number[][]): void {
-        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new Error('X must be a rectangular matrix with at least two samples');
+        if (X.length < 2 || X[0].length === 0 || X.some(row => row.length !== X[0].length)) throw new InvalidInputError('X must be a rectangular matrix with at least two samples');
         const n = X.length, p = X[0].length;
         const h = this.supportFraction === undefined ? Math.ceil((n + p + 1) / 2) : Math.floor(this.supportFraction * n);
         if (h <= p) throw new Error('support set must contain more samples than features');

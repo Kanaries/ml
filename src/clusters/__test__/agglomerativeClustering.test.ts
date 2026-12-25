@@ -141,7 +141,7 @@ describe('distanceThreshold cutting on the tiny case', () => {
 
 test('degenerate inputs: empty, single sample, nClusters > nSamples', () => {
     const model = new AgglomerativeClustering({ nClusters: 2 });
-    expect(model.fitPredict([])).toEqual([]);
+    expect(() => model.fitPredict([])).toThrow(/non-empty/);
     expect(new AgglomerativeClustering({ nClusters: 1 }).fitPredict([[1, 2]])).toEqual([0]);
     expect(() => model.fitPredict([[1, 2]])).toThrow(/Cannot extract/);
 });
