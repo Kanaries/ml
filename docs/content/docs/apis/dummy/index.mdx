@@ -4,6 +4,7 @@ description: Benchmark classifiers and regressors against simple baseline strate
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -19,6 +20,12 @@ Comparing real models against a dummy baseline immediately answers two critical 
 `@kanaries/ml` provides `Dummy.DummyClassifier` and `Dummy.DummyRegressor` matching `sklearn.dummy`. Both extend `ClassifierBase` / `RegressorBase`, integrate cleanly with cross-validation utilities in [`utils.ModelSelection`](/docs/apis/utils/modelSelection) and [`Pipeline`](/docs/apis/pipeline), and serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
 
 Note one deliberate improvement over scikit-learn: for stochastic strategies (`'stratified'`, `'uniform'`), `DummyClassifier` stores `randomState` and derives a fresh seeded generator on every `predict()` / `predictProba()` call, making repeated predictions deterministic and serialization-safe.
+
+## Baseline decision map
+
+`DummyClassifier` paints the map without looking at the features. Change its strategy, compare its held-out accuracy with the LDA result next to it, and select any other classifier to see whether it beats the baseline on the same points.
+
+<ClassifierBoundaryPlayground algorithm="dummy" />
 
 ## Quick start example
 

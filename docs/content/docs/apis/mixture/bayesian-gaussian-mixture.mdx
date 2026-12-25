@@ -4,6 +4,7 @@ description: Fit Variational Bayesian Gaussian Mixture Models with Dirichlet Pro
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ In practice, this means you can set `nComponents` to an upper bound (for example
 ## JavaScript implementation
 
 `Mixture.BayesianGaussianMixture` in `@kanaries/ml` implements Bishop's PRML variational inference updates (matching `sklearn.mixture.BayesianGaussianMixture`) in pure TypeScript for browser and Node.js runtimes. It supports both `'dirichletProcess'` (default) and `'dirichletDistribution'` weight priors with `'full'` and `'diag'` covariance parametrizations, deterministic `randomState` seeding, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="bayesian-gaussian-mixture" />
 
 ## Quick start example
 

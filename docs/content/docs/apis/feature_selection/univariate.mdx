@@ -4,6 +4,7 @@ description: Rank features with chi2, ANOVA F (fClassif), and k-NN mutual inform
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -21,6 +22,8 @@ Choose the right statistical test for your feature and target types:
 ## JavaScript implementation
 
 `@kanaries/ml` provides all four scikit-learn-compatible functions under `import { FeatureSelection } from '@kanaries/ml'` in pure TypeScript for browser and Node.js apps. Mutual-information estimators implement Ross / Kraskov k-nearest-neighbor entropy estimation with optional seeded jitter (`randomState`) to break ties reproducibly on repeated continuous values.
+
+<AlgorithmDemo id="select-k-best" />
 
 ## Quick start example
 

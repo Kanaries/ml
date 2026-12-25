@@ -1,0 +1,21 @@
+.panel { display: block; width: 100%; height: auto; }
+.edges { fill: none; stroke: currentColor; stroke-width: 0.6; opacity: 0.3; }
+.warning { fill: none; stroke: var(--viz-orange); stroke-width: 2; stroke-dasharray: 5 3; }
+.focus { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.text { fill: var(--color-fd-muted-foreground); font: 11px ui-sans-serif, system-ui, sans-serif; }
+.label {
+  fill: var(--color-fd-foreground);
+  stroke: var(--color-fd-background);
+  stroke-width: 3;
+  paint-order: stroke;
+  font: 700 13px ui-sans-serif, system-ui, sans-serif;
+}
+.ramp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.76rem;
+}
+.ramp i { width: 5rem; height: 0.55rem; border-radius: 0.3rem; }

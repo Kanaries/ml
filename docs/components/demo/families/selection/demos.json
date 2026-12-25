@@ -1,0 +1,38 @@
+[
+  {
+    "id": "permutation-importance",
+    "page": "utils/inspection",
+    "title": "Importance and partial dependence against a known function",
+    "summary": "The target is 2 · x1 + 1.5 · x2² plus noise, and x3 has no effect. Compare what permutation importance and the partial dependence curve say about a random forest, gradient boosting and a straight-line model that cannot learn x2²."
+  },
+  {
+    "id": "recursive-feature-elimination",
+    "page": "feature_selection/selectors",
+    "title": "SelectFromModel, RFE and RFECV against the true features",
+    "summary": "Twelve features, of which some carry a signal and the rest are noise. Set how many to keep, add near-copies of the strongest feature, and see which features each selector keeps and how a model on them scores on new rows."
+  },
+  {
+    "id": "select-k-best",
+    "page": "feature_selection/univariate",
+    "title": "SelectKBest with the F test and with mutual information",
+    "summary": "Score eight features whose link to the class is known: shifted means, a two-sided one, a pair that matters only together, and noise. Move k to see which features each score keeps and how accurate a decision tree on them is."
+  },
+  {
+    "id": "pipeline-leakage",
+    "page": "pipeline/index",
+    "title": "Cross-validation with a step outside the Pipeline",
+    "summary": "The features are pure noise by default, so no model can beat a coin flip, yet selecting the best ones on all rows before cross-validation reports a high accuracy. Change the number of features or the step that is left outside the Pipeline, and compare with the same steps fitted inside each fold."
+  },
+  {
+    "id": "column-transformer",
+    "page": "pipeline/column-transformer",
+    "title": "From input columns to output columns",
+    "summary": "Choose a transformer for each column of a small customer table, or leave a column to the remainder, and see which output columns it turns into, in what order, and how a new row is transformed."
+  },
+  {
+    "id": "feature-union",
+    "page": "pipeline/feature-union",
+    "title": "PCA and SelectKBest side by side",
+    "summary": "One signal is spread over 12 columns, another sits in a single column. Move the signal between them and compare a model on PCA components, on the columns SelectKBest picks and on the union of both, with every output column labeled by its branch."
+  }
+]

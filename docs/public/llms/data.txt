@@ -28,9 +28,11 @@ A **Compressed Sparse Row matrix (`CSRMatrix`)** stores only non-zero entries ac
 
 `CSRMatrix` validates structural invariants at construction (non-negative dimensions, strictly increasing column indices per row, no explicit zeros), returns defensive copies on array getters to prevent accidental corruption, flows directly between sparse-aware steps inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and is registered with the serialization engine so models storing sparse state work seamlessly with `toJSON()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, CSRMatrix storage in detail, powered by @kanaries/ml. Change a small matrix and see its data, indices and indptr arrays, compare the count of stored numbers with a dense matrix at three densities, or list the word counts of your own documents. [Open the HTML page](https://ml.kanaries.net/docs/apis/data).
+
 ## Quick start example
 
-### CSRMatrix vs scipy.sparse.csr_matrix: Python and JavaScript / TypeScript
+### CSRMatrix vs scipy.sparse.csr\_matrix: Python and JavaScript / TypeScript
 
 The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
 

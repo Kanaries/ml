@@ -4,6 +4,7 @@ description: Train Gaussian Naive Bayes classifiers for continuous numeric featu
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -18,6 +19,12 @@ GaussianNB is an excellent choice when:
 ## JavaScript implementation
 
 `@kanaries/ml` exposes `Bayes.GaussianNB` in pure TypeScript for browser and Node.js runtimes. It supports custom class `priors` and scikit-learn's `varSmoothing` stabilizer (which adds a tiny fraction of the largest feature variance to every variance estimate so zero-variance features never cause division by zero). It composes cleanly inside [`Pipeline`](/docs/apis/pipeline), [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+## Gaussian Naive Bayes decision boundary
+
+The two blobs are tilted, but Gaussian Naive Bayes estimates each feature on its own and cannot represent a tilt. Change the prior or the variance smoothing, read the held-out accuracy, then select Quadratic Discriminant Analysis to see what the ignored correlation was worth.
+
+<ClassifierBoundaryPlayground algorithm="gaussianNB" />
 
 ## Quick start example
 

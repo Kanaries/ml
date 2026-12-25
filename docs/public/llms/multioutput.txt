@@ -79,6 +79,8 @@ During inference (`predict` / `predictProba`), each link feeds its predicted out
 
 `MultiOutput.ClassifierChain` accepts any registered single-output `@kanaries/ml` classifier (such as `Bayes.GaussianNB`, `Linear.LogisticRegression`, or `Tree.DecisionTreeClassifier`), runs synchronously in browsers and Node.js, supports explicit or `'random'` seeded ordering, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, ClassifierChain and independent classifiers, powered by @kanaries/ml. One label depends on the other. Compare how often a chain and two independent LogisticRegression models get both labels right on 400 new samples, then reverse the order of the chain. [Open the HTML page](https://ml.kanaries.net/docs/apis/multioutput/classifierChain).
+
 ## Quick start example
 
 ```ts

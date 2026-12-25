@@ -4,6 +4,7 @@ description: Generate reproducible synthetic datasets (makeBlobs, makeMoons, mak
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Module overview
 
@@ -23,6 +24,8 @@ Import synthetic generators from `import { Datasets } from '@kanaries/ml'`. Ever
 | `Datasets.makeClassification` | `make_classification` | Configurable multi-class tabular problems with noise, redundancy, and class imbalance |
 | `Datasets.makeRegression` | `make_regression` | Controlled linear or low-rank regression with optional ground-truth `coef` |
 | `Datasets.makeLowRankMatrix` | `make_low_rank_matrix` | Matrices with bell-shaped singular value profiles for PCA/SVD benchmarks |
+
+<AlgorithmDemo id="synthetic-datasets" />
 
 ## Quick start example
 

@@ -4,6 +4,7 @@ description: Turn any binary classifier into a multiclass model in JavaScript an
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -17,6 +18,8 @@ Many linear and margin-based classifiers are formulated naturally for binary cla
 `@kanaries/ml` provides `Multiclass.OneVsRestClassifier`, `Multiclass.OneVsOneClassifier`, and the tie-breaking helper `Multiclass.ovrDecisionFunction` in pure TypeScript for browsers and Node.js.
 
 Both wrappers extend `ClassifierBase`, clone the prototype estimator per subproblem without mutating it, support nested `estimator__param` addressing in `setParams()` (making them tunable inside `GridSearchCV` and [`Pipeline`](/docs/apis/pipeline)), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="multiclass-strategies" />
 
 ## Quick start example
 

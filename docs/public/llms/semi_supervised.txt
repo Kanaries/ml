@@ -77,6 +77,8 @@ This algorithm is especially useful when:
 
 Keeping the algorithm in JS makes it easier to combine labeling interfaces, graph construction, and model-assisted annotation inside one product experience.
 
+> The HTML version includes an interactive demo, LabelPropagation from a few labeled points, powered by @kanaries/ml. Choose how many points are labeled, how the similarity graph is built and how many steps the labels may travel. Compare the result on the unlabeled points with a classifier that sees only the labeled ones. [Open the HTML page](https://ml.kanaries.net/docs/apis/semi_supervised/labelPropagation).
+
 ## Quick start
 
 ### LabelPropagation: Python and JavaScript / TypeScript
@@ -185,6 +187,8 @@ This algorithm is especially useful when:
 
 Because the implementation runs in JS, teams can connect interactive labeling workflows, similarity features, and propagation-based learning without a separate Python service layer.
 
+> The HTML version includes an interactive demo, LabelSpreading with a wrong label, powered by @kanaries/ml. Give up to three of the labeled points the wrong class and change alpha, the share that a point takes from its neighbors. See when LabelSpreading overrules the wrong labels that LabelPropagation keeps fixed. [Open the HTML page](https://ml.kanaries.net/docs/apis/semi_supervised/labelSpreading).
+
 ## Quick start
 
 ### LabelSpreading: Python and JavaScript / TypeScript
@@ -292,6 +296,8 @@ Self-training works best when your base classifier's probabilities are reasonabl
 ## JavaScript implementation
 
 `SemiSupervised.SelfTrainingClassifier` wraps any registered `@kanaries/ml` classifier exposing `predictProba()` in pure TypeScript for browser and Node.js workflows. Unlabeled targets follow scikit-learn's `-1` sentinel convention, and the fitted meta-estimator serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, SelfTrainingClassifier round by round, powered by @kanaries/ml. Set the confidence that a prediction needs to become a pseudo-label and see how many points each round adds and how many of those labels are right. The panel next to it shows the same classifier trained on the labeled points only. [Open the HTML page](https://ml.kanaries.net/docs/apis/semi_supervised/selfTrainingClassifier).
 
 ## Quick start example
 

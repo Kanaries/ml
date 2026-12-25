@@ -4,6 +4,7 @@ description: Tokenize raw text into sparse CSR bag-of-words and n-gram count mat
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Bag-of-words count matrices are the required input for probabilistic count model
 ## JavaScript implementation
 
 `FeatureExtraction.CountVectorizer` runs in pure TypeScript across browsers and Node.js and returns a [`CSRMatrix`](/docs/apis/data) so large vocabularies never blow up heap memory. Fitted vocabularies serialize cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization) and compose inside [`Pipeline`](/docs/apis/pipeline).
+
+<AlgorithmDemo id="count-vectorizer" />
 
 ## Quick start example
 

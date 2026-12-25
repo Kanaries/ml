@@ -4,6 +4,7 @@ description: Preserve nonlinear geodesic manifold distances in JavaScript and Ty
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -20,6 +21,8 @@ Compared to [t-SNE](/docs/apis/manifold/tsne), Isomap preserves global manifold 
 `Manifold.Isomap` in `@kanaries/ml` runs in pure TypeScript across browsers and Node.js. If the `k`-NN graph breaks into disconnected components, Isomap automatically warns and bridges each component pair at its closest Euclidean samples (matching scikit-learn's recovery path).
 
 **Browser scaling guidance**: Because Isomap builds an `O(n²)` geodesic distance matrix and runs an `O(n³)` shortest-path + eigendecomposition phase, keep interactive browser datasets to a few hundred samples (or offload fitting to a Web Worker). Fitted embeddings serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="isomap" />
 
 ## Quick start example
 

@@ -75,6 +75,8 @@ Bag-of-words count matrices are the required input for probabilistic count model
 
 `FeatureExtraction.CountVectorizer` runs in pure TypeScript across browsers and Node.js and returns a [`CSRMatrix`](/docs/apis/data/index.html.md) so large vocabularies never blow up heap memory. Fitted vocabularies serialize cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md) and compose inside [`Pipeline`](/docs/apis/pipeline/index.html.md).
 
+> The HTML version includes an interactive demo, From documents to a document-term matrix, powered by @kanaries/ml. Edit five short documents and watch the count matrix change. Switch from single words to pairs, drop stop words, or filter by document frequency, and compare the vocabulary size and which documents get the same row. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/countVectorizer).
+
 ## Quick start example
 
 ```ts
@@ -159,6 +161,8 @@ Use `TfidfTransformer` separately from [`TfidfVectorizer`](/docs/apis/feature_ex
 
 `FeatureExtraction.TfidfTransformer` runs in pure TypeScript across browsers and Node.js. It accepts both dense and sparse `CSRMatrix` inputs, always returns a memory-efficient `CSRMatrix`, plugs into [`Pipeline`](/docs/apis/pipeline/index.html.md), and persists learned `idf` weights via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive TF-IDF calculator. You can edit the documents and see the weight of every term. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/tfidfTransformer).
+
 ## Quick start example
 
 ```ts
@@ -234,6 +238,8 @@ Because TF-IDF vectors are mostly zeros, returning a sparse [`CSRMatrix`](/docs/
 ## JavaScript implementation
 
 `FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md). Want to inspect term weights, cosine similarity heatmaps, and live search queries on your own text without writing code? Try the interactive [TF-IDF & Cosine Similarity Calculator](/tools/tfidf-calculator).
+
+> The HTML version includes an interactive TF-IDF calculator. You can edit the documents and see the weight of every term. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/tfidfVectorizer).
 
 ## Quick start example
 
@@ -328,6 +334,8 @@ Learning an explicit string-to-column vocabulary map is ideal when interpretabil
 ## JavaScript implementation
 
 All three transformers live under `import { FeatureExtraction } from '@kanaries/ml'` in pure TypeScript for browser and Node.js pipelines. Both hashers use scikit-learn-compatible MurmurHash3 column indices and alternating signs (`alternateSign: true`) to keep inner products approximately unbiased under hash collisions.
+
+> The HTML version includes an interactive demo, Hash columns and their collisions, powered by @kanaries/ml. Change the number of columns and see which tokens HashingVectorizer or FeatureHasher puts into the same one, and where opposite signs cancel. Switch to DictVectorizer to get one named column per feature instead. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/hashingAndDictionaries).
 
 ## Quick start
 

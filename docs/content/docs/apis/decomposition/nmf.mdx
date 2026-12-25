@@ -4,6 +4,7 @@ description: Factor non-negative matrices into additive latent parts in JavaScri
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -18,6 +19,8 @@ Unlike [PCA](/docs/apis/decomposition/pca) or [TruncatedSVD](/docs/apis/decompos
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Decomposition.NMF` using multiplicative Frobenius-loss updates with optional L1/L2 regularization (`alphaW`, `alphaH`, `l1Ratio`) and scikit-learn's `nndsvd` / `nndsvda` / `nndsvdar` / `random` initializers. Everything runs in pure TypeScript across browsers and Node.js, composes with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer) inside [`Pipeline`](/docs/apis/pipeline), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="nmf" />
 
 ## Quick start example
 

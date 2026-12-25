@@ -1,0 +1,14 @@
+[
+  {
+    "id": "multiclass-strategies",
+    "page": "multiclass/index",
+    "title": "OneVsRestClassifier and OneVsOneClassifier on the same classes",
+    "summary": "Choose how many classes there are, how they are arranged and which binary classifier is wrapped. See the regions of both strategies side by side, how many binary models each one trains, where the two disagree and how many held-out points each gets right."
+  },
+  {
+    "id": "probability-calibration",
+    "page": "calibration/index",
+    "title": "Reliability diagram before and after CalibratedClassifierCV",
+    "summary": "Add redundant features to make GaussianNB overconfident, then compare its probabilities with sigmoid and isotonic calibration on 3,000 held-out points: reliability curves, Brier score, log loss, and how often a prediction that claims to be 95% sure is right."
+  }
+]

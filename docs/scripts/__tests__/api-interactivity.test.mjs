@@ -41,6 +41,12 @@ const regressionPages = [
   ['cross_decomposition/index.mdx', 'pls'],
   ['compose/index.mdx', 'transformedTarget'],
   ['multioutput/regressorChain.mdx', 'regressorChain'],
+  ['neural_network/mlpRegressor.mdx', 'mlp'],
+  ['gaussian_process/regressor.mdx', 'gaussianProcess'],
+  ['gaussian_process/index.mdx', 'gaussianProcess'],
+  ['isotonic/index.mdx', 'isotonic'],
+  ['kernel/nystroem.mdx', 'nystroem'],
+  ['kernel/rbfSampler.mdx', 'rbfSampler'],
 ];
 
 test('classifier API pages open the decision map with the documented classifier selected', async () => {
@@ -56,6 +62,16 @@ test('classifier API pages open the decision map with the documented classifier 
     ['ensemble/histGradientBoosting', 'histGradientBoosting'],
     ['ensemble/votingAndStackingClassifiers', 'voting'],
     ['ensemble/votingAndStackingClassifiers', 'stacking'],
+    ['bayes/gaussianNB', 'gaussianNB'],
+    ['linear/ridgeClassifier', 'ridge'],
+    ['svm/LinearSVC', 'linearSvc'],
+    ['svm/NuSVC', 'nuSvc'],
+    ['neighbors/nearestCentroid', 'nearestCentroid'],
+    ['neighbors/radiusNeighborsClassifier', 'radiusNeighbors'],
+    ['neural_network/mlpClassifier', 'mlp'],
+    ['gaussian_process/classifier', 'gaussianProcess'],
+    ['dummy/index', 'dummy'],
+    ['discriminant-analysis/index', 'lda'],
   ];
   for (const [page, algorithm] of presets) {
     const source = await fs.readFile(path.join(DOCS_ROOT, 'content/docs/apis', page + '.mdx'), 'utf8');
@@ -95,6 +111,7 @@ test('every regression-focused documentation page embeds a live regression modul
 });
 
 test('the shared regression playground wires every documented preset to @kanaries/ml', async () => {
+  const engine = await fs.readFile(path.join(DOCS_ROOT, 'components/regressionEngine.ts'), 'utf8');
   const source = await fs.readFile(path.join(DOCS_ROOT, 'components/regressionPlayground.tsx'), 'utf8');
   for (const api of [
     'Linear.LinearRegression',
@@ -124,9 +141,18 @@ test('the shared regression playground wires every documented preset to @kanarie
     'CrossDecomposition.PLSRegression',
     'Compose.TransformedTargetRegressor',
     'MultiOutput.RegressorChain',
+    'NeuralNetwork.MLPRegressor',
+    'GaussianProcess.GaussianProcessRegressor',
+    'Isotonic.IsotonicRegression',
+    'Kernel.Nystroem',
+    'Kernel.RBFSampler',
   ]) {
-    assert.ok(source.includes(api), `${api} is not wired into the regression playground`);
+    assert.ok(engine.includes(`new ${api}(`), `${api} is not wired into the regression playground`);
   }
+  assert.doesNotMatch(source, /from '(@kanaries\/ml|\.\/regressionEngine)'/, 'the playground should leave fitting to the worker');
+  const shared = await fs.readFile(path.join(DOCS_ROOT, 'components/regressionShared.ts'), 'utf8');
+  assert.doesNotMatch(shared, /from '@kanaries\/ml'/, 'the shared regression module is part of the page bundle');
+  assert.match(source, /useEngine<RegressionInput, RegressionOutput>\('regression', input\)/);
   assert.match(source, /onClick={handlePlotClick}/, 'regression plot should accept user-added observations');
   assert.match(source, /aria-label="Add an observation by coordinates"/, 'regression plot should provide a keyboard-accessible coordinate input');
   assert.match(source, /aria-live="polite"/, 'regression metrics should announce live model changes');
@@ -137,10 +163,13 @@ test('every regression playground estimator variant fits and predicts with the p
     Compose,
     CrossDecomposition,
     Ensemble,
+    GaussianProcess,
+    Isotonic,
     Kernel,
     Linear,
     MultiOutput,
     Neighbors,
+    NeuralNetwork,
     SVM,
   } = await import('@kanaries/ml');
   const values = Array.from({ length: 36 }, (_, index) => -2.5 + index * 5 / 35);
@@ -148,6 +177,13 @@ test('every regression playground estimator variant fits and predicts with the p
   const plsX = values.map(value => [value, value * value / 3]);
   const y = values.map((value, index) => Math.sin(value * 1.3) + value * 0.2 + 3 + (index % 13 === 0 ? 0.7 : 0));
   const multiY = y.map((value, index) => [value, 0.62 * value + 0.34 * values[index]]);
+  const approximation = map => {
+    const ridge = new Linear.Ridge({ alpha: 0.18, fitIntercept: false });
+    return {
+      fit: (features, targets) => ridge.fit(map.fitTransform(features), targets),
+      predict: features => ridge.predict(map.transform(features)),
+    };
+  };
   const cases = [
     ['LinearRegression', new Linear.LinearRegression(), X, y],
     ['PolynomialRegression', new Linear.PolynomialRegression({ degree: 3 }), X, y],
@@ -176,6 +212,11 @@ test('every regression playground estimator variant fits and predicts with the p
     ['PLSRegression', new CrossDecomposition.PLSRegression({ nComponents: 2 }), plsX, multiY],
     ['TransformedTargetRegressor', new Compose.TransformedTargetRegressor({ regressor: new Linear.RidgeRegression({ alpha: 0.08 }), func: 'log1p', inverseFunc: 'expm1' }), X, y],
     ['RegressorChain', new MultiOutput.RegressorChain({ estimator: new Linear.RidgeRegression({ alpha: 0.2 }), order: [0, 1] }), X, multiY],
+    ['MLPRegressor', new NeuralNetwork.MLPRegressor({ hiddenLayerSizes: [24], activation: 'tanh', learningRateInit: 0.03, maxIter: 600, randomState: 17 }), X, y],
+    ['GaussianProcessRegressor', new GaussianProcess.GaussianProcessRegressor({ lengthScale: 0.8, alpha: 0.1, normalizeY: true }), X, y],
+    ['IsotonicRegression', new Isotonic.IsotonicRegression({ increasing: 'auto' }), X, y],
+    ['Nystroem', approximation(new Kernel.Nystroem({ kernel: 'rbf', gamma: 0.8, nComponents: 5, randomState: 17 })), X, y],
+    ['RBFSampler', approximation(new Kernel.RBFSampler({ gamma: 0.8, nComponents: 40, randomState: 17 })), X, y],
   ];
 
   for (const [name, model, features, targets] of cases) {

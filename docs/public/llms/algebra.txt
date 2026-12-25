@@ -24,6 +24,8 @@ Import matrix utilities from `import { Algebra } from '@kanaries/ml'` in both br
 
 For new code, prefer [`Matrix`](/docs/apis/matrix/index.html.md): it validates its input, throws named errors instead of returning `false`, and adds QR, SVD, least squares, statistics, and elementwise operations. `Algebra` keeps its existing behavior for code that already depends on it.
 
+> The HTML version includes an interactive demo, Run the Algebra functions, powered by @kanaries/ml. Edit and run real code in your browser: solve a 3 by 3 linear system with an inverse and with elimination, detect a singular matrix, or expand a determinant into its cofactors. [Open the HTML page](https://ml.kanaries.net/docs/apis/algebra).
+
 ## Quick start example
 
 ```ts

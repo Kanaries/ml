@@ -27,6 +27,8 @@ Many high-performing classifiers—such as Support Vector Machines (`SVC`, `Line
 
 `CalibratedClassifierCV` mirrors `sklearn.calibration.CalibratedClassifierCV`: it splits `(X, y)` with deterministic `StratifiedKFold(cv)`, clones the base estimator per fold (never mutating the prototype), scores held-out folds via `predictProba` or `decisionFunction`, and fits one-vs-rest calibrators. It works inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and serializes cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Reliability diagram before and after CalibratedClassifierCV, powered by @kanaries/ml. Add redundant features to make GaussianNB overconfident, then compare its probabilities with sigmoid and isotonic calibration on 3,000 held-out points: reliability curves, Brier score, log loss, and how often a prediction that claims to be 95% sure is right. [Open the HTML page](https://ml.kanaries.net/docs/apis/calibration).
+
 ## Quick start example
 
 ### CalibratedClassifierCV: Python and JavaScript / TypeScript
@@ -37,9 +39,9 @@ The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml i
 
 ```python
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.svm import LinearSVC
+from sklearn.svm import SVC
 
-base = LinearSVC(C=1.0)
+base = SVC(kernel="linear", C=1.0)
 calibrated = CalibratedClassifierCV(
   estimator=base,
   method="sigmoid",
@@ -56,7 +58,7 @@ preds = calibrated.predict(X_test)
 ```ts
 import { Calibration, SVM } from '@kanaries/ml';
 
-const base = new SVM.LinearSVC({ C: 1.0 });
+const base = new SVM.SVC({ kernel: 'linear', C: 1.0 });
 const calibrated = new Calibration.CalibratedClassifierCV({
 estimator: base,
 method: 'sigmoid',

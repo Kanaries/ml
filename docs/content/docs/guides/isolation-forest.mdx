@@ -4,7 +4,7 @@ description: Learn how Isolation Forest detects anomalies, tune contamination an
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
-import { IsolationForestDemo } from '@/components/playground/IsolationForestDemo';
+import { IsolationForestDemo } from '@/components/demo/lazyPlaygrounds';
 
 Isolation Forest is an unsupervised anomaly-detection algorithm that looks for observations that are easy to separate from the rest of a dataset. Instead of estimating the full density of normal data, it repeatedly chooses a random feature and a random split value. Rare, isolated observations tend to reach a leaf after fewer splits than points inside a dense, ordinary region.
 

@@ -138,6 +138,42 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
+      url: `${siteUrl}/playground/neural-network`,
+      lastModified: appPageLastModified('playground/neural-network/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/playground/gradient-boosting`,
+      lastModified: appPageLastModified('playground/gradient-boosting/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/playground/svm`,
+      lastModified: appPageLastModified('playground/svm/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/playground/dbscan`,
+      lastModified: appPageLastModified('playground/dbscan/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/playground/isolation-forest`,
+      lastModified: appPageLastModified('playground/isolation-forest/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/playground/manifold-learning`,
+      lastModified: appPageLastModified('playground/manifold-learning/page.tsx'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
       url: `${siteUrl}/playground/cross-validation`,
       lastModified: appPageLastModified('playground/cross-validation/page.tsx'),
       changeFrequency: 'monthly',

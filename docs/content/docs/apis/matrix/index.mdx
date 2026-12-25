@@ -3,6 +3,8 @@ title: Matrix Operations in JavaScript and TypeScript
 description: Multiply matrices, compute LU, QR, Cholesky and SVD, and solve linear systems in JavaScript and TypeScript with @kanaries/ml/matrix, in browser or Node.js.
 ---
 
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
+
 # Matrix Operations in JavaScript and TypeScript
 
 ## Overview
@@ -22,6 +24,8 @@ import { Matrix } from '@kanaries/ml';
 ```
 
 Existing `Algebra` exports retain their original behavior. New matrix operations use the contracts below; they do not change legacy error or return-value conventions.
+
+<AlgorithmDemo id="matrix-cell" />
 
 ## Quick start
 

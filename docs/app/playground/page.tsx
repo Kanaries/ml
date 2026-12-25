@@ -7,7 +7,7 @@ const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   title: { absolute: 'Interactive ML Playgrounds in JavaScript — @kanaries/ml' },
-  description: 'Explore classifier decision boundaries, PCA, KNN, gradient descent, K-Means, decision trees, Random Forests, and cross-validation in JavaScript.',
+  description: 'Explore neural networks, gradient boosting, SVM, DBSCAN, K-Means, PCA, manifold learning, KNN, decision trees, and more in JavaScript.',
   alternates: { canonical: `${siteUrl}/playground` },
   openGraph: {
     type: 'website',
@@ -30,9 +30,15 @@ const playgrounds = [
   { href: '/playground/knn', title: 'KNN visualization', description: 'Draw labeled points, move a query, and compare k, distance metrics, and weighted voting.' },
   { href: '/playground/gradient-descent', title: 'Gradient descent visualization', description: 'Compare SGD, Momentum, and Adam trajectories on convex and non-convex objectives.' },
   { href: '/playground/kmeans', title: 'K-Means visualization', description: 'Step through assignment and centroid updates on blobs, moons, and uneven clusters.' },
-  { href: '/playground/classifier-boundaries', title: 'Classifier decision boundaries', description: 'Fit SVC, LDA, QDA, and eight ensemble classifiers to the same points and inspect where their predictions change.' },
+  { href: '/playground/classifier-boundaries', title: 'Classifier decision boundaries', description: 'Fit more than twenty classifiers to the same points and inspect where their predictions change.' },
   { href: '/playground/decision-tree', title: 'Decision tree visualization', description: 'Tune a classifier and connect its decision regions to the fitted rule hierarchy.' },
   { href: '/playground/random-forest', title: 'Random Forest visualization', description: 'Compare a single tree with a bootstrap-aggregated forest on noisy data.' },
+  { href: '/playground/neural-network', title: 'Neural network playground', description: 'Train a small network on 2D points, change its layers and neurons, and watch the boundary, the loss curve and the weights respond.' },
+  { href: '/playground/gradient-boosting', title: 'Gradient boosting and XGBoost visualization', description: 'Add one tree at a time, see the residuals it is fitted to, and find the round where the holdout error is lowest.' },
+  { href: '/playground/svm', title: 'SVM visualization', description: 'Change the kernel, C and gamma, and see the margin and the support vectors that alone decide the boundary.' },
+  { href: '/playground/dbscan', title: 'DBSCAN visualization', description: 'Replay DBSCAN one neighborhood at a time, choose eps from a k-distance plot, and compare the clusters with K-Means and HDBSCAN.' },
+  { href: '/playground/isolation-forest', title: 'Isolation Forest visualization', description: 'Step through the random cuts that isolate an outlier or a typical point, and see how trees and contamination change the scores.' },
+  { href: '/playground/manifold-learning', title: 'Manifold learning visualization', description: 'Unroll a swiss roll with Isomap, LLE, t-SNE, MDS and spectral embedding, and measure which neighborhoods survive.' },
   { href: '/playground/cross-validation', title: 'Cross-validation split visualizer', description: 'Compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit to spot class drift and leakage.' },
 ];
 

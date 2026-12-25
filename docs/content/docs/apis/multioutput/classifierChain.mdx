@@ -4,6 +4,7 @@ description: Model label dependencies in multi-label classification in JavaScrip
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -18,6 +19,8 @@ During inference (`predict` / `predictProba`), each link feeds its predicted out
 ## JavaScript implementation
 
 `MultiOutput.ClassifierChain` accepts any registered single-output `@kanaries/ml` classifier (such as `Bayes.GaussianNB`, `Linear.LogisticRegression`, or `Tree.DecisionTreeClassifier`), runs synchronously in browsers and Node.js, supports explicit or `'random'` seeded ordering, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="classifier-chain" />
 
 ## Quick start example
 

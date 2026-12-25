@@ -4,6 +4,7 @@ description: Classify text counts and TF-IDF features in JavaScript and TypeScri
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -18,6 +19,8 @@ Use `MultinomialNB` when:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Bayes.MultinomialNB` in pure TypeScript for browser and Node.js applications. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data) inputs, plugs directly after `FeatureExtraction.TfidfVectorizer` inside a [`Pipeline`](/docs/apis/pipeline), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="multinomial-nb" />
 
 ## Quick start example
 

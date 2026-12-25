@@ -74,6 +74,8 @@ Classical sample mean and covariance have a breakdown point of zero: a single ex
 
 `Covariance.MinCovDet` runs entirely in pure TypeScript across browsers and Node.js—powering both direct robust Mahalanobis scoring and [`Covariance.EllipticEnvelope`](/docs/apis/covariance/ellipticEnvelope.md). Because FAST-MCD performs repeated `p × p` covariance inversions across C-steps, it is best suited for small-to-moderate feature widths (`p ≤ 30`) and tabular browser datasets; for large jobs, run inside a Web Worker. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Robust and empirical covariance under contamination, powered by @kanaries/ml. Raise the share of outliers and compare the ellipse of the Minimum Covariance Determinant with the ordinary empirical covariance, which the outliers stretch. [Open the HTML page](https://ml.kanaries.net/docs/apis/covariance/minCovDet).
+
 ## Quick start example
 
 ```ts
@@ -160,6 +162,8 @@ Unlike univariate z-score or IQR rules—which inspect one column at a time and 
 `Covariance.EllipticEnvelope` wraps `MinCovDet` in pure TypeScript for browser and Node.js runtimes. It follows scikit-learn's anomaly convention (`1` for inliers, `-1` for outliers), provides continuous anomaly scores (`scoreSamples`, `decisionFunction`), integrates into [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
 *(Convention note: `EllipticEnvelope` returns `1` for normal and `-1` for outlier—matching scikit-learn and `LocalOutlierFactor`—whereas [`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md) returns `0` for normal and `1` for anomaly.)*
+
+> The HTML version includes an interactive demo, Elliptic Envelope boundary, powered by @kanaries/ml. See the robust ellipse that separates inliers from outliers, then switch to curved or multi-cluster data to see where the Gaussian assumption fails. [Open the HTML page](https://ml.kanaries.net/docs/apis/covariance/ellipticEnvelope).
 
 ## Quick start example
 
@@ -252,6 +256,8 @@ When estimating a `p × p` covariance matrix from `n` observations, the maximum-
 ## JavaScript implementation
 
 All five estimators live under `import { Covariance } from '@kanaries/ml'` in pure TypeScript for browser and Node.js applications. Every estimator exposes `location`, `covariance`, `precision`, and `mahalanobis(X)` distances, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Covariance estimates from few samples, powered by @kanaries/ml. Draw a small sample from a known eight-variable distribution and compare how close the empirical, shrunk, Ledoit-Wolf, OAS and GraphicalLasso estimates come to the truth. [Open the HTML page](https://ml.kanaries.net/docs/apis/covariance/covarianceEstimators).
 
 ## Quick start
 

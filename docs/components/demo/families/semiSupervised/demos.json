@@ -1,0 +1,20 @@
+[
+  {
+    "id": "label-propagation",
+    "page": "semi_supervised/labelPropagation",
+    "title": "LabelPropagation from a few labeled points",
+    "summary": "Choose how many points are labeled, how the similarity graph is built and how many steps the labels may travel. Compare the result on the unlabeled points with a classifier that sees only the labeled ones."
+  },
+  {
+    "id": "label-spreading",
+    "page": "semi_supervised/labelSpreading",
+    "title": "LabelSpreading with a wrong label",
+    "summary": "Give up to three of the labeled points the wrong class and change alpha, the share that a point takes from its neighbors. See when LabelSpreading overrules the wrong labels that LabelPropagation keeps fixed."
+  },
+  {
+    "id": "self-training-classifier",
+    "page": "semi_supervised/selfTrainingClassifier",
+    "title": "SelfTrainingClassifier round by round",
+    "summary": "Set the confidence that a prediction needs to become a pseudo-label and see how many points each round adds and how many of those labels are right. The panel next to it shows the same classifier trained on the labeled points only."
+  }
+]

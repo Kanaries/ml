@@ -1,0 +1,177 @@
+.root,
+.mount {
+  min-width: 0;
+  max-width: 100%;
+}
+.mount { min-height: var(--demo-height); outline-offset: 4px; }
+.mount > div { min-height: inherit; }
+@media (max-width: 767px) { .mount { min-height: var(--demo-height-narrow); } }
+.mount[data-settled], .mount[data-settled] > div { min-height: 0; }
+@media (scripting: none) { .mount { min-height: 0; } .loading { display: none; } }
+@media print { .mount:has(.loading) { display: none; } }
+.root {
+  container-type: inline-size;
+  margin-block: 1.2rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.85rem;
+  padding: clamp(0.75rem, 2vw, 1.15rem);
+  background: var(--color-fd-card);
+  color: var(--color-fd-foreground);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.root :is(p, ul, dl, dt, dd, table) { margin: 0; }
+.header { margin-bottom: 0.85rem; }
+.header strong { font-size: 1rem; }
+.header p,
+.root .hint,
+.placeholder p {
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.81rem;
+}
+.placeholder {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  min-height: inherit;
+  border: 1px dashed var(--color-fd-border);
+  border-radius: 0.65rem;
+  padding: 1rem;
+  text-align: center;
+}
+.layout { display: grid; gap: 0.8rem; min-width: 0; }
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: 0.65rem 1rem;
+}
+.control,
+.coordinates label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  font-size: 0.79rem;
+  font-weight: 650;
+}
+.check { display: flex; align-items: center; gap: 0.45rem; min-height: 2.35rem; font-size: 0.82rem; }
+.rangeHeading { display: flex; justify-content: space-between; gap: 0.4rem; }
+.rangeHeading output { color: var(--viz-blue); font-variant-numeric: tabular-nums; }
+.root :is(select, textarea, input[type='number'], input[type='text']),
+.button {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.35rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.45rem;
+  padding: 0.4rem 0.65rem;
+  background: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.root :is(select, textarea) { width: 100%; }
+.root select { cursor: pointer; }
+.root input[type='range'] {
+  width: 100%;
+  height: 2.35rem;
+  margin: 0;
+  accent-color: var(--viz-blue);
+  cursor: pointer;
+}
+.root input[type='checkbox'] { accent-color: var(--viz-blue); }
+.button { cursor: pointer; }
+.button:disabled { opacity: 0.5; cursor: default; }
+.button[aria-pressed='true'] {
+  border-color: var(--color-fd-foreground);
+  box-shadow: inset 0 0 0 1px var(--color-fd-foreground);
+}
+.root :is(button, select, input, textarea, summary, [tabindex='0']):focus-visible {
+  outline: 2px solid var(--viz-blue);
+  outline-offset: 2px;
+}
+.buttonRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.output { display: grid; gap: 0.8rem; min-width: 0; transition: opacity 120ms ease 150ms; }
+.output[data-pending] { opacity: 0.6; }
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.8rem;
+}
+.card {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.65rem;
+  padding: 0.65rem;
+  background: var(--color-fd-background);
+}
+.root .cardTitle { margin-bottom: 0.4rem; font-size: 0.8rem; font-weight: 700; }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.5rem;
+}
+.metrics > div {
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--color-fd-background);
+}
+.metrics dt { color: var(--color-fd-muted-foreground); font-size: 0.72rem; }
+.metrics dd { padding: 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.metrics small { color: var(--color-fd-muted-foreground); font-size: 0.72rem; font-weight: 400; }
+.root .error {
+  border: 1px solid currentColor;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  color: var(--error-text);
+  font-size: 0.8rem;
+}
+.plot { display: block; width: 100%; height: auto; }
+.grid { stroke: currentColor; stroke-width: 0.65; opacity: 0.14; }
+.plotArea { fill: transparent; stroke: var(--color-fd-border); }
+.axis { fill: var(--color-fd-muted-foreground); font: 11px ui-sans-serif, system-ui, sans-serif; }
+.root .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  padding: 0;
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.76rem;
+  list-style: none;
+}
+.legend li { display: inline-flex; align-items: center; gap: 0.38rem; margin: 0; padding: 0; }
+.legend i { width: 0.6rem; height: 0.6rem; background: currentColor; }
+.legend i[data-shape='circle'] { border-radius: 50%; }
+.legend i[data-shape='diamond'] { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); }
+.legend i[data-shape='line'] { width: 1rem; height: 0.16rem; }
+.legend i[data-shape='dashed'] { width: 1.1rem; height: 0; border-top: 2px dashed currentColor; background: transparent; }
+.legend i[data-shape='ring'] { border: 2px solid currentColor; border-radius: 50%; background: transparent; }
+.coordinates summary { width: fit-content; cursor: pointer; font-size: 0.82rem; }
+.coordinates form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.55rem; }
+.coordinates label { width: 6rem; }
+.tableWrap { overflow: auto; max-height: 20rem; border: 1px solid var(--color-fd-border); border-radius: 0.55rem; }
+.root :is(.table, .heatmap) {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+.root :is(.table, .heatmap) :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--color-fd-border);
+  padding: 0.35rem 0.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.root :is(.table, .heatmap) :is(th, td):first-child { text-align: left; }
+.root :is(.table, .heatmap) thead th { position: sticky; top: 0; z-index: 1; background: var(--color-fd-muted); }
+.root .heatmap :is(th, td) { padding: 0.35rem 0.12rem; }
+.root .heatmap { font-size: 0.7rem; }
+.root .heatmap :is(thead th, td) { text-align: center; }
+.srOnly { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) { .output { transition: none; } }

@@ -3,7 +3,7 @@ title: Voting and Stacking Classifiers in JavaScript
 description: Compare voting and stacking classifiers in JavaScript. Fit both ensembles in your browser and reuse their @kanaries/ml APIs in Node.js.
 ---
 
-import { ClassifierBoundaryPlayground } from '@/components/playground/ClassifierBoundaryPlayground';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 Voting and stacking combine the predictions of several classifiers. For example, a Gaussian classifier can do well in the center of a cluster while a tree can capture a sharp change near its edge. The two ensembles handle disagreement differently. Voting gives each member a fixed say in the decision. Stacking trains another classifier to combine the member outputs.
 

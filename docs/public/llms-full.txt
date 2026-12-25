@@ -24,6 +24,8 @@ Import matrix utilities from `import { Algebra } from '@kanaries/ml'` in both br
 
 For new code, prefer [`Matrix`](/docs/apis/matrix/index.html.md): it validates its input, throws named errors instead of returning `false`, and adds QR, SVD, least squares, statistics, and elementwise operations. `Algebra` keeps its existing behavior for code that already depends on it.
 
+> The HTML version includes an interactive demo, Run the Algebra functions, powered by @kanaries/ml. Edit and run real code in your browser: solve a 3 by 3 linear system with an inverse and with elimination, detect a singular matrix, or expand a determinant into its cofactors. [Open the HTML page](https://ml.kanaries.net/docs/apis/algebra).
+
 ## Quick start example
 
 ```ts
@@ -108,6 +110,8 @@ It is often used for fast classification tasks such as keyword detection, binary
 @kanaries/ml exposes Bernoulli Naive Bayes as a pure JavaScript and TypeScript estimator, which is useful when your feature extraction already happens in the browser or in a Node.js request pipeline. You can keep boolean features, keyword flags, or binary event signals inside the same JS application without handing them off to a separate Python service.
 
 That makes this implementation a good fit for lightweight text classification, rule-assisted scoring, and product features where simple probabilistic models need to run close to the UI or application logic.
+
+> The HTML version includes an interactive demo, Absent words count too, powered by @kanaries/ml. Classify the same message with BernoulliNB and MultinomialNB. See how much the missing words add to the BernoulliNB result and which ones weigh most, then repeat a word to see that only MultinomialNB reacts. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/bernoulliNB).
 
 ## Quick start
 
@@ -231,6 +235,8 @@ This algorithm is especially useful when:
 
 Instead of routing categorical classification through a Python microservice, teams can keep integer-encoded features and prediction logic in the same browser or Node.js runtime that serves the product.
 
+> The HTML version includes an interactive demo, Weather table with likelihoods per attribute, powered by @kanaries/ml. Pick the outlook, temperature, humidity and wind of a day and see the class probabilities with the likelihood tables behind them. Change alpha to see how smoothing treats values that never occurred with a class. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/categoricalNB).
+
 ## Quick start
 
 ### CategoricalNB: Python and JavaScript / TypeScript
@@ -341,6 +347,8 @@ Use `ComplementNB` when:
 
 `@kanaries/ml` provides `Bayes.ComplementNB` in pure TypeScript for browsers and Node.js. Like `MultinomialNB`, it supports both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) matrices, integrates directly with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Finding a rare class, powered by @kanaries/ml. Make one of four support-ticket classes up to 20 times rarer than the others and compare how many of its held-out tickets ComplementNB and MultinomialNB still find, and at what precision. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/complementNB).
+
 ## Quick start example
 
 ```ts
@@ -423,6 +431,12 @@ GaussianNB is an excellent choice when:
 ## JavaScript implementation
 
 `@kanaries/ml` exposes `Bayes.GaussianNB` in pure TypeScript for browser and Node.js runtimes. It supports custom class `priors` and scikit-learn's `varSmoothing` stabilizer (which adds a tiny fraction of the largest feature variance to every variance estimate so zero-variance features never cause division by zero). It composes cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Gaussian Naive Bayes decision boundary
+
+The two blobs are tilted, but Gaussian Naive Bayes estimates each feature on its own and cannot represent a tilt. Change the prior or the variance smoothing, read the held-out accuracy, then select Quadratic Discriminant Analysis to see what the ignored correlation was worth.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/gaussianNB).
 
 ## Quick start example
 
@@ -555,6 +569,8 @@ Use `MultinomialNB` when:
 
 `@kanaries/ml` provides `Bayes.MultinomialNB` in pure TypeScript for browser and Node.js applications. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) inputs, plugs directly after `FeatureExtraction.TfidfVectorizer` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Spam filter with the evidence of each word, powered by @kanaries/ml. Type a message and see how much each word speaks for spam or for normal mail. Change the smoothing alpha, edit the training messages, and check what happens to words the model has never seen. [Open the HTML page](https://ml.kanaries.net/docs/apis/bayes/multinomialNB).
+
 ## Quick start example
 
 ```ts
@@ -638,6 +654,8 @@ Many high-performing classifiers—such as Support Vector Machines (`SVC`, `Line
 
 `CalibratedClassifierCV` mirrors `sklearn.calibration.CalibratedClassifierCV`: it splits `(X, y)` with deterministic `StratifiedKFold(cv)`, clones the base estimator per fold (never mutating the prototype), scores held-out folds via `predictProba` or `decisionFunction`, and fits one-vs-rest calibrators. It works inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and serializes cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Reliability diagram before and after CalibratedClassifierCV, powered by @kanaries/ml. Add redundant features to make GaussianNB overconfident, then compare its probabilities with sigmoid and isotonic calibration on 3,000 held-out points: reliability curves, Brier score, log loss, and how often a prediction that claims to be 95% sure is right. [Open the HTML page](https://ml.kanaries.net/docs/apis/calibration).
+
 ## Quick start example
 
 ### CalibratedClassifierCV: Python and JavaScript / TypeScript
@@ -648,9 +666,9 @@ The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml i
 
 ```python
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.svm import LinearSVC
+from sklearn.svm import SVC
 
-base = LinearSVC(C=1.0)
+base = SVC(kernel="linear", C=1.0)
 calibrated = CalibratedClassifierCV(
   estimator=base,
   method="sigmoid",
@@ -667,7 +685,7 @@ preds = calibrated.predict(X_test)
 ```ts
 import { Calibration, SVM } from '@kanaries/ml';
 
-const base = new SVM.LinearSVC({ C: 1.0 });
+const base = new SVM.SVC({ kernel: 'linear', C: 1.0 });
 const calibrated = new Calibration.CalibratedClassifierCV({
 estimator: base,
 method: 'sigmoid',
@@ -1752,6 +1770,8 @@ When estimating a `p × p` covariance matrix from `n` observations, the maximum-
 
 All five estimators live under `import { Covariance } from '@kanaries/ml'` in pure TypeScript for browser and Node.js applications. Every estimator exposes `location`, `covariance`, `precision`, and `mahalanobis(X)` distances, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Covariance estimates from few samples, powered by @kanaries/ml. Draw a small sample from a known eight-variable distribution and compare how close the empirical, shrunk, Ledoit-Wolf, OAS and GraphicalLasso estimates come to the truth. [Open the HTML page](https://ml.kanaries.net/docs/apis/covariance/covarianceEstimators).
+
 ## Quick start
 
 ```ts
@@ -1839,6 +1859,8 @@ Unlike univariate z-score or IQR rules—which inspect one column at a time and 
 `Covariance.EllipticEnvelope` wraps `MinCovDet` in pure TypeScript for browser and Node.js runtimes. It follows scikit-learn's anomaly convention (`1` for inliers, `-1` for outliers), provides continuous anomaly scores (`scoreSamples`, `decisionFunction`), integrates into [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
 *(Convention note: `EllipticEnvelope` returns `1` for normal and `-1` for outlier—matching scikit-learn and `LocalOutlierFactor`—whereas [`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md) returns `0` for normal and `1` for anomaly.)*
+
+> The HTML version includes an interactive demo, Elliptic Envelope boundary, powered by @kanaries/ml. See the robust ellipse that separates inliers from outliers, then switch to curved or multi-cluster data to see where the Gaussian assumption fails. [Open the HTML page](https://ml.kanaries.net/docs/apis/covariance/ellipticEnvelope).
 
 ## Quick start example
 
@@ -1979,6 +2001,8 @@ Classical sample mean and covariance have a breakdown point of zero: a single ex
 ## JavaScript implementation
 
 `Covariance.MinCovDet` runs entirely in pure TypeScript across browsers and Node.js—powering both direct robust Mahalanobis scoring and [`Covariance.EllipticEnvelope`](/docs/apis/covariance/ellipticEnvelope.md). Because FAST-MCD performs repeated `p × p` covariance inversions across C-steps, it is best suited for small-to-moderate feature widths (`p ≤ 30`) and tabular browser datasets; for large jobs, run inside a Web Worker. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Robust and empirical covariance under contamination, powered by @kanaries/ml. Raise the share of outliers and compare the ellipse of the Minimum Covariance Determinant with the ordinary empirical covariance, which the outliers stretch. [Open the HTML page](https://ml.kanaries.net/docs/apis/covariance/minCovDet).
 
 ## Quick start example
 
@@ -2154,9 +2178,11 @@ A **Compressed Sparse Row matrix (`CSRMatrix`)** stores only non-zero entries ac
 
 `CSRMatrix` validates structural invariants at construction (non-negative dimensions, strictly increasing column indices per row, no explicit zeros), returns defensive copies on array getters to prevent accidental corruption, flows directly between sparse-aware steps inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and is registered with the serialization engine so models storing sparse state work seamlessly with `toJSON()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, CSRMatrix storage in detail, powered by @kanaries/ml. Change a small matrix and see its data, indices and indptr arrays, compare the count of stored numbers with a dense matrix at three densities, or list the word counts of your own documents. [Open the HTML page](https://ml.kanaries.net/docs/apis/data).
+
 ## Quick start example
 
-### CSRMatrix vs scipy.sparse.csr_matrix: Python and JavaScript / TypeScript
+### CSRMatrix vs scipy.sparse.csr\_matrix: Python and JavaScript / TypeScript
 
 The Python example uses scikit-learn; the TypeScript example uses @kanaries/ml in browser or Node.js runtimes.
 
@@ -2265,6 +2291,8 @@ Import synthetic generators from `import { Datasets } from '@kanaries/ml'`. Ever
 | `Datasets.makeRegression`     | `make_regression`      | Controlled linear or low-rank regression with optional ground-truth `coef`            |
 | `Datasets.makeLowRankMatrix`  | `make_low_rank_matrix` | Matrices with bell-shaped singular value profiles for PCA/SVD benchmarks              |
 
+> The HTML version includes an interactive demo, Preview of the dataset generators, powered by @kanaries/ml. Pick makeBlobs, makeMoons, makeCircles, makeClassification or makeRegression, change its parameters, and copy the line of code that reproduces the picture. A linear model and 5 nearest neighbors show how hard the data is. [Open the HTML page](https://ml.kanaries.net/docs/apis/datasets).
+
 ## Quick start example
 
 ### Synthetic Dataset Generators: Python and JavaScript / TypeScript
@@ -2350,6 +2378,8 @@ Whereas [PCA](/docs/apis/decomposition/pca.md) assumes isotropic (equal) noise a
 
 `Decomposition.FactorAnalysis` in `@kanaries/ml` implements scikit-learn's EM/SVD log-likelihood optimization in pure TypeScript for browser and Node.js runtimes. It supports optional orthogonal **`'varimax'`** and **`'quartimax'`** factor rotations to produce sparser, easier-to-interpret factor loadings, exposes full model covariance/precision matrices (`getCovariance()`, `getPrecision()`), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Six sensors, one hidden signal, one noisy sensor, powered by @kanaries/ml. Raise the noise of sensor 6 and compare the loadings and noise variances that FactorAnalysis and PCA find with the true ones behind the data. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/factorAnalysis).
+
 ## Quick start
 
 ```ts
@@ -2431,6 +2461,8 @@ Whereas [PCA](/docs/apis/decomposition/pca.md) only produces *uncorrelated* orth
 ## JavaScript implementation
 
 `Decomposition.FastICA` in `@kanaries/ml` provides both `'parallel'` (symmetric) and `'deflation'` fixed-point updates in pure TypeScript for browser and Node.js runtimes, with configurable whitening modes (`'unit-variance'`, `'arbitrary-variance'`, or `false`), deterministic `randomState` initialization, forward `transform()`, signal reconstruction via `inverseTransform()`, and JSON serialization (`toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md)).
+
+> The HTML version includes an interactive demo, Separating mixed signals with FastICA and PCA, powered by @kanaries/ml. Three source signals are added together in three recordings. Compare the signals that FastICA and PCA recover with the true sources, add noise, or switch to Gaussian sources, which cannot be separated. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/fastICA).
 
 ## Quick start example
 
@@ -2525,6 +2557,8 @@ Standard [PCA](/docs/apis/decomposition/pca.md) loads the entire centered featur
 ## JavaScript implementation
 
 `Decomposition.IncrementalPCA` in `@kanaries/ml` implements Ross et al.'s mean-corrected incremental SVD update (matching `sklearn.decomposition.IncrementalPCA`) in pure TypeScript. You can stream arbitrary chunks manually with chained `partialFit(batch)` calls, or pass a full matrix to `fit(X)` and let `batchSize` chunk it automatically. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Principal axes that update batch by batch, powered by @kanaries/ml. Feed 120 rows to partialFit one batch at a time and watch the first axis turn toward the axis of a PCA on all rows. Change the batch size, the order of the rows and the number of components kept. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/incrementalPCA).
 
 ## Quick start example
 
@@ -2675,6 +2709,8 @@ Use Kernel PCA when:
 
 **Memory & scaling note**: Because Kernel PCA builds and eigendecomposes an `O(n²)` Gram matrix (`n × n`), keep browser datasets under roughly 1,000–1,500 rows, or approximate RBF kernels at scale with [`Kernel.Nystroem`](/docs/apis/kernel/nystroem.md) or [`Kernel.RBFSampler`](/docs/apis/kernel/rbfSampler.md) followed by linear PCA.
 
+> The HTML version includes an interactive demo, Unrolling concentric circles with an RBF kernel, powered by @kanaries/ml. Change the kernel, gamma and the noise, and compare how well one threshold on the first component separates the two groups after PCA and after KernelPCA. The threshold is also drawn back into the original plane. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/kernelPCA).
+
 ## Quick start example
 
 ```ts
@@ -2765,6 +2801,8 @@ Unlike [NMF](/docs/apis/decomposition/nmf.md) (which operates cleanly on TF-IDF 
 ## JavaScript implementation
 
 `Decomposition.LatentDirichletAllocation` runs batch variational Bayes inference in pure TypeScript for browser and Node.js environments. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) count matrices, chains directly after `FeatureExtraction.CountVectorizer` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes trained topic models via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Topics in a small corpus, powered by @kanaries/ml. Fit 2 to 6 topics to 24 short documents about space, cooking and football. See the top words of each topic, the topic mix of each document, and how another random start changes them. Then write your own document and read its mix. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/latentDirichletAllocation).
 
 ## Quick start
 
@@ -2859,6 +2897,8 @@ Unlike [PCA](/docs/apis/decomposition/pca.md) or [TruncatedSVD](/docs/apis/decom
 
 `@kanaries/ml` provides `Decomposition.NMF` using multiplicative Frobenius-loss updates with optional L1/L2 regularization (`alphaW`, `alphaH`, `l1Ratio`) and scikit-learn's `nndsvd` / `nndsvda` / `nndsvdar` / `random` initializers. Everything runs in pure TypeScript across browsers and Node.js, composes with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Finding the parts of 80 small images, powered by @kanaries/ml. Every image is a sum of up to six bars. Choose the number of components and compare the parts that NMF learns with the components of PCA, which use negative pixels to cancel each other. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/nmf).
+
 ## Quick start example
 
 ```ts
@@ -2949,6 +2989,8 @@ This algorithm is especially useful when:
 @kanaries/ml gives frontend and full-stack teams a JavaScript PCA implementation for feature compression, denoising, and 2D or 3D visualization. That is useful when your embeddings or tabular features are already flowing through a JS application and you want dimensionality reduction without switching runtimes.
 
 In practice, PCA is often one of the most useful browser-friendly ML utilities because it helps simplify data before charting, clustering, or downstream modeling.
+
+> The HTML version includes an interactive PCA playground. You can paste multidimensional data and inspect the explained variance and the principal axes. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/pca).
 
 ## Quick start
 
@@ -3062,6 +3104,8 @@ This algorithm is especially useful when:
 
 That makes it relevant for browser-based analytics and Node.js pipelines where component interpretability matters alongside dimensionality reduction.
 
+> The HTML version includes an interactive demo, Loadings of PCA and SparsePCA on three groups of variables, powered by @kanaries/ml. Raise alpha and see loadings become exactly zero, so that a component is about one group of variables instead of all of them. Compare how much variance PCA and SparsePCA keep. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/sparsePCA).
+
 ## Quick start
 
 ### SparsePCA: Python and JavaScript / TypeScript
@@ -3167,6 +3211,8 @@ This algorithm is especially useful when:
 @kanaries/ml brings Truncated SVD to JavaScript for workflows that work with large sparse matrices, vectorized text, or one-hot encoded features. This is especially useful in Node.js search, recommendation, and document pipelines where you want latent factors without centering the matrix first.
 
 For product teams working with sparse representations in TypeScript, this keeps feature compression and downstream modeling inside the same JS stack.
+
+> The HTML version includes an interactive demo, A matrix rebuilt from a few components, powered by @kanaries/ml. Choose how many components to keep and compare the original matrix with its reconstruction. A few components already show the picture; in random noise nothing stands out beyond the average level, so its error falls slowly. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/truncatedSVD).
 
 ## Quick start
 
@@ -3278,6 +3324,12 @@ markdown_url: "https://ml.kanaries.net/docs/apis/discriminant-analysis/index.htm
 | `DiscriminantAnalysis.QuadraticDiscriminantAnalysis` | `DiscriminantAnalysis.QDA` | Quadratic (per-class covariance) | No (classifier only)                |
 
 Both classes extend `ClassifierBase`, use SVD-based numerical solvers that stay well-behaved in pure TypeScript without external linear-algebra binaries, work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Discriminant analysis decision boundary
+
+Shrink the shared covariance of LDA and watch its straight boundary rotate. Then select Quadratic Discriminant Analysis on the same blobs: with one covariance per class, the boundary can curve.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/discriminant-analysis).
 
 ## Quick start example
 
@@ -3571,6 +3623,12 @@ Comparing real models against a dummy baseline immediately answers two critical 
 
 Note one deliberate improvement over scikit-learn: for stochastic strategies (`'stratified'`, `'uniform'`), `DummyClassifier` stores `randomState` and derives a fresh seeded generator on every `predict()` / `predictProba()` call, making repeated predictions deterministic and serialization-safe.
 
+## Baseline decision map
+
+`DummyClassifier` paints the map without looking at the features. Change its strategy, compare its held-out accuracy with the LDA result next to it, and select any other classifier to see whether it beats the baseline on the same points.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/dummy).
+
 ## Quick start example
 
 ### DummyClassifier & DummyRegressor: Python and JavaScript / TypeScript
@@ -3847,12 +3905,12 @@ Both `n_estimators`/`nEstimators`, `learning_rate`/`learningRate`, and `randomSt
 
 ### Parameters
 
-| name          | type                  | default      | description                                                     |
-| ------------- | --------------------- | ------------ | --------------------------------------------------------------- |
-| estimator     | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
-| n_estimators  | number                | 50           | Number of boosting rounds                                       |
-| learning_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
-| randomState   | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
+| name           | type                  | default      | description                                                     |
+| -------------- | --------------------- | ------------ | --------------------------------------------------------------- |
+| estimator      | DecisionTreeRegressor | depth 3 tree | Base learner used in boosting                                   |
+| n\_estimators  | number                | 50           | Number of boosting rounds                                       |
+| learning\_rate | number                | 1.0          | Shrinks the contribution of each regressor in the weight update |
+| randomState    | number                | undefined    | Seed for the weighted resampling, for reproducible fits         |
 
 ### Algorithm
 
@@ -4373,7 +4431,7 @@ interface GradientBoostingClassifierProps {
 constructor(props: GradientBoostingClassifierProps = {})
 ```
 
-Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -4507,7 +4565,7 @@ interface GradientBoostingRegressorProps {
 constructor(props: GradientBoostingRegressorProps = {})
 ```
 
-Every parameter also accepts its snake_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
+Every parameter also accepts its snake\_case alias (`n_estimators`, `learning_rate`, `max_depth`, `min_samples_split`, `max_features`, `random_state`).
 
 ### Parameters
 
@@ -4666,6 +4724,8 @@ This algorithm is especially useful when:
 
 Keeping anomaly scoring in JS makes it easier to connect feature extraction, threshold logic, and downstream product actions without introducing a Python serving dependency.
 
+> The HTML version includes an interactive Isolation Forest anomaly scoring demo. The complete runnable example and evaluation guidance continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/iforest).
+
 ## Quick start
 
 ### IsolationForest: Python and JavaScript / TypeScript
@@ -4736,12 +4796,12 @@ new Ensemble.IsolationForest(props?: {
 
 ### Parameters
 
-| name             | type             | default   | description                                   |
-| ---------------- | ---------------- | --------- | --------------------------------------------- |
-| subsampling_size | number           | 256       | Number of samples used to build each tree     |
-| tree_num         | number           | 100       | Number of isolation trees in the forest       |
-| contamination    | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
-| random_state     | number           | undefined | Seed for deterministic subsampling and splits |
+| name              | type             | default   | description                                   |
+| ----------------- | ---------------- | --------- | --------------------------------------------- |
+| subsampling\_size | number           | 256       | Number of samples used to build each tree     |
+| tree\_num         | number           | 100       | Number of isolation trees in the forest       |
+| contamination     | 'auto' \| number | 'auto'    | Expected proportion of outliers               |
+| random\_state     | number           | undefined | Seed for deterministic subsampling and splits |
 
 ### Algorithm
 
@@ -4861,6 +4921,8 @@ Use RandomForestClassifier when:
 `@kanaries/ml` provides `Ensemble.RandomForestClassifier` in pure TypeScript for browsers and Node.js. It builds `DecisionTreeClassifier` estimators with deterministic `randomState` seeding, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and persists trained forests as JSON via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
 For interactive browser apps, keep `nEstimators` between `20` and `100` and cap `max_depth` (for example `6`–`12`) to keep training sub-second and serialized JSON payloads compact. You can also explore how tree depth and ensemble size shape decision boundaries in the [Random Forest Playground](/playground/random-forest).
+
+> The HTML version includes an interactive comparison of a single decision tree with a random forest on noisy data. [Open the HTML page](https://ml.kanaries.net/docs/apis/ensemble/randomForestClassifier).
 
 ## Quick start example
 
@@ -5213,7 +5275,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -5359,7 +5421,7 @@ interface XGBoostProps {
 constructor(props: XGBoostProps = {})
 ```
 
-Every parameter also accepts its snake_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
+Every parameter also accepts its snake\_case / xgboost alias (`n_estimators`, `learning_rate` also as `eta`, `max_depth`, `reg_lambda`, `min_child_weight`, `colsample_bytree`, `base_score`, `random_state`).
 
 ### Parameters
 
@@ -5418,6 +5480,8 @@ Bag-of-words count matrices are the required input for probabilistic count model
 ## JavaScript implementation
 
 `FeatureExtraction.CountVectorizer` runs in pure TypeScript across browsers and Node.js and returns a [`CSRMatrix`](/docs/apis/data/index.html.md) so large vocabularies never blow up heap memory. Fitted vocabularies serialize cleanly with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md) and compose inside [`Pipeline`](/docs/apis/pipeline/index.html.md).
+
+> The HTML version includes an interactive demo, From documents to a document-term matrix, powered by @kanaries/ml. Edit five short documents and watch the count matrix change. Switch from single words to pairs, drop stop words, or filter by document frequency, and compare the vocabulary size and which documents get the same row. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/countVectorizer).
 
 ## Quick start example
 
@@ -5504,6 +5568,8 @@ Learning an explicit string-to-column vocabulary map is ideal when interpretabil
 ## JavaScript implementation
 
 All three transformers live under `import { FeatureExtraction } from '@kanaries/ml'` in pure TypeScript for browser and Node.js pipelines. Both hashers use scikit-learn-compatible MurmurHash3 column indices and alternating signs (`alternateSign: true`) to keep inner products approximately unbiased under hash collisions.
+
+> The HTML version includes an interactive demo, Hash columns and their collisions, powered by @kanaries/ml. Change the number of columns and see which tokens HashingVectorizer or FeatureHasher puts into the same one, and where opposite signs cancel. Switch to DictVectorizer to get one named column per feature instead. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/hashingAndDictionaries).
 
 ## Quick start
 
@@ -5628,6 +5694,8 @@ Use `TfidfTransformer` separately from [`TfidfVectorizer`](/docs/apis/feature_ex
 
 `FeatureExtraction.TfidfTransformer` runs in pure TypeScript across browsers and Node.js. It accepts both dense and sparse `CSRMatrix` inputs, always returns a memory-efficient `CSRMatrix`, plugs into [`Pipeline`](/docs/apis/pipeline/index.html.md), and persists learned `idf` weights via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive TF-IDF calculator. You can edit the documents and see the weight of every term. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/tfidfTransformer).
+
 ## Quick start example
 
 ```ts
@@ -5703,6 +5771,8 @@ Because TF-IDF vectors are mostly zeros, returning a sparse [`CSRMatrix`](/docs/
 ## JavaScript implementation
 
 `FeatureExtraction.TfidfVectorizer` runs in pure TypeScript across browsers and Node.js. It accepts `string[]`, returns a `CSRMatrix`, plugs directly into [`Pipeline`](/docs/apis/pipeline/index.html.md) ahead of sparse-aware estimators (`MultinomialNB`, `ComplementNB`), and serializes its learned vocabulary and `idf` vector via `JSON.stringify()` and [`loadModel()`](/docs/apis/serialization/index.html.md). Want to inspect term weights, cosine similarity heatmaps, and live search queries on your own text without writing code? Try the interactive [TF-IDF & Cosine Similarity Calculator](/tools/tfidf-calculator).
+
+> The HTML version includes an interactive TF-IDF calculator. You can edit the documents and see the weight of every term. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_extraction/tfidfVectorizer).
 
 ## Quick start example
 
@@ -5852,6 +5922,8 @@ Unlike univariate filters that inspect one feature in isolation, **model-based a
 
 `FeatureSelection.SelectFromModel`, `FeatureSelection.RFE`, and `FeatureSelection.RFECV` run in pure TypeScript across browsers and Node.js. Each selector clones its prototype `estimator` safely without mutating it, supports `transform()` for seamless [`Pipeline`](/docs/apis/pipeline/index.html.md) integration, and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, SelectFromModel, RFE and RFECV against the true features, powered by @kanaries/ml. Twelve features, of which some carry a signal and the rest are noise. Set how many to keep, add near-copies of the strongest feature, and see which features each selector keeps and how a model on them scores on new rows. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_selection/selectors).
+
 ## Quick start example
 
 ```ts
@@ -5940,6 +6012,8 @@ Choose the right statistical test for your feature and target types:
 
 `@kanaries/ml` provides all four scikit-learn-compatible functions under `import { FeatureSelection } from '@kanaries/ml'` in pure TypeScript for browser and Node.js apps. Mutual-information estimators implement Ross / Kraskov k-nearest-neighbor entropy estimation with optional seeded jitter (`randomState`) to break ties reproducibly on repeated continuous values.
 
+> The HTML version includes an interactive demo, SelectKBest with the F test and with mutual information, powered by @kanaries/ml. Score eight features whose link to the class is known: shifted means, a two-sided one, a pair that matters only together, and noise. Move k to see which features each score keeps and how accurate a decision tree on them is. [Open the HTML page](https://ml.kanaries.net/docs/apis/feature_selection/univariate).
+
 ## Quick start example
 
 ```ts
@@ -6002,6 +6076,12 @@ A Gaussian process classifier uses a kernel to express how class membership vari
 
 `GaussianProcess.GaussianProcessClassifier` trains on finite numeric features and labels. It approximates a binary logistic posterior using Laplace's method and supports multiple classes through one binary model per class. Each Newton update factors a dense matrix with one row and column per training sample. This makes the implementation practical for small datasets in the browser or Node.js.
 
+## Gaussian process decision map
+
+The hatched area is where the more likely class has a probability below 75%. It covers the parts of the map without training points. Change the length scale to see how far the evidence of each point reaches, then select MLP Classifier, which stays confident in the same empty areas.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/gaussian_process/classifier).
+
 ## Quick start
 
 ```ts
@@ -6052,17 +6132,23 @@ Suppose you have a few dozen unevenly spaced sensor measurements, hyperparameter
 
 **Gaussian Processes (GPs)** place a non-parametric probability distribution directly over functions, governed by a covariance kernel (Radial Basis Function / RBF) whose length scale determines how quickly correlation decays with distance:
 
-- **[`GaussianProcess.GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)**: predicts continuous posterior means alongside per-point standard deviations (`predictStd`) or full predictive covariance matrices—ideal for confidence ribbons, Bayesian optimization, and active learning.
+- **[`GaussianProcess.GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)**: predicts continuous posterior means alongside per-point standard deviations (`returnStd`) or full predictive covariance matrices (`returnCov`)—ideal for confidence ribbons, Bayesian optimization, and active learning.
 - **[`GaussianProcess.GaussianProcessClassifier`](/docs/apis/gaussian_process/classifier.md)**: uses the Laplace approximation to predict calibrated binary and multiclass probabilities on smooth, small-sample classification tasks.
 
 ## JavaScript implementation
 
 Both estimators live under `import { GaussianProcess } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes, support per-feature ARD length scales, compose inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
-| Task                                                             | Estimator                                                                | Key outputs                                                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Smooth regression with uncertainty bands or posterior covariance | [`GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)   | `predict(X)`, `predictStd(X)`, `predictCov(X)`, `logMarginalLikelihood` |
-| Probabilistic non-linear classification on small datasets        | [`GaussianProcessClassifier`](/docs/apis/gaussian_process/classifier.md) | `predict(X)`, `predictProba(X)`                                         |
+| Task                                                             | Estimator                                                                | Key outputs                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Smooth regression with uncertainty bands or posterior covariance | [`GaussianProcessRegressor`](/docs/apis/gaussian_process/regressor.md)   | `predict(X)`, `predict(X, { returnStd: true })`, `predict(X, { returnCov: true })`, `logMarginalLikelihood()` |
+| Probabilistic non-linear classification on small datasets        | [`GaussianProcessClassifier`](/docs/apis/gaussian_process/classifier.md) | `predict(X)`, `predictProba(X)`                                                                               |
+
+## Interactive Gaussian process playground
+
+A Gaussian process reports where it is unsure. The band below shows plus and minus 2 predictive standard deviations around a live `GaussianProcess.GaussianProcessRegressor` fit. It is wide where the data has a gap and narrows when you add an observation there.
+
+> The HTML version includes an interactive Gaussian Process Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/gaussian_process).
 
 ## Quick start example
 
@@ -6074,7 +6160,7 @@ const gpr = new GaussianProcess.GaussianProcessRegressor({
   alpha: 1e-4,
 });
 gpr.fit([[0], [1], [2], [4]], [0, 0.84, 0.91, -0.76]);
-console.log({ mean: gpr.predict([[3]]), std: gpr.predictStd([[3]]) });
+console.log(gpr.predict([[3]], { returnStd: true }));
 ```
 
 ## Scaling & preprocessing guidance
@@ -6100,6 +6186,12 @@ A Gaussian process uses the similarity between measurements to estimate a contin
 ## JavaScript implementation
 
 `GaussianProcess.GaussianProcessRegressor` in `@kanaries/ml` fits one numeric target using a scaled RBF kernel. Run it in a browser to update a fitted curve as users add observations, or in Node.js to serve predictions with standard deviations. Exact training takes cubic time and quadratic memory in the number of training observations, making this estimator a good fit for small datasets.
+
+## Interactive Gaussian process playground
+
+The data has a gap, and the shaded band of plus and minus 2 predictive standard deviations widens there. Change the length scale, or add an observation inside the gap to narrow the band. Every curve is fitted live with `GaussianProcess.GaussianProcessRegressor`.
+
+> The HTML version includes an interactive Gaussian Process Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/gaussian_process/regressor).
 
 ## Quick start
 
@@ -6221,6 +6313,8 @@ Because it exploits cross-column correlations, `IterativeImputer` preserves cova
 ## JavaScript implementation
 
 `Impute.IterativeImputer` runs in pure TypeScript across browsers and Node.js. It defaults to lightly regularized `RidgeRegression` and accepts any registered `@kanaries/ml` regressor via `estimator` (such as [`Linear.BayesianRidge`](/docs/apis/linear/bayesianRegressors.md) or [`Ensemble.ExtraTreesRegressor`](/docs/apis/ensemble/extraTreesRegressor.md) for non-linear relationships). It records its fitted `imputationSequence` so `transform(XTest)` replays the exact learned predictors without peeking at test labels, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, IterativeImputer against filling in the mean, powered by @kanaries/ml. Values are removed from four related columns and then filled in. Change the share of missing values, the correlation of the columns, and the number of rounds, and compare the error of both methods on the removed values. [Open the HTML page](https://ml.kanaries.net/docs/apis/impute/iterativeImputer).
 
 ## Quick start example
 
@@ -6409,6 +6503,12 @@ Common applications include:
 
 Because isotonic regression is inherently 1D, `fit()`, `predict()`, and `transform()` accept either a flat `number[]` or a single-column `number[][]` matrix so it composes effortlessly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md). Tied `x` values are merged via weighted averages, and fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Interactive isotonic regression playground
+
+Raise the noise to see `Isotonic.IsotonicRegression` pool points that break the order into flat steps. Then choose the wave, which is not monotone, to see what the order constraint costs. The metrics count the distinct levels of the fit.
+
+> The HTML version includes an interactive Isotonic Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/isotonic).
+
 ## Quick start example
 
 ### IsotonicRegression: Python and JavaScript / TypeScript
@@ -6546,6 +6646,12 @@ A kernel matrix stores the similarity of every training sample to every other sa
 
 `Kernel.Nystroem` lets you train with landmarks in Node.js or in a browser and reuse the same feature map at prediction time. Choose the kernel to express how your samples should be compared. The landmark count controls both the output width and the size of the square matrix that must be decomposed during fitting.
 
+## Interactive Nyström playground
+
+The solid line is `Linear.Ridge` on `Kernel.Nystroem` features, and the dashed line is the exact `Kernel.KernelRidge` fit with the same kernel. Triangles mark the training rows used as landmarks. Change the number of components, one per landmark, and compare the gap between the two lines.
+
+> The HTML version includes an interactive Nyström Kernel Approximation playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/kernel/nystroem).
+
 ## Quick start
 
 Fit an RBF feature map and a ridge regressor together. Keeping both steps in a pipeline lets you apply the fitted map when predicting new values.
@@ -6601,6 +6707,12 @@ A linear classifier can learn a curved boundary if its input features already en
 ## Using RBFSampler in JavaScript
 
 Use `Kernel.RBFSampler` in a browser or Node.js pipeline when you need a nonlinear decision boundary and want to choose the feature width before fitting. With a fixed width, adding more training rows leaves the size of the fitted random feature map unchanged. Fit the sampler once and reuse it for new observations so every row is represented in the same coordinates.
+
+## Interactive random Fourier features playground
+
+The solid line is `Linear.Ridge` on `Kernel.RBFSampler` features, and the dashed line is the exact `Kernel.KernelRidge` fit with the same RBF kernel. Change the number of components, one per random feature, and compare the gap between the two lines.
+
+> The HTML version includes an interactive RBFSampler Kernel Approximation playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/kernel/rbfSampler).
 
 ## Quick start
 
@@ -6658,6 +6770,8 @@ The **`KMath`** module packages `@kanaries/ml`'s lightweight, zero-dependency nu
 ## JavaScript implementation
 
 Import helpers from `import { KMath } from '@kanaries/ml'` in browser and Node.js codebases. Every function operates on standard JavaScript `number[]` arrays and explicitly distinguishes **sample** (`n - 1` denominator: `varSample`, `SDSample`) from **population** (`n` denominator: `varPopulation`, `SDPopulation`) estimators so results match NumPy (`ddof=1` vs `ddof=0`) cleanly.
+
+> The HTML version includes an interactive demo, Run the KMath statistics, powered by @kanaries/ml. Edit a list of numbers and compare the sample and population variance, find outliers with z-scores, or see that correlation ignores the unit of measurement while covariance does not. [Open the HTML page](https://ml.kanaries.net/docs/apis/KMath).
 
 ## Quick start example
 
@@ -7502,6 +7616,12 @@ Use `RidgeClassifier` when:
 
 `@kanaries/ml` provides `Linear.RidgeClassifier` in pure TypeScript for browser and Node.js runtimes. It sorts unique numeric class labels ascending, fits one internal `RidgeRegression` per class, integrates cleanly into [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`utils.ModelSelection`](/docs/apis/utils/modelSelection.md), and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Ridge classifier decision boundary
+
+Raise the penalty `alpha` and watch the straight boundary turn until it matches the one Nearest Centroid draws. The share of the map where the two disagree falls as the penalty leaves less room for the correlation between the features.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/linear/ridgeClassifier).
+
 ## Quick start example
 
 ```ts
@@ -7813,6 +7933,8 @@ Compared to [t-SNE](/docs/apis/manifold/tsne.md), Isomap preserves global manifo
 
 **Browser scaling guidance**: Because Isomap builds an `O(n²)` geodesic distance matrix and runs an `O(n³)` shortest-path + eigendecomposition phase, keep interactive browser datasets to a few hundred samples (or offload fitting to a Web Worker). Fitted embeddings serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Unroll a Swiss roll with Isomap, powered by @kanaries/ml. Compare Isomap with PCA and with the true sheet laid flat. Raise the number of neighbors until edges jump between the layers of the roll, and see how a few shortcuts fold the embedding. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/isomap).
+
 ## Quick start example
 
 ```ts
@@ -7895,6 +8017,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Locally Linear Embedding in JavaScript for teams working on non-linear visualization or manifold-aware preprocessing inside browser and Node.js applications. This is useful when you want local neighborhood structure to survive dimensionality reduction better than it would with a linear method like PCA.
 
 Running LLE in the JS stack is particularly helpful for interactive data tools where embeddings feed directly into frontend plots or exploratory workflows.
+
+> The HTML version includes an interactive demo, Neighborhood size in Locally Linear Embedding, powered by @kanaries/ml. LLE opens a bent band as long as no neighbors reach across its gap. Change the neighbor count and the regularization, follow one sample and its neighbors, and see how much of the true position the map keeps, next to Isomap and PCA. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/lle).
 
 ## Quick start
 
@@ -8016,6 +8140,8 @@ This algorithm is especially useful when:
 
 Because MDS often feeds directly into charts and exploratory interfaces, keeping it inside the JS layer is especially practical for frontend-heavy products.
 
+> The HTML version includes an interactive demo, Classical MDS and its Shepard plot, powered by @kanaries/ml. Give MDS a table of straight-line, Manhattan or along-the-sheet distances and choose the dimensions of the map. The Shepard plot and the stress show which distances the map keeps, compared with PCA. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/MDS).
+
 ## Quick start
 
 ### MDS: Python and JavaScript / TypeScript
@@ -8121,6 +8247,8 @@ This algorithm is especially useful when:
 @kanaries/ml brings Spectral Embedding to JavaScript for graph-like or neighborhood-based dimensionality reduction tasks. This is useful when your data relationships are better captured by local connectivity than by global linear variance, and when embeddings need to feed directly into web visualizations or JS-native downstream logic.
 
 Because many spectral workflows are exploratory, having the implementation in the same browser or Node.js runtime simplifies iteration and integration with charts.
+
+> The HTML version includes an interactive demo, Separate rings with the first spectral component, powered by @kanaries/ml. See the neighbor graph of two rings or half moons, colored by the first component of SpectralEmbedding. Change the neighbor count and the noise, and count the edges between the shapes to see when the split holds. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/spectralEmbedding).
 
 ## Quick start
 
@@ -8230,6 +8358,8 @@ This algorithm is especially useful when:
 
 Because t-SNE is usually an exploratory visualization method rather than a serving-time model, keeping it inside the JS experience can make experimentation much faster for product teams.
 
+> The HTML version includes an interactive demo, t-SNE map of ten-dimensional groups, powered by @kanaries/ml. Change the perplexity and step through the iterations to see how the map forms. A table compares group widths and distances in the data with those in the map, which t-SNE does not preserve. A second dataset has no groups at all. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/tsne).
+
 ## Quick start
 
 ### TSNE: Python and JavaScript / TypeScript
@@ -8330,6 +8460,8 @@ import { Matrix } from '@kanaries/ml';
 ```
 
 Existing `Algebra` exports retain their original behavior. New matrix operations use the contracts below; they do not change legacy error or return-value conventions.
+
+> The HTML version includes an interactive demo, Matrix calculations with the Algebra module, powered by @kanaries/ml. Release 1.2.0 of @kanaries/ml does not contain the Matrix module yet, so this cell does two of its tasks with Algebra and KMath, which 1.2.0 has: a least-squares line and a covariance matrix. Edit the numbers and run the code again. [Open the HTML page](https://ml.kanaries.net/docs/apis/matrix).
 
 ## Quick start
 
@@ -8654,6 +8786,8 @@ confusionMatrix(actual: number[], expected: number[], labels?: number[]): number
 
 `confusionMatrix` returns rows by expected label and columns by actual label. Pass `labels` to control row and column order.
 
+> The HTML version includes an interactive confusion matrix calculator for counts or pasted label pairs. [Open the HTML page](https://ml.kanaries.net/docs/apis/metrics).
+
 ### Regression metrics
 
 ```ts
@@ -8682,6 +8816,8 @@ precisionRecallCurve(expected: number[], scores: number[], positiveLabel = 1): {
 ```
 
 Curve functions expect true binary labels in `expected` and model scores in `scores`. The configured `positiveLabel` must be present. Try them interactively on pasted CSV scores with the [ROC-AUC & PR Curve Calculator](/tools/roc-auc-calculator) or the [Confusion Matrix & F1 Calculator](/tools/confusion-matrix-calculator).
+
+> The HTML version includes an interactive ROC and precision-recall calculator for pasted labels and scores. [Open the HTML page](https://ml.kanaries.net/docs/apis/metrics).
 
 ### Clustering agreement
 
@@ -8734,6 +8870,8 @@ In practice, this means you can set `nComponents` to an upper bound (for example
 ## JavaScript implementation
 
 `Mixture.BayesianGaussianMixture` in `@kanaries/ml` implements Bishop's PRML variational inference updates (matching `sklearn.mixture.BayesianGaussianMixture`) in pure TypeScript for browser and Node.js runtimes. It supports both `'dirichletProcess'` (default) and `'dirichletDistribution'` weight priors with `'full'` and `'diag'` covariance parametrizations, deterministic `randomState` seeding, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, BayesianGaussianMixture with too many components, powered by @kanaries/ml. Give BayesianGaussianMixture and GaussianMixture up to 8 components for data with three groups and compare their weights. The weight prior leaves the surplus components without points while GaussianMixture splits the groups; raise the concentration of the Dirichlet prior to bring them back. [Open the HTML page](https://ml.kanaries.net/docs/apis/mixture/bayesian-gaussian-mixture).
 
 ## Quick start example
 
@@ -8860,6 +8998,8 @@ GMMs shine when clusters vary in spread or orientation, when observations sit in
 ## JavaScript implementation
 
 `Mixture.GaussianMixture` in `@kanaries/ml` mirrors `sklearn.mixture.GaussianMixture` with camelCase options and zero native dependencies. Because all E-step log-densities and Cholesky decompositions execute in pure TypeScript, you can fit GMMs directly in browser data-exploration apps, Web Workers, or Node.js analytics services—and export fitted models via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Covariance type and number of components in GaussianMixture, powered by @kanaries/ml. Switch between full, tied, diag and spherical covariance and between 1 and 6 components, and see the fitted ellipses and the points that two components share. BIC and AIC of all 24 models show which combination suits tilted, parallel, axis-aligned or round clusters. [Open the HTML page](https://ml.kanaries.net/docs/apis/mixture/gaussian-mixture).
 
 ## Quick start example
 
@@ -9014,6 +9154,8 @@ Use `Mixture` models when:
 
 Both classes extend `ClusterBase`, support reproducible `randomState` seeds, multiple restarts (`nInit`), and full JSON serialization with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, GaussianMixture and KMeans on stretched or unequal clusters, powered by @kanaries/ml. Stretch three clusters or widen one of them and compare how well KMeans and GaussianMixture recover the true groups, measured by the adjusted Rand index. Select a point to see its hard KMeans label next to its GaussianMixture probabilities. [Open the HTML page](https://ml.kanaries.net/docs/apis/mixture).
+
 ## Quick start example
 
 ```ts
@@ -9065,6 +9207,8 @@ Many linear and margin-based classifiers are formulated naturally for binary cla
 `@kanaries/ml` provides `Multiclass.OneVsRestClassifier`, `Multiclass.OneVsOneClassifier`, and the tie-breaking helper `Multiclass.ovrDecisionFunction` in pure TypeScript for browsers and Node.js.
 
 Both wrappers extend `ClassifierBase`, clone the prototype estimator per subproblem without mutating it, support nested `estimator__param` addressing in `setParams()` (making them tunable inside `GridSearchCV` and [`Pipeline`](/docs/apis/pipeline/index.html.md)), and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, OneVsRestClassifier and OneVsOneClassifier on the same classes, powered by @kanaries/ml. Choose how many classes there are, how they are arranged and which binary classifier is wrapped. See the regions of both strategies side by side, how many binary models each one trains, where the two disagree and how many held-out points each gets right. [Open the HTML page](https://ml.kanaries.net/docs/apis/multiclass).
 
 ## Quick start example
 
@@ -9168,6 +9312,8 @@ During inference (`predict` / `predictProba`), each link feeds its predicted out
 ## JavaScript implementation
 
 `MultiOutput.ClassifierChain` accepts any registered single-output `@kanaries/ml` classifier (such as `Bayes.GaussianNB`, `Linear.LogisticRegression`, or `Tree.DecisionTreeClassifier`), runs synchronously in browsers and Node.js, supports explicit or `'random'` seeded ordering, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, ClassifierChain and independent classifiers, powered by @kanaries/ml. One label depends on the other. Compare how often a chain and two independent LogisticRegression models get both labels right on 400 new samples, then reverse the order of the chain. [Open the HTML page](https://ml.kanaries.net/docs/apis/multioutput/classifierChain).
 
 ## Quick start example
 
@@ -9405,6 +9551,8 @@ This algorithm is especially useful when:
 
 Because the tree lives in the same runtime as your scoring or UI logic, you can build neighbor-based features and interactive search experiences without shipping requests to a Python service.
 
+> The HTML version includes an interactive demo, BallTree against a brute force scan, powered by @kanaries/ml. Search 20,000 points with BallTree and with a plain scan, and compare the neighbors and the time. Then add features to see when the tree stops being faster, or switch to the Manhattan distance. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/ballTree).
+
 ## Quick start
 
 ### BallTree: Python and JavaScript / TypeScript
@@ -9574,6 +9722,8 @@ This algorithm is especially useful when:
 @kanaries/ml exposes KD Tree in JavaScript for spatial indexing and repeated nearest-neighbor lookup in products that already operate in TypeScript. This is useful for search, recommendation, and geometry-heavy applications that want query acceleration without moving indexing logic out of the JS stack.
 
 KD Tree is particularly practical when the data is reasonably low-dimensional and query latency matters more than one-time build cost.
+
+> The HTML version includes an interactive demo, KDTree against a brute force scan, powered by @kanaries/ml. Search 20,000 points with KDTree and with a plain scan, and compare the neighbors and the time. Then add features to see when the tree stops being faster, or count the points within a radius. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/kdTree).
 
 ## Quick start
 
@@ -9773,6 +9923,8 @@ This algorithm is especially useful when:
 
 In web products, KNN is often useful for prototypes and medium-sized datasets where it is more important to stay flexible than to train a compact parametric model.
 
+> The HTML version includes an interactive KNN map. You can draw labeled points, move a query, and compare k, distance metrics, and vote weights. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/knn).
+
 ## Quick start
 
 ### KNearestNeighbors: Python and JavaScript / TypeScript
@@ -9895,6 +10047,8 @@ LOF solves a classic failure mode of global anomaly detectors: when a dataset co
 - **Outlier detection (`novelty: false`, default)**: call `fitPredict(X)` to flag anomalies inside the training batch itself (`1` = inlier, `-1` = outlier).
 - **Novelty detection (`novelty: true`)**: call `fit(XClean)` on normal data, then call `predict(XNew)`, `decisionFunction(XNew)`, or `scoreSamples(XNew)` on unseen production rows—and serialize the fitted detector with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Local Outlier Factor on clusters of different density, powered by @kanaries/ml. Change the neighborhood size and the contamination, add your own points, and see which observations LOF flags. Switch to Isolation Forest or Elliptic Envelope to compare detectors on the same data. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/localOutlierFactor).
+
 ## Quick start example
 
 ```ts
@@ -9982,6 +10136,12 @@ Because prediction only computes distances against `K` class centroids instead o
 
 `@kanaries/ml` provides `Neighbors.NearestCentroid` in pure TypeScript for browser and Node.js applications. It supports all distance metrics in `Metrics.Distance` (including `'euclidean'`, `'manhattan'`, `'cosine'`, and Minkowski `p`), composes inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes into compact JSON payloads via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Nearest centroid decision boundary
+
+The two large marks are everything the fitted model keeps. The boundary lies halfway between them, whatever the shape of the clouds. Add points to pull a center, or select Linear Discriminant Analysis to see a line that takes the stretch of the clouds into account.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/nearestCentroid).
+
 ## Quick start example
 
 ```ts
@@ -10056,6 +10216,8 @@ It powers similarity search, client-side embedding lookup, near-duplicate detect
 ## JavaScript implementation
 
 `Neighbors.NearestNeighbors` in `@kanaries/ml` provides scikit-learn's `fit`, `kneighbors`, and `radiusNeighbors` API in pure TypeScript for browser and Node.js environments. You can pick `'brute'`, `'kdTree'`, `'ballTree'`, or `'auto'` indexing; when serialized with `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md), only the reference matrix and parameters are stored and spatial trees rebuild safely on load.
+
+> The HTML version includes an interactive demo, Run a NearestNeighbors search, powered by @kanaries/ml. Edit a small table of drinks and find the most similar ones, compare the brute, kdTree and ballTree algorithms on 1,000 points, or list all neighbors within a radius. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/nearestNeighbors).
 
 ## Quick start
 
@@ -10145,6 +10307,12 @@ This distinction matters in unevenly sampled feature spaces:
 ## JavaScript implementation
 
 `@kanaries/ml` provides `Neighbors.RadiusNeighborsClassifier` in pure TypeScript for browser and Node.js apps with `'uniform'` or `'distance'` voting, configurable `Metrics.Distance` metrics, explicit `outlierLabel` handling, [`Pipeline`](/docs/apis/pipeline/index.html.md) support, and JSON persistence via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+## Radius neighbors decision map
+
+Blank areas have no training point within `radius`, so the model returns `outlierLabel` there. Raise the radius to fill the map, and watch the held-out accuracy to see when the vote starts to mix the two moons.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/neighbors/radiusNeighborsClassifier).
 
 ## Quick start example
 
@@ -10316,6 +10484,8 @@ This algorithm is especially useful when:
 
 Because RBMs are usually part of a broader preprocessing or exploration pipeline, keeping them in JS makes it easier to chain transformation, visualization, and downstream modeling in one place.
 
+> The HTML version includes an interactive demo, What the hidden units of a BernoulliRBM learn, powered by @kanaries/ml. Train two hidden units on noisy copies of two bit patterns and see that their probabilities separate the patterns without labels. Then damage a pattern and let the model reconstruct it. [Open the HTML page](https://ml.kanaries.net/docs/apis/neural_network/bernoulliRBM).
+
 ## Quick start
 
 ### BernoulliRBM: Python and JavaScript / TypeScript
@@ -10415,7 +10585,7 @@ This module is a strong fit when:
 
 `@kanaries/ml` implements `MLPClassifier`, `MLPRegressor`, and `BernoulliRBM` in pure TypeScript under the `NeuralNetwork` namespace. Both MLP estimators follow scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, `relu` / `tanh` / `logistic` / `identity` activations, L2 regularization `alpha`, and optional early stopping) and work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md).
 
-If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
+If you need GPU-accelerated CNNs, vision transformers, or large embedding models, use TensorFlow\.js or ONNX Runtime Web and pair their embeddings with `@kanaries/ml` for fast downstream tabular modeling.
 
 ## Quick navigation
 
@@ -10464,6 +10634,12 @@ An MLP classifier is a strong fit when:
 `@kanaries/ml` ships a pure TypeScript implementation of `MLPClassifier` under the `NeuralNetwork` namespace that runs in browsers, Node.js, and serverless edge runtimes with zero native dependencies. It mirrors scikit-learn's stochastic training path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight regularization `alpha`, learning-rate schedules, and early stopping) while integrating cleanly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`toJSON()` / `loadModel()`](/docs/apis/serialization/index.html.md).
 
 Always standardize continuous input features with `utils.Preprocessing.StandardScaler` before fitting `MLPClassifier` so gradients stay well-conditioned across columns of different magnitudes.
+
+## MLP decision boundary
+
+Set one hidden unit to get a straight line on the two moons, then add units and watch the boundary bend. Leave the epoch limit at 300: the hatched area, where the network is less than 75% sure, stays narrow even far from the training points.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/neural_network/mlpClassifier).
 
 ## Quick start
 
@@ -10603,6 +10779,12 @@ An MLP regressor is well suited when:
 
 Because gradient-based networks are sensitive to feature scale, wrap `MLPRegressor` behind `utils.Preprocessing.StandardScaler` in a [`Pipeline`](/docs/apis/pipeline/index.html.md) whenever input columns have different units or ranges.
 
+## Interactive MLPRegressor playground
+
+Change the number of hidden units and the activation, and watch one hidden layer of `NeuralNetwork.MLPRegressor` fit the points again. The metrics show how many epochs the training took.
+
+> The HTML version includes an interactive Multi-Layer Perceptron Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/neural_network/mlpRegressor).
+
 ## Quick start
 
 ### MLPRegressor: Python and JavaScript / TypeScript
@@ -10727,6 +10909,8 @@ Real-world tabular datasets rarely treat every column the same way. Some columns
 
 Because `ColumnTransformer` extends `BaseEstimator`, it supports `getParams()`, nested `name__param` updates via `setParams()`, deep `clone()`, and full JSON serialization via `toJSON()` and [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, From input columns to output columns, powered by @kanaries/ml. Choose a transformer for each column of a small customer table, or leave a column to the remainder, and see which output columns it turns into, in what order, and how a new row is transformed. [Open the HTML page](https://ml.kanaries.net/docs/apis/pipeline/column-transformer).
+
 ## Quick start example
 
 ```ts
@@ -10847,6 +11031,8 @@ Sometimes a single feature representation is not enough for a downstream model: 
 `@kanaries/ml` exports `FeatureUnion` at the root (`import { FeatureUnion } from '@kanaries/ml'`) and under `MLPipeline`. It extends `BaseEstimator`, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), supports `name__param` parameter routing in `setParams()`, and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
 In browser and Node.js applications, `FeatureUnion` keeps multi-view feature engineering deterministic and declarative—avoiding manual array slicing and concatenation bugs when serving predictions.
+
+> The HTML version includes an interactive demo, PCA and SelectKBest side by side, powered by @kanaries/ml. One signal is spread over 12 columns, another sits in a single column. Move the signal between them and compare a model on PCA components, on the columns SelectKBest picks and on the union of both, with every output column labeled by its branch. [Open the HTML page](https://ml.kanaries.net/docs/apis/pipeline/feature-union).
 
 ## Quick start example
 
@@ -10981,6 +11167,8 @@ Pipelines are essential whenever your workflow includes:
 `@kanaries/ml` exports `Pipeline`, `makePipeline`, `ColumnTransformer`, and `FeatureUnion` at both the top level (`import { Pipeline, makePipeline } from '@kanaries/ml'`) and under the `MLPipeline` namespace (`import { MLPipeline } from '@kanaries/ml'`).
 
 Because `Pipeline` extends `BaseEstimator` and runs in pure TypeScript with zero native bindings, you can train and serve multi-step tabular or text workflows directly inside browser tabs, Web Workers, Node.js APIs, and edge runtimes. TypeScript preserves step tuple types (`Pipeline<const TSteps>`), so calling `transform()` on a transformer-only pipeline infers the final step's output type automatically.
+
+> The HTML version includes an interactive demo, Cross-validation with a step outside the Pipeline, powered by @kanaries/ml. The features are pure noise by default, so no model can beat a coin flip, yet selecting the best ones on all rows before cross-validation reports a high accuracy. Change the number of features or the step that is left outside the Pipeline, and compare with the same steps fitted inside each fold. [Open the HTML page](https://ml.kanaries.net/docs/apis/pipeline).
 
 ## Quick start example
 
@@ -11137,6 +11325,8 @@ Computing an exact SVD or [PCA](/docs/apis/decomposition/pca.md) on thousands of
 
 Both estimators live under `import { RandomProjection } from '@kanaries/ml'` in pure TypeScript for browsers and Node.js. Fitting is near-instantaneous because no eigendecomposition is required, deterministic `randomState` seeds guarantee reproducible projections, and fitted `components` serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Pairwise distances after a random projection, powered by @kanaries/ml. Project 30 rows from 500 features to a few random components and compare every pairwise distance before and after. Switch between GaussianRandomProjection and SparseRandomProjection and see how many components nComponents: 'auto' picks for a tolerance. [Open the HTML page](https://ml.kanaries.net/docs/apis/random_projection).
+
 ## Quick start
 
 ```ts
@@ -11269,6 +11459,8 @@ This algorithm is especially useful when:
 
 Keeping the algorithm in JS makes it easier to combine labeling interfaces, graph construction, and model-assisted annotation inside one product experience.
 
+> The HTML version includes an interactive demo, LabelPropagation from a few labeled points, powered by @kanaries/ml. Choose how many points are labeled, how the similarity graph is built and how many steps the labels may travel. Compare the result on the unlabeled points with a classifier that sees only the labeled ones. [Open the HTML page](https://ml.kanaries.net/docs/apis/semi_supervised/labelPropagation).
+
 ## Quick start
 
 ### LabelPropagation: Python and JavaScript / TypeScript
@@ -11376,6 +11568,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Label Spreading in JavaScript for semi-supervised problems where you want a smoother, regularized alternative to raw label propagation. That is useful for annotation tools and partially labeled datasets where graph-based learning should be robust to noisy neighborhoods.
 
 Because the implementation runs in JS, teams can connect interactive labeling workflows, similarity features, and propagation-based learning without a separate Python service layer.
+
+> The HTML version includes an interactive demo, LabelSpreading with a wrong label, powered by @kanaries/ml. Give up to three of the labeled points the wrong class and change alpha, the share that a point takes from its neighbors. See when LabelSpreading overrules the wrong labels that LabelPropagation keeps fixed. [Open the HTML page](https://ml.kanaries.net/docs/apis/semi_supervised/labelSpreading).
 
 ## Quick start
 
@@ -11485,6 +11679,8 @@ Self-training works best when your base classifier's probabilities are reasonabl
 
 `SemiSupervised.SelfTrainingClassifier` wraps any registered `@kanaries/ml` classifier exposing `predictProba()` in pure TypeScript for browser and Node.js workflows. Unlabeled targets follow scikit-learn's `-1` sentinel convention, and the fitted meta-estimator serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, SelfTrainingClassifier round by round, powered by @kanaries/ml. Set the confidence that a prediction needs to become a pseudo-label and see how many points each round adds and how many of those labels are right. The panel next to it shows the same classifier trained on the labeled points only. [Open the HTML page](https://ml.kanaries.net/docs/apis/semi_supervised/selfTrainingClassifier).
+
 ## Quick start example
 
 ```ts
@@ -11582,6 +11778,8 @@ Every contract estimator in `@kanaries/ml` extends `Base.BaseEstimator` and ship
 - `EstimatorClass.fromJSON(json)` provides a type-safe static revival helper that verifies the deserialized instance matches the expected class.
 
 Non-JSON JavaScript types used inside fitted states—such as `Float64Array`, `Int32Array`, `Map`, `Set`, `NaN`, `Infinity`, `-Infinity`, and `-0`—are encoded cleanly with tagged envelopes and restored faithfully on load. Prototype-polluting keys (`__proto__`, `constructor`, `prototype`) are explicitly rejected during deserialization.
+
+> The HTML version includes an interactive demo, Save a model as JSON and load it again, powered by @kanaries/ml. Fit a pipeline, turn it into JSON, load it back, and check that every prediction is equal. Other examples compare the file size of three models and print the contents of a saved scaler. [Open the HTML page](https://ml.kanaries.net/docs/apis/serialization).
 
 ## Quick start example
 
@@ -11769,6 +11967,12 @@ This algorithm is especially useful when:
 @kanaries/ml includes Linear SVC in JavaScript for classification tasks that need margin-based decision boundaries but still want the simplicity of a linear model. This is useful for TypeScript services and browser tools working with high-dimensional but still relatively lightweight feature vectors.
 
 Because it stays in the JS runtime, teams can integrate feature extraction, decision logic, and linear classification into the same application layer without additional serving infrastructure.
+
+## Linear SVC decision boundary
+
+Circled points lie inside the margin or on the wrong side, and only they add loss. With `C` at 1, add two or three class 1 points in the lower right corner, far on their own side. They get no circle, and the boundary hardly moves. Select Ridge Classifier with the same points to see a line that they do pull.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/svm/LinearSVC).
 
 ## Quick start
 
@@ -11992,6 +12196,12 @@ Feasibility constraint: `nu` must satisfy `nu <= 2 * min(n+, n-) / n` for every 
 
 Keeping NuSVC in the same TypeScript runtime also makes it easier to compare linear and kernel SVM variants inside one application stack.
 
+## NuSVC decision boundary
+
+With the RBF kernel, raise `nu` on the two moons and count the circled support vectors: their share of the training points stays at or above `nu`. Switch the kernel to linear to see the curve disappear.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/svm/NuSVC).
+
 ## Quick start
 
 ### NuSVC: Python and JavaScript / TypeScript
@@ -12178,7 +12388,7 @@ constructor(props: SVCProps = {})
 
 - `C` (number, default `1`): regularization strength, inversely proportional to the margin softness
 - `kernel` ('linear' | 'rbf' | 'poly' | 'sigmoid', default `'rbf'`): kernel type
-- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n_features x Var(X)), `'auto'` = 1 / n_features
+- `gamma` (number | 'scale' | 'auto', default `'scale'`): kernel coefficient for `rbf`, `poly`, and `sigmoid`; `'scale'` = 1 / (n\_features x Var(X)), `'auto'` = 1 / n\_features
 - `degree` (number, default `3`): degree of the polynomial kernel
 - `coef0` (number, default `0`): independent term of the `poly` and `sigmoid` kernels
 - `tol` (number, default `1e-3`): KKT-violation tolerance for SMO convergence
@@ -12304,7 +12514,7 @@ The classifier follows CART/sklearn split semantics:
 
 - **Criterion:** `gini` or `entropy` impurity, chosen via `criterion`.
 - **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values, and the convention is `x <= threshold` goes left (sklearn's convention).
-- **max_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
 - **Non-separable samples:** when no feature separates the samples in a node (for example duplicate rows with conflicting labels), the node becomes a leaf that predicts the majority class rather than creating empty children.
 
 ### Methods
@@ -12423,7 +12633,7 @@ The regressor follows CART/sklearn split semantics:
 
 - **Split criterion:** each candidate split minimizes the weighted sum of squared errors `n_l * var_l + n_r * var_r` (evaluated with a sorted prefix-sum scan), not the unweighted variance sum.
 - **Thresholds:** candidate thresholds are the midpoints of adjacent unique feature values (computed overflow-safe as `a/2 + b/2`), and the convention is `x <= threshold` goes left (sklearn's convention).
-- **max_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
+- **max\_depth:** enforced while building so leaves sit at depth `== max_depth` (sklearn semantics), instead of truncating the tree at predict time.
 
 ### Methods
 
@@ -12733,6 +12943,8 @@ Standard scaling and one-hot encoding break down on three common tabular feature
 
 `@kanaries/ml` exports `utils.SplineTransformer`, `utils.TargetEncoder`, and `utils.MultiLabelBinarizer` in pure TypeScript for browser and Node.js pipelines. All three integrate seamlessly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Spline features for a curve, target encoding for categories, powered by @kanaries/ml. Change the knots and the degree of SplineTransformer to see how a linear model follows a curve. Switch to TargetEncoder to see why encoding the training rows with their own targets finds a relation that is not there. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/advancedPreprocessing).
+
 ## Quick start
 
 ```ts
@@ -12877,6 +13089,8 @@ Standard random K-Fold and train/test splits silently leak information whenever 
 
 `@kanaries/ml` provides both splitters under `utils.ModelSelection` in pure TypeScript for browser and Node.js evaluation pipelines, supporting string or numeric group identifiers and deterministic `randomState` seeds. To see entity leakage side-by-side against `KFold` and `StratifiedKFold` on repeated-entity timelines, explore the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
 
+> The HTML version includes an interactive split visualizer. You can compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit, and check each fold for class drift and leakage. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/groupSplitters).
+
 ## Quick start example
 
 ```ts
@@ -13016,6 +13230,8 @@ Accuracy metrics tell you *how well* a model performs, but product teams, audito
 
 `@kanaries/ml` exposes `utils.permutationImportance` and `utils.partialDependence` in pure TypeScript for browser dashboards and Node.js analytics jobs—making it straightforward to render live feature-importance bar charts and PDP response curves alongside client-side models.
 
+> The HTML version includes an interactive demo, Importance and partial dependence against a known function, powered by @kanaries/ml. The target is 2 · x1 + 1.5 · x2² plus noise, and x3 has no effect. Compare what permutation importance and the partial dependence curve say about a random forest, gradient boosting and a straight-line model that cannot learn x2². [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/inspection).
+
 ## Quick start
 
 ```ts
@@ -13088,6 +13304,8 @@ Model selection utilities estimate model quality across data splits and search o
 ## JavaScript implementation
 
 `@kanaries/ml` exports these helpers under `utils.ModelSelection`, enabling cross-validation workflows inside browser analysis tools and Node.js services. To visually compare `KFold`, `StratifiedKFold`, `GroupKFold`, `StratifiedGroupKFold`, `GroupShuffleSplit`, and `TimeSeriesSplit` fold-by-fold—and audit class drift, entity leakage, and temporal lookahead—open the interactive [Cross-Validation Split Visualizer](/playground/cross-validation).
+
+> The HTML version includes an interactive split visualizer. You can compare KFold, StratifiedKFold, GroupKFold, StratifiedGroupKFold, GroupShuffleSplit, and TimeSeriesSplit, and check each fold for class drift and leakage. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/modelSelection).
 
 ## Quick start example
 
@@ -13221,6 +13439,8 @@ Raw tabular inputs rarely enter a machine learning estimator unchanged. Distance
 
 All scalers, normalizers, encoders, `SimpleImputer`, `VarianceThreshold`, and `SelectKBest` live under `import { utils } from '@kanaries/ml'` in pure TypeScript for browser and Node.js runtimes, and serialize cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, What scaling does to k-nearest neighbors, powered by @kanaries/ml. Monthly income in dollars and age in years, with one wrong income in the training data. Choose a scaler, move the wrong value, and compare the picture that a distance sees with the accuracy of KNearestNeighbors on new customers. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/preprocessing).
+
 ## Quick start example
 
 ```ts
@@ -13301,6 +13521,8 @@ Because `trainTestSplit` accepts a deterministic `randomState` seed, experiments
 ## JavaScript implementation
 
 `@kanaries/ml` exports generic sampling helpers under `utils.Sampling`. Because both helpers operate on generic TypeScript arrays (`X[]`, `Y[]`), you can split raw `string[]` text corpora, structured objects, or numeric `number[][]` matrices with full type preservation.
+
+> The HTML version includes an interactive demo, Which rows trainTestSplit holds out, powered by @kanaries/ml. Split 60 rows that are sorted by class with different test sizes and seeds, turn shuffling off, and see how much the accuracy on the test rows depends on the split. Switch to std to draw random subsets of an array. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/sampling).
 
 ## Quick start example
 
@@ -13389,6 +13611,8 @@ Decision trees, split-quality diagnostics, and exploratory data checks all rely 
 ## JavaScript implementation
 
 `@kanaries/ml` exposes these zero-dependency helpers under `utils.Stat` for both browser and Node.js codebases, so custom tree diagnostics, interactive educational demos, and data-profiling panels can share the same tested math routines used internally by the library.
+
+> The HTML version includes an interactive demo, Entropy and Gini impurity of a split, mean and mode of a list, powered by @kanaries/ml. Edit the class counts of two child nodes and read the information gain from the entropy or Gini curve. Switch to mean and mode to type your own numbers and see how far one extreme value moves each of them. [Open the HTML page](https://ml.kanaries.net/docs/apis/utils/stat).
 
 ## Quick start example
 
@@ -13844,7 +14068,7 @@ description: "Compare @kanaries/ml, TensorFlow.js, scikit.js, and Pyodide for br
 canonical_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison"
 markdown_url: "https://ml.kanaries.net/docs/guides/javascript-ml-libraries-comparison.md"
 ---
-# JS ML Libraries vs TensorFlow.js & Pyodide
+# JS ML Libraries vs TensorFlow\.js & Pyodide
 
 ## Why choosing the right JavaScript ML runtime matters
 
@@ -13856,20 +14080,20 @@ Picking the wrong runtime usually leads to one of three costly mistakes:
 - Trying to hand-build **decision trees, Isolation Forest, DBSCAN, or TF-IDF pipelines** on top of a neural-network tensor framework that was never designed for tree splits or sparse CSR text matrices.
 - Relying on native C++ Node.js bindings (`node-gyp`) that fail to install on ARM laptops, break in Cloudflare Workers / Vercel Edge, and cannot run in the browser at all.
 
-This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
+This guide gives a candid, engineering-level comparison of **`@kanaries/ml`**, **TensorFlow\.js**, **scikit.js**, and **Pyodide** so you can pick the right tool—or combine them cleanly.
 
 ## Side-by-side comparison matrix
 
-| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow.js (`@tensorflow/tfjs`)                                    | `scikitjs`                                                     | Pyodide (CPython + scikit-learn in WASM)                                       |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
-| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
-| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                               | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
-| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                           | Impractical for standard edge memory & cold-start budgets                      |
-| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn           | Complete scikit-learn coverage                                                 |
-| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                        | Complete scikit-learn pipelines                                                |
-| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                           | `pickle` / `joblib` inside WASM virtual filesystem                             |
-| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow.js backend                                          | Single-threaded WASM CPU                                                       |
+| Dimension                                                                                   | `@kanaries/ml`                                                              | TensorFlow\.js (`@tensorflow/tfjs`)                                   | `scikitjs`                                                      | Pyodide (CPython + scikit-learn in WASM)                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Primary strength**                                                                        | Classical tabular ML, clustering, anomaly detection, text TF-IDF, pipelines | Deep learning, CNNs, embeddings, WebGL/WebGPU tensor ops              | Thin TensorFlow\.js wrapper over a subset of sklearn estimators | Full Python `scikit-learn` / `numpy` / `scipy` compatibility in browser        |
+| **Runtime architecture**                                                                    | Pure TypeScript, zero native binaries                                       | JS + WebGL / WebGPU / WASM / native C++ (`tfjs-node`)                 | Requires TensorFlow\.js tensor backend                          | Full WebAssembly CPython interpreter + wheel loader                            |
+| **Typical cold-start & payload**                                                            | Tens to low hundreds of KB (tree-shakeable ESM)                             | \~1–4 MB JS + backend shaders/WASM                                    | TF.js payload + wrapper overhead                                | \~15–40+ MB WASM + `numpy`/`scipy`/`scikit-learn` wheels; multi-second startup |
+| **Edge runtimes (Cloudflare Workers / Vercel Edge)**                                        | Runs natively (pure JS/TS, no native addons)                                | Limited (no WebGL/WebGPU; CPU backend or custom WASM only)            | Limited by TF.js backend constraints                            | Impractical for standard edge memory & cold-start budgets                      |
+| **Classical estimators (Trees, Forests, SVM, GMM, HDBSCAN, IsolationForest, LOF, LDA/QDA)** | Broad native coverage (35+ modules)                                         | Not built-in (neural layers & tensors only)                           | Partial subset; maintenance lags behind core sklearn            | Complete scikit-learn coverage                                                 |
+| **Composable `Pipeline` & `ColumnTransformer`**                                             | Native (`Pipeline`, `ColumnTransformer`, `FeatureUnion`)                    | Keras `Sequential`/Functional layers (tensors, not tabular pipelines) | Partial                                                         | Complete scikit-learn pipelines                                                |
+| **Model persistence**                                                                       | Built-in portable JSON (`toJSON()` / `loadModel()`)                         | `model.json` + binary weight shards                                   | TF.js / custom state                                            | `pickle` / `joblib` inside WASM virtual filesystem                             |
+| **Best hardware accelerator**                                                               | Single-threaded JS / Web Workers                                            | GPU (WebGL / WebGPU / CUDA in Node)                                   | TensorFlow\.js backend                                          | Single-threaded WASM CPU                                                       |
 
 ## When to choose each library
 
@@ -13883,15 +14107,15 @@ Choose `@kanaries/ml` when you need:
 - **Tiny cold starts in Node.js & Edge functions**: load a trained [`Pipeline`](/docs/apis/pipeline/index.html.md) JSON artifact with [`loadModel()`](/docs/apis/serialization/index.html.md) in sub-millisecond time inside Cloudflare Workers, Vercel Edge, or AWS Lambda without Python sidecars.
 - **Full tabular ML ergonomics in TypeScript**: combine [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md), [`IterativeImputer`](/docs/apis/impute/iterativeImputer.md), [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md), [`CSRMatrix`](/docs/apis/data/index.html.md), [`CalibratedClassifierCV`](/docs/apis/calibration/index.html.md), and [`Metrics`](/docs/apis/metrics/index.html.md) with strong static typing.
 
-### 2. Choose TensorFlow.js (or ONNX Runtime Web) for neural networks & GPU inference
+### 2. Choose TensorFlow\.js (or ONNX Runtime Web) for neural networks & GPU inference
 
-If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
+If your problem involves **vision (CNNs), audio spectrograms, transformer embeddings, or custom autodiff neural networks**, GPU matrix multiplication is non-negotiable. TensorFlow\.js (with WebGL/WebGPU backends) or `onnxruntime-web` will outperform pure-JavaScript CPU loops by orders of magnitude on dense tensor workloads.
 
-A very common hybrid architecture uses **TensorFlow.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
+A very common hybrid architecture uses **TensorFlow\.js / ONNX** to compute dense embeddings and **`@kanaries/ml`** to run fast downstream clustering ([`Clusters.EMeans`](/docs/apis/clusters/eMeans.md), [`Clusters.HDBSCAN`](/docs/apis/clusters/hdbscan.md)), projection ([`Decomposition.PCA`](/docs/apis/decomposition/pca.md)), or anomaly scoring ([`Ensemble.IsolationForest`](/docs/apis/ensemble/iforest.md)) over those embeddings right in the browser.
 
-### 3. Choose `scikitjs` only if you are already standardized on TensorFlow.js tensors
+### 3. Choose `scikitjs` only if you are already standardized on TensorFlow\.js tensors
 
-`scikitjs` wraps TensorFlow.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
+`scikitjs` wraps TensorFlow\.js tensors with familiar scikit-learn method names. If your pipeline already lives exclusively inside `tf.Tensor` objects and you only need a small subset of basic estimators, it can bridge the gap. However, carrying the full TensorFlow\.js runtime (and manual tensor memory disposal via `tf.tidy()`) is unnecessary overhead for plain `number[][]` tabular arrays, tree ensembles, sparse text, or serverless edge functions.
 
 ### 4. Choose Pyodide when you need verbatim Python notebooks in the browser
 
@@ -13926,7 +14150,7 @@ console.log({ preds, accuracy: Metrics.accuracyScore([0, 1], preds) });
 
 ## Summary decision checklist
 
-1. **Deep learning / vision / GPU tensors?** → TensorFlow.js or ONNX Runtime Web.
+1. **Deep learning / vision / GPU tensors?** → TensorFlow\.js or ONNX Runtime Web.
 2. **In-browser Python IDE / exact CPython scientific stack?** → Pyodide.
 3. **Classical tabular ML, clustering, anomaly detection, TF-IDF, or lightweight Edge/Web Worker inference in TypeScript?** → `@kanaries/ml`.
 
@@ -13979,7 +14203,7 @@ See the complete lookup table in [scikit-learn Equivalents in JS & TypeScript](/
 
 Notice the two primary syntactic shifts when porting from Python to TypeScript:
 
-1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
+1. **Options objects & camelCase**: most newer estimators use camelCase props (`maxIter`, `randomState`, `nEstimators`) inside a single options object (check individual API pages for legacy snake\_case props such as `KMeans` `n_clusters` or `IsolationForest` `tree_num`).
 2. **Numeric column indices**: `ColumnTransformer` selects slices by zero-based column indices (`number[]`) over numeric `number[][]` matrices rather than pandas DataFrame column name strings. Keep a small `COLUMNS` constant map in TypeScript so feature ordering stays self-documenting and type-safe.
 
 ### End-to-End Tabular Pipeline: Python vs TypeScript: Python and JavaScript / TypeScript

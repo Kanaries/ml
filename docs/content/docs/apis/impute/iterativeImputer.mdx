@@ -4,6 +4,7 @@ description: Impute missing NaN features using multivariate round-robin regressi
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Because it exploits cross-column correlations, `IterativeImputer` preserves cova
 ## JavaScript implementation
 
 `Impute.IterativeImputer` runs in pure TypeScript across browsers and Node.js. It defaults to lightly regularized `RidgeRegression` and accepts any registered `@kanaries/ml` regressor via `estimator` (such as [`Linear.BayesianRidge`](/docs/apis/linear/bayesianRegressors) or [`Ensemble.ExtraTreesRegressor`](/docs/apis/ensemble/extraTreesRegressor) for non-linear relationships). It records its fitted `imputationSequence` so `transform(XTest)` replays the exact learned predictors without peeking at test labels, and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="iterative-imputer" />
 
 ## Quick start example
 

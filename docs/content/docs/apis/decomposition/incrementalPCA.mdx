@@ -4,6 +4,7 @@ description: Run streaming out-of-core PCA one batch at a time in JavaScript and
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Standard [PCA](/docs/apis/decomposition/pca) loads the entire centered feature m
 ## JavaScript implementation
 
 `Decomposition.IncrementalPCA` in `@kanaries/ml` implements Ross et al.'s mean-corrected incremental SVD update (matching `sklearn.decomposition.IncrementalPCA`) in pure TypeScript. You can stream arbitrary chunks manually with chained `partialFit(batch)` calls, or pass a full matrix to `fit(X)` and let `batchSize` chunk it automatically. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="incremental-pca" />
 
 ## Quick start example
 

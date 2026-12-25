@@ -3,6 +3,8 @@ title: RBFSampler Random Fourier Features in JavaScript
 description: Approximate RBF kernels with random Fourier features in JavaScript and TypeScript using RBFSampler in @kanaries/ml for dense or sparse linear models.
 ---
 
+import { RegressionPlayground } from '@/components/demo/lazyPlaygrounds';
+
 # Random Fourier features in JavaScript
 
 A linear classifier can learn a curved boundary if its input features already encode nonlinear relationships. `RBFSampler` creates such features by projecting each sample onto random directions and applying a cosine. The dot product of two transformed samples approximates their Gaussian radial basis function (RBF) kernel value. Samples close together in the original feature space tend to get a larger value.
@@ -10,6 +12,12 @@ A linear classifier can learn a curved boundary if its input features already en
 ## Using RBFSampler in JavaScript
 
 Use `Kernel.RBFSampler` in a browser or Node.js pipeline when you need a nonlinear decision boundary and want to choose the feature width before fitting. With a fixed width, adding more training rows leaves the size of the fitted random feature map unchanged. Fit the sampler once and reuse it for new observations so every row is represented in the same coordinates.
+
+## Interactive random Fourier features playground
+
+The solid line is `Linear.Ridge` on `Kernel.RBFSampler` features, and the dashed line is the exact `Kernel.KernelRidge` fit with the same RBF kernel. Change the number of components, one per random feature, and compare the gap between the two lines.
+
+<RegressionPlayground algorithm="rbfSampler" />
 
 ## Quick start
 

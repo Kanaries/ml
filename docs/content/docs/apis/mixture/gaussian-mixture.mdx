@@ -4,6 +4,7 @@ description: Run Expectation-Maximization Gaussian Mixture Models in JavaScript 
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -18,6 +19,8 @@ GMMs shine when clusters vary in spread or orientation, when observations sit in
 ## JavaScript implementation
 
 `Mixture.GaussianMixture` in `@kanaries/ml` mirrors `sklearn.mixture.GaussianMixture` with camelCase options and zero native dependencies. Because all E-step log-densities and Cholesky decompositions execute in pure TypeScript, you can fit GMMs directly in browser data-exploration apps, Web Workers, or Node.js analytics services—and export fitted models via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="gaussian-mixture" />
 
 ## Quick start example
 

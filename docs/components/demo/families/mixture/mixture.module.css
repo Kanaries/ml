@@ -1,0 +1,26 @@
+.tag { font-size: 26px; }
+/* On a phone a full-width plot is drawn at half size too. */
+@container (max-width: 26rem) {
+  .wide svg text { font-size: 16px; }
+  .wide svg .tag { font-size: 24px; }
+}
+.tag {
+  fill: var(--color-fd-foreground);
+  stroke: var(--color-fd-background);
+  stroke-width: 4px;
+  paint-order: stroke;
+  font: 700 15px ui-sans-serif, system-ui, sans-serif;
+}
+.bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 0.55rem;
+  margin-top: 0.55rem;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+.bars > div { display: contents; }
+.bars span:last-child { text-align: right; }
+.track { height: 0.6rem; border-radius: 0.2rem; background: var(--color-fd-muted); }
+.track i { display: block; height: 100%; border-radius: inherit; background: currentColor; }

@@ -85,6 +85,8 @@ This algorithm is especially useful when:
 
 Because MDS often feeds directly into charts and exploratory interfaces, keeping it inside the JS layer is especially practical for frontend-heavy products.
 
+> The HTML version includes an interactive demo, Classical MDS and its Shepard plot, powered by @kanaries/ml. Give MDS a table of straight-line, Manhattan or along-the-sheet distances and choose the dimensions of the map. The Shepard plot and the stress show which distances the map keeps, compared with PCA. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/MDS).
+
 ## Quick start
 
 ### MDS: Python and JavaScript / TypeScript
@@ -188,6 +190,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Locally Linear Embedding in JavaScript for teams working on non-linear visualization or manifold-aware preprocessing inside browser and Node.js applications. This is useful when you want local neighborhood structure to survive dimensionality reduction better than it would with a linear method like PCA.
 
 Running LLE in the JS stack is particularly helpful for interactive data tools where embeddings feed directly into frontend plots or exploratory workflows.
+
+> The HTML version includes an interactive demo, Neighborhood size in Locally Linear Embedding, powered by @kanaries/ml. LLE opens a bent band as long as no neighbors reach across its gap. Change the neighbor count and the regularization, follow one sample and its neighbors, and see how much of the true position the map keeps, next to Isomap and PCA. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/lle).
 
 ## Quick start
 
@@ -309,6 +313,8 @@ This algorithm is especially useful when:
 
 Because t-SNE is usually an exploratory visualization method rather than a serving-time model, keeping it inside the JS experience can make experimentation much faster for product teams.
 
+> The HTML version includes an interactive demo, t-SNE map of ten-dimensional groups, powered by @kanaries/ml. Change the perplexity and step through the iterations to see how the map forms. A table compares group widths and distances in the data with those in the map, which t-SNE does not preserve. A second dataset has no groups at all. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/tsne).
+
 ## Quick start
 
 ### TSNE: Python and JavaScript / TypeScript
@@ -414,6 +420,8 @@ This algorithm is especially useful when:
 
 Because many spectral workflows are exploratory, having the implementation in the same browser or Node.js runtime simplifies iteration and integration with charts.
 
+> The HTML version includes an interactive demo, Separate rings with the first spectral component, powered by @kanaries/ml. See the neighbor graph of two rings or half moons, colored by the first component of SpectralEmbedding. Change the neighbor count and the noise, and count the edges between the shapes to see when the split holds. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/spectralEmbedding).
+
 ## Quick start
 
 ### SpectralEmbedding: Python and JavaScript / TypeScript
@@ -515,6 +523,8 @@ Compared to [t-SNE](/docs/apis/manifold/tsne.md), Isomap preserves global manifo
 `Manifold.Isomap` in `@kanaries/ml` runs in pure TypeScript across browsers and Node.js. If the `k`-NN graph breaks into disconnected components, Isomap automatically warns and bridges each component pair at its closest Euclidean samples (matching scikit-learn's recovery path).
 
 **Browser scaling guidance**: Because Isomap builds an `O(n²)` geodesic distance matrix and runs an `O(n³)` shortest-path + eigendecomposition phase, keep interactive browser datasets to a few hundred samples (or offload fitting to a Web Worker). Fitted embeddings serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Unroll a Swiss roll with Isomap, powered by @kanaries/ml. Compare Isomap with PCA and with the true sheet laid flat. Raise the number of neighbors until edges jump between the layers of the roll, and see how a few shortcuts fold the embedding. [Open the HTML page](https://ml.kanaries.net/docs/apis/manifold/isomap).
 
 ## Quick start example
 

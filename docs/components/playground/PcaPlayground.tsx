@@ -194,7 +194,7 @@ export function PcaPlayground() {
                     style={{ cursor: 'grab' }}
                     onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); setDragFeature(feature); }}
                   />
-                  <text x={endX + (x >= 0 ? 10 : -10)} y={endY - 8} textAnchor={x >= 0 ? 'start' : 'end'} className={styles.axisText}>{header}</text>
+                  <text x={endX + (x >= 0 ? 10 : -10)} y={endY - 8} textAnchor={x >= 0 ? 'start' : 'end'} className={styles.loadingLabel}>{header}</text>
                 </g>
               );
             })}

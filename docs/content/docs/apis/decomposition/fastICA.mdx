@@ -4,6 +4,7 @@ description: Separate independent mixed signals and extract non-Gaussian compone
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -14,6 +15,8 @@ Whereas [PCA](/docs/apis/decomposition/pca) only produces *uncorrelated* orthogo
 ## JavaScript implementation
 
 `Decomposition.FastICA` in `@kanaries/ml` provides both `'parallel'` (symmetric) and `'deflation'` fixed-point updates in pure TypeScript for browser and Node.js runtimes, with configurable whitening modes (`'unit-variance'`, `'arbitrary-variance'`, or `false`), deterministic `randomState` initialization, forward `transform()`, signal reconstruction via `inverseTransform()`, and JSON serialization (`toJSON()` / [`loadModel()`](/docs/apis/serialization)).
+
+<AlgorithmDemo id="fast-ica" />
 
 ## Quick start example
 

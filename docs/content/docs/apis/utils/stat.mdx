@@ -4,6 +4,7 @@ description: Compute mode, mean, probability normalization, Shannon entropy, and
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -16,6 +17,8 @@ Decision trees, split-quality diagnostics, and exploratory data checks all rely 
 ## JavaScript implementation
 
 `@kanaries/ml` exposes these zero-dependency helpers under `utils.Stat` for both browser and Node.js codebases, so custom tree diagnostics, interactive educational demos, and data-profiling panels can share the same tested math routines used internally by the library.
+
+<AlgorithmDemo id="impurity-and-averages" />
 
 ## Quick start example
 

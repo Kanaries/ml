@@ -4,6 +4,7 @@ description: Learn what Sparse PCA does, when to use it, and how to run SparsePC
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Sparse PCA in JavaScript
 
@@ -24,6 +25,8 @@ This algorithm is especially useful when:
 @kanaries/ml includes Sparse PCA for JavaScript teams that want more interpretable components than standard PCA. This is useful when you need compressed features but also want each component to depend on a smaller subset of the original dimensions.
 
 That makes it relevant for browser-based analytics and Node.js pipelines where component interpretability matters alongside dimensionality reduction.
+
+<AlgorithmDemo id="sparse-pca" />
 
 ## Quick start
 

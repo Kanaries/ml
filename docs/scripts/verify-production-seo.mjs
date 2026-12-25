@@ -44,6 +44,12 @@ const landingPages = [
   { path: '/playground/decision-tree' },
   { path: '/playground/random-forest' },
   { path: '/playground/classifier-boundaries' },
+  { path: '/playground/neural-network' },
+  { path: '/playground/gradient-boosting' },
+  { path: '/playground/svm' },
+  { path: '/playground/dbscan' },
+  { path: '/playground/isolation-forest' },
+  { path: '/playground/manifold-learning' },
   {
     path: '/playground/cross-validation',
     title: 'Cross-Validation Split Visualizer — K-Fold, Stratified & Group',

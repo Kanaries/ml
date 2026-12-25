@@ -4,6 +4,7 @@ description: Learn what Bernoulli RBM does, when to use it, and how to run Berno
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Bernoulli RBM in JavaScript
 
@@ -22,6 +23,8 @@ This algorithm is especially useful when:
 @kanaries/ml provides Bernoulli RBM in JavaScript for feature learning workflows where latent binary representations are useful before a downstream classifier or recommender. This is relevant for experimentation-heavy products and Node.js pipelines that want learned hidden features without leaving TypeScript.
 
 Because RBMs are usually part of a broader preprocessing or exploration pipeline, keeping them in JS makes it easier to chain transformation, visualization, and downstream modeling in one place.
+
+<AlgorithmDemo id="bernoulli-rbm" />
 
 ## Quick start
 

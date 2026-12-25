@@ -4,6 +4,7 @@ description: Train multi-layer perceptron regressors in JavaScript and TypeScrip
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { RegressionPlayground } from '@/components/demo/lazyPlaygrounds';
 
 # MLPRegressor in JavaScript
 
@@ -22,6 +23,12 @@ An MLP regressor is well suited when:
 `@kanaries/ml` implements `MLPRegressor` in pure TypeScript under the `NeuralNetwork` namespace for browsers, Node.js, and edge runtimes. It follows scikit-learn's stochastic optimization path (`adam` and `sgd` solvers, Glorot uniform initialization, L2 weight decay `alpha`, and optional early stopping tracked on validation R²) and supports portable JSON persistence via [`toJSON()` / `loadModel()`](/docs/apis/serialization).
 
 Because gradient-based networks are sensitive to feature scale, wrap `MLPRegressor` behind `utils.Preprocessing.StandardScaler` in a [`Pipeline`](/docs/apis/pipeline) whenever input columns have different units or ranges.
+
+## Interactive MLPRegressor playground
+
+Change the number of hidden units and the activation, and watch one hidden layer of `NeuralNetwork.MLPRegressor` fit the points again. The metrics show how many epochs the training took.
+
+<RegressionPlayground algorithm="mlp" />
 
 ## Quick start
 

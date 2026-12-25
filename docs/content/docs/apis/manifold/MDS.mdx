@@ -4,6 +4,7 @@ description: Project pairwise distances into low-dimensional coordinates with Mu
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Multidimensional Scaling (MDS) in JavaScript
 
@@ -28,6 +29,8 @@ This algorithm is especially useful when:
 @kanaries/ml makes classical multidimensional scaling available in JavaScript for cases where you care more about preserving pairwise distances than about modeling the original feature axes directly. That is useful in browser-based visualization tools, similarity explorers, and Node.js analytics pipelines that already work from distance matrices.
 
 Because MDS often feeds directly into charts and exploratory interfaces, keeping it inside the JS layer is especially practical for frontend-heavy products.
+
+<AlgorithmDemo id="mds" />
 
 ## Quick start
 

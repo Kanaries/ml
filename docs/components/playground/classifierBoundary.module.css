@@ -124,6 +124,18 @@
 .plot { display: block; width: 100%; height: auto; }
 .zeroRegion { fill: color-mix(in srgb, var(--class-zero) 20%, var(--plot-surface)); }
 .oneRegion { fill: color-mix(in srgb, var(--class-one) 25%, var(--plot-surface)); }
+.noRegion { fill: var(--plot-surface); }
+.hatchLine { stroke: currentColor; stroke-width: 1.6; opacity: 0.4; }
+.regionLabel {
+  fill: currentColor;
+  stroke: var(--plot-surface);
+  stroke-width: 3;
+  paint-order: stroke;
+  font: 600 12px ui-sans-serif, system-ui, sans-serif;
+}
+.supportRing { fill: none; stroke: currentColor; stroke-width: 1.2; }
+/* The delay keeps fast fits from flickering. */
+.plotCard[data-pending] > * { opacity: 0.6; transition: opacity 0.15s 0.2s; }
 .gridLine { stroke: currentColor; stroke-width: 0.65; opacity: 0.18; }
 .hitArea { fill: transparent; stroke: var(--color-fd-border); }
 .axis { fill: var(--color-fd-muted-foreground); font: 11px ui-sans-serif, system-ui, sans-serif; }
@@ -154,6 +166,17 @@
   transform: rotate(45deg);
   background: var(--class-one);
 }
+.ring,
+.hatch,
+.blank {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid currentColor;
+}
+.ring { border-radius: 50%; }
+.hatch { background: repeating-linear-gradient(135deg, transparent 0 2px, currentColor 2px 3px); }
 .root .error {
   padding: 0.45rem 0.8rem;
   color: #a13d35;
@@ -199,4 +222,7 @@
 @container (max-width: 23rem) {
   .topControls { grid-template-columns: 1fr; }
   .metrics { gap: 0.18rem; flex-direction: column; align-items: flex-start; }
+  /* The drawing shrinks to about half its size here. */
+  .axis { font-size: 16px; }
+  .regionLabel { font-size: 17px; }
 }

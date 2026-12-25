@@ -5,7 +5,7 @@ import { PLAYGROUND_OG_IMAGE, SITE_URL } from '@/lib/seo';
 
 const pathname = '/playground/classifier-boundaries';
 const title = 'Classifier Decision Boundaries in JavaScript';
-const description = 'Compare SVC, LDA, QDA, and eight ensemble classifiers on the same two-dimensional data. Add training points, adjust a model, and inspect held-out errors.';
+const description = 'Compare SVC, naive Bayes, neural networks, tree ensembles and more on the same 2D data. Add training points, adjust a model, and inspect held-out errors.';
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -31,7 +31,7 @@ export default function ClassifierBoundariesPage() {
       sectionPath="/playground"
       eyebrow="Classification in JavaScript"
       activityLabel="Live classification"
-      featureList={['Compare eleven JavaScript classifiers', 'Edit labeled training points', 'Tune model parameters', 'Inspect decision regions and held-out errors']}
+      featureList={['Compare more than twenty JavaScript classifiers', 'Edit labeled training points', 'Tune model parameters', 'Inspect decision regions and held-out errors']}
       compact
       tool={<ClassifierBoundaryPlayground />}
       faq={faq}

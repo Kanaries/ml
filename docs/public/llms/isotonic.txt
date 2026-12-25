@@ -28,6 +28,12 @@ Common applications include:
 
 Because isotonic regression is inherently 1D, `fit()`, `predict()`, and `transform()` accept either a flat `number[]` or a single-column `number[][]` matrix so it composes effortlessly with [`Pipeline`](/docs/apis/pipeline/index.html.md) and [`ColumnTransformer`](/docs/apis/pipeline/column-transformer.md). Tied `x` values are merged via weighted averages, and fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Interactive isotonic regression playground
+
+Raise the noise to see `Isotonic.IsotonicRegression` pool points that break the order into flat steps. Then choose the wave, which is not monotone, to see what the order constraint costs. The metrics count the distinct levels of the fit.
+
+> The HTML version includes an interactive Isotonic Regression playground powered by @kanaries/ml. You can change the dataset, noise, and model controls; add observations; and inspect live predictions plus train and holdout metrics. The runnable guide and API reference continue below. [Open the HTML page](https://ml.kanaries.net/docs/apis/isotonic).
+
 ## Quick start example
 
 ### IsotonicRegression: Python and JavaScript / TypeScript

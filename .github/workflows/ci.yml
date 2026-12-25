@@ -30,6 +30,39 @@ jobs:
     - name: Run tests
       run: yarn test
 
+  # The site demos call the published library through their engines. This job
+  # runs every registered demo and fails if an API page has no live demo.
+  docs:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: docs
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Use Node.js 20
+      uses: actions/setup-node@v6
+      with:
+        node-version: '20.x'
+        cache: 'yarn'
+        cache-dependency-path: docs/yarn.lock
+
+    - name: Install dependencies
+      run: yarn install --frozen-lockfile
+
+    - name: Check that every API page has a live demo
+      run: yarn demo:coverage --check
+
+    - name: Run documentation tests
+      run: yarn test
+
+    - name: Check that the generated agent docs are committed
+      run: |
+        yarn agent:generate
+        git diff --exit-code -- public
+
   # Regenerates fixtures with the pinned Python environment and fails if they
   # differ from the committed baseline. A red job here means either the pinned
   # environment no longer reproduces the fixtures or someone changed a gen

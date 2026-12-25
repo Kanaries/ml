@@ -1,0 +1,38 @@
+[
+  {
+    "id": "feature-scaling",
+    "page": "utils/preprocessing",
+    "title": "What scaling does to k-nearest neighbors",
+    "summary": "Monthly income in dollars and age in years, with one wrong income in the training data. Choose a scaler, move the wrong value, and compare the picture that a distance sees with the accuracy of KNearestNeighbors on new customers."
+  },
+  {
+    "id": "spline-and-target-encoder",
+    "page": "utils/advancedPreprocessing",
+    "title": "Spline features for a curve, target encoding for categories",
+    "summary": "Change the knots and the degree of SplineTransformer to see how a linear model follows a curve. Switch to TargetEncoder to see why encoding the training rows with their own targets finds a relation that is not there."
+  },
+  {
+    "id": "sampling",
+    "page": "utils/sampling",
+    "title": "Which rows trainTestSplit holds out",
+    "summary": "Split 60 rows that are sorted by class with different test sizes and seeds, turn shuffling off, and see how much the accuracy on the test rows depends on the split. Switch to std to draw random subsets of an array."
+  },
+  {
+    "id": "impurity-and-averages",
+    "page": "utils/stat",
+    "title": "Entropy and Gini impurity of a split, mean and mode of a list",
+    "summary": "Edit the class counts of two child nodes and read the information gain from the entropy or Gini curve. Switch to mean and mode to type your own numbers and see how far one extreme value moves each of them."
+  },
+  {
+    "id": "iterative-imputer",
+    "page": "impute/iterativeImputer",
+    "title": "IterativeImputer against filling in the mean",
+    "summary": "Values are removed from four related columns and then filled in. Change the share of missing values, the correlation of the columns, and the number of rounds, and compare the error of both methods on the removed values."
+  },
+  {
+    "id": "synthetic-datasets",
+    "page": "datasets/index",
+    "title": "Preview of the dataset generators",
+    "summary": "Pick makeBlobs, makeMoons, makeCircles, makeClassification or makeRegression, change its parameters, and copy the line of code that reproduces the picture. A linear model and 5 nearest neighbors show how hard the data is."
+  }
+]

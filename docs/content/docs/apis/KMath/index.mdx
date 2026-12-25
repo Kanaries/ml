@@ -4,6 +4,7 @@ description: Compute sums, expected mean, sample/population variance, standard d
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Module overview
 
@@ -14,6 +15,8 @@ The **`KMath`** module packages `@kanaries/ml`'s lightweight, zero-dependency nu
 ## JavaScript implementation
 
 Import helpers from `import { KMath } from '@kanaries/ml'` in browser and Node.js codebases. Every function operates on standard JavaScript `number[]` arrays and explicitly distinguishes **sample** (`n - 1` denominator: `varSample`, `SDSample`) from **population** (`n` denominator: `varPopulation`, `SDPopulation`) estimators so results match NumPy (`ddof=1` vs `ddof=0`) cleanly.
+
+<AlgorithmDemo id="kmath-cell" />
 
 ## Quick start example
 

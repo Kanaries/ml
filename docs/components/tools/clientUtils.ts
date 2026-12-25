@@ -123,6 +123,8 @@ export function readUrlToolState<T extends Record<string, unknown>>(): T | null 
 
 export function writeUrlToolState(state: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  // API pages embed some tools; their URL hash belongs to the headings.
+  if (window.location.pathname.startsWith('/docs/')) return;
   const encoded = encodeToolState(state);
   const nextUrl = encoded
     ? `${window.location.pathname}${window.location.search}${HASH_PREFIX}${encoded}`

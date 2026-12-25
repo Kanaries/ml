@@ -1,0 +1,17 @@
+.plot { display: block; width: 100%; height: auto; }
+.grid { stroke: currentColor; stroke-width: 0.5; opacity: 0.14; }
+.frame { fill: none; stroke: var(--color-fd-border); }
+.plot text { fill: var(--color-fd-muted-foreground); font: 10.5px ui-sans-serif, system-ui, sans-serif; }
+.plot .inside { fill: var(--color-fd-foreground); font-weight: 650; }
+
+.pixels { display: block; width: 100%; height: auto; border: 1px solid var(--color-fd-border); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); gap: 0.5rem; }
+.tiles .tile { margin: 0; min-width: 0; }
+.tile[data-off] { opacity: 0.45; }
+.tile .caption {
+  margin: 0.2rem 0 0;
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

@@ -4,6 +4,7 @@ description: Build graph-based nonlinear embeddings with SpectralEmbedding in Ja
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Spectral Embedding in JavaScript
 
@@ -28,6 +29,8 @@ This algorithm is especially useful when:
 @kanaries/ml brings Spectral Embedding to JavaScript for graph-like or neighborhood-based dimensionality reduction tasks. This is useful when your data relationships are better captured by local connectivity than by global linear variance, and when embeddings need to feed directly into web visualizations or JS-native downstream logic.
 
 Because many spectral workflows are exploratory, having the implementation in the same browser or Node.js runtime simplifies iteration and integration with charts.
+
+<AlgorithmDemo id="spectral-embedding" />
 
 ## Quick start
 

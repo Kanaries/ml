@@ -85,6 +85,8 @@ This algorithm is especially useful when:
 
 In practice, PCA is often one of the most useful browser-friendly ML utilities because it helps simplify data before charting, clustering, or downstream modeling.
 
+> The HTML version includes an interactive PCA playground. You can paste multidimensional data and inspect the explained variance and the principal axes. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/pca).
+
 ## Quick start
 
 ### PCA: Python and JavaScript / TypeScript
@@ -197,6 +199,8 @@ This algorithm is especially useful when:
 
 That makes it relevant for browser-based analytics and Node.js pipelines where component interpretability matters alongside dimensionality reduction.
 
+> The HTML version includes an interactive demo, Loadings of PCA and SparsePCA on three groups of variables, powered by @kanaries/ml. Raise alpha and see loadings become exactly zero, so that a component is about one group of variables instead of all of them. Compare how much variance PCA and SparsePCA keep. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/sparsePCA).
+
 ## Quick start
 
 ### SparsePCA: Python and JavaScript / TypeScript
@@ -302,6 +306,8 @@ This algorithm is especially useful when:
 @kanaries/ml brings Truncated SVD to JavaScript for workflows that work with large sparse matrices, vectorized text, or one-hot encoded features. This is especially useful in Node.js search, recommendation, and document pipelines where you want latent factors without centering the matrix first.
 
 For product teams working with sparse representations in TypeScript, this keeps feature compression and downstream modeling inside the same JS stack.
+
+> The HTML version includes an interactive demo, A matrix rebuilt from a few components, powered by @kanaries/ml. Choose how many components to keep and compare the original matrix with its reconstruction. A few components already show the picture; in random noise nothing stands out beyond the average level, so its error falls slowly. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/truncatedSVD).
 
 ## Quick start
 
@@ -412,6 +418,8 @@ Use Kernel PCA when:
 
 **Memory & scaling note**: Because Kernel PCA builds and eigendecomposes an `O(n²)` Gram matrix (`n × n`), keep browser datasets under roughly 1,000–1,500 rows, or approximate RBF kernels at scale with [`Kernel.Nystroem`](/docs/apis/kernel/nystroem.md) or [`Kernel.RBFSampler`](/docs/apis/kernel/rbfSampler.md) followed by linear PCA.
 
+> The HTML version includes an interactive demo, Unrolling concentric circles with an RBF kernel, powered by @kanaries/ml. Change the kernel, gamma and the noise, and compare how well one threshold on the first component separates the two groups after PCA and after KernelPCA. The threshold is also drawn back into the original plane. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/kernelPCA).
+
 ## Quick start example
 
 ```ts
@@ -500,6 +508,8 @@ Whereas [PCA](/docs/apis/decomposition/pca.md) only produces *uncorrelated* orth
 ## JavaScript implementation
 
 `Decomposition.FastICA` in `@kanaries/ml` provides both `'parallel'` (symmetric) and `'deflation'` fixed-point updates in pure TypeScript for browser and Node.js runtimes, with configurable whitening modes (`'unit-variance'`, `'arbitrary-variance'`, or `false`), deterministic `randomState` initialization, forward `transform()`, signal reconstruction via `inverseTransform()`, and JSON serialization (`toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md)).
+
+> The HTML version includes an interactive demo, Separating mixed signals with FastICA and PCA, powered by @kanaries/ml. Three source signals are added together in three recordings. Compare the signals that FastICA and PCA recover with the true sources, add noise, or switch to Gaussian sources, which cannot be separated. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/fastICA).
 
 ## Quick start example
 
@@ -599,6 +609,8 @@ Unlike [PCA](/docs/apis/decomposition/pca.md) or [TruncatedSVD](/docs/apis/decom
 
 `@kanaries/ml` provides `Decomposition.NMF` using multiplicative Frobenius-loss updates with optional L1/L2 regularization (`alphaW`, `alphaH`, `l1Ratio`) and scikit-learn's `nndsvd` / `nndsvda` / `nndsvdar` / `random` initializers. Everything runs in pure TypeScript across browsers and Node.js, composes with [`TfidfVectorizer`](/docs/apis/feature_extraction/tfidfVectorizer.md) inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Finding the parts of 80 small images, powered by @kanaries/ml. Every image is a sum of up to six bars. Choose the number of components and compare the parts that NMF learns with the components of PCA, which use negative pixels to cancel each other. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/nmf).
+
 ## Quick start example
 
 ```ts
@@ -681,6 +693,8 @@ Standard [PCA](/docs/apis/decomposition/pca.md) loads the entire centered featur
 ## JavaScript implementation
 
 `Decomposition.IncrementalPCA` in `@kanaries/ml` implements Ross et al.'s mean-corrected incremental SVD update (matching `sklearn.decomposition.IncrementalPCA`) in pure TypeScript. You can stream arbitrary chunks manually with chained `partialFit(batch)` calls, or pass a full matrix to `fit(X)` and let `batchSize` chunk it automatically. Fitted models serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Principal axes that update batch by batch, powered by @kanaries/ml. Feed 120 rows to partialFit one batch at a time and watch the first axis turn toward the axis of a PCA on all rows. Change the batch size, the order of the rows and the number of components kept. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/incrementalPCA).
 
 ## Quick start example
 
@@ -770,6 +784,8 @@ Whereas [PCA](/docs/apis/decomposition/pca.md) assumes isotropic (equal) noise a
 
 `Decomposition.FactorAnalysis` in `@kanaries/ml` implements scikit-learn's EM/SVD log-likelihood optimization in pure TypeScript for browser and Node.js runtimes. It supports optional orthogonal **`'varimax'`** and **`'quartimax'`** factor rotations to produce sparser, easier-to-interpret factor loadings, exposes full model covariance/precision matrices (`getCovariance()`, `getPrecision()`), and serializes cleanly via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+> The HTML version includes an interactive demo, Six sensors, one hidden signal, one noisy sensor, powered by @kanaries/ml. Raise the noise of sensor 6 and compare the loadings and noise variances that FactorAnalysis and PCA find with the true ones behind the data. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/factorAnalysis).
+
 ## Quick start
 
 ```ts
@@ -853,6 +869,8 @@ Unlike [NMF](/docs/apis/decomposition/nmf.md) (which operates cleanly on TF-IDF 
 ## JavaScript implementation
 
 `Decomposition.LatentDirichletAllocation` runs batch variational Bayes inference in pure TypeScript for browser and Node.js environments. It accepts both dense `number[][]` and sparse [`CSRMatrix`](/docs/apis/data/index.html.md) count matrices, chains directly after `FeatureExtraction.CountVectorizer` inside a [`Pipeline`](/docs/apis/pipeline/index.html.md), and serializes trained topic models via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
+
+> The HTML version includes an interactive demo, Topics in a small corpus, powered by @kanaries/ml. Fit 2 to 6 topics to 24 short documents about space, cooking and football. See the top words of each topic, the topic mix of each document, and how another random start changes them. Then write your own document and read its mix. [Open the HTML page](https://ml.kanaries.net/docs/apis/decomposition/latentDirichletAllocation).
 
 ## Quick start
 

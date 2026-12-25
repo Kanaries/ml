@@ -4,6 +4,7 @@ description: Extract bounded-memory hashed features or one-hot encoded JS object
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -16,6 +17,8 @@ Learning an explicit string-to-column vocabulary map is ideal when interpretabil
 ## JavaScript implementation
 
 All three transformers live under `import { FeatureExtraction } from '@kanaries/ml'` in pure TypeScript for browser and Node.js pipelines. Both hashers use scikit-learn-compatible MurmurHash3 column indices and alternating signs (`alternateSign: true`) to keep inner products approximately unbiased under hash collisions.
+
+<AlgorithmDemo id="hashing-and-dict-vectorizers" />
 
 ## Quick start
 

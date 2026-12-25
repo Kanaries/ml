@@ -3,11 +3,19 @@ title: Gaussian Process Classification in JavaScript
 description: Estimate how likely each class is on small, dense datasets using a Gaussian process classifier with an RBF kernel in browser or Node.js applications.
 ---
 
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
+
 # Gaussian process classification in JavaScript
 
 A Gaussian process classifier uses a kernel to express how class membership varies between nearby observations. For example, if measurements on either side of a sensor threshold are noisy, the model can return the probability of each operating state at a new measurement. With an RBF kernel, points far from all training observations approach equal class probabilities.
 
 `GaussianProcess.GaussianProcessClassifier` trains on finite numeric features and labels. It approximates a binary logistic posterior using Laplace's method and supports multiple classes through one binary model per class. Each Newton update factors a dense matrix with one row and column per training sample. This makes the implementation practical for small datasets in the browser or Node.js.
+
+## Gaussian process decision map
+
+The hatched area is where the more likely class has a probability below 75%. It covers the parts of the map without training points. Change the length scale to see how far the evidence of each point reaches, then select MLP Classifier, which stays confident in the same empty areas.
+
+<ClassifierBoundaryPlayground algorithm="gaussianProcess" />
 
 ## Quick start
 

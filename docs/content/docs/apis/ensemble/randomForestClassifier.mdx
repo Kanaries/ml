@@ -4,6 +4,7 @@ description: Train Random Forest classifiers in JavaScript and TypeScript with @
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { RandomForestPlayground } from '@/components/demo/lazyPlaygrounds';
 
 ## Algorithm overview
 
@@ -22,6 +23,8 @@ Use RandomForestClassifier when:
 `@kanaries/ml` provides `Ensemble.RandomForestClassifier` in pure TypeScript for browsers and Node.js. It builds `DecisionTreeClassifier` estimators with deterministic `randomState` seeding, integrates cleanly inside [`Pipeline`](/docs/apis/pipeline) and [`Calibration.CalibratedClassifierCV`](/docs/apis/calibration), and persists trained forests as JSON via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
 
 For interactive browser apps, keep `nEstimators` between `20` and `100` and cap `max_depth` (for example `6`–`12`) to keep training sub-second and serialized JSON payloads compact. You can also explore how tree depth and ensemble size shape decision boundaries in the [Random Forest Playground](/playground/random-forest).
+
+<RandomForestPlayground />
 
 ## Quick start example
 

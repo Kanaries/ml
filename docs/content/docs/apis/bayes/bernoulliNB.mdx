@@ -4,6 +4,7 @@ description: Learn what Bernoulli Naive Bayes does, when to use it, and how to r
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 # Bernoulli Naive Bayes in JavaScript
 
@@ -24,6 +25,8 @@ It is often used for fast classification tasks such as keyword detection, binary
 @kanaries/ml exposes Bernoulli Naive Bayes as a pure JavaScript and TypeScript estimator, which is useful when your feature extraction already happens in the browser or in a Node.js request pipeline. You can keep boolean features, keyword flags, or binary event signals inside the same JS application without handing them off to a separate Python service.
 
 That makes this implementation a good fit for lightweight text classification, rule-assisted scoring, and product features where simple probabilistic models need to run close to the UI or application logic.
+
+<AlgorithmDemo id="bernoulli-nb" />
 
 ## Quick start
 

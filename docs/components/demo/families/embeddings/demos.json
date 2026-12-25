@@ -1,0 +1,8 @@
+[
+  {
+    "id": "manifold-learning-comparison",
+    "page": "playground/manifold-learning",
+    "title": "Six ways to flatten a Swiss roll",
+    "summary": "Pick two methods and see their 2D maps of the same 3D data next to each other: PCA, classical MDS, Isomap, LLE, spectral embedding and t-SNE. Change the neighbor count or the perplexity, and compare all six in a table that scores how well each map keeps neighborhoods and distances."
+  }
+]

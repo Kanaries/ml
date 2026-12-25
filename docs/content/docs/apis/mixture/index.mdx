@@ -3,6 +3,8 @@ title: Gaussian Mixture Models in JavaScript
 description: Fit Gaussian Mixture and Variational Bayesian Mixture models in JavaScript and TypeScript with @kanaries/ml for soft clustering and density estimation.
 ---
 
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
+
 ## Module overview
 
 **Gaussian Mixture Models (GMMs)** represent a dataset as a weighted combination of multivariate Gaussian distributions. Unlike hard-assignment partitioners such as [K-Means](/docs/apis/clusters/kmeans), mixture models assign every observation a **soft membership probability** (`predictProba`) across components and estimate the full data log-density (`scoreSamples`), making them well suited for elliptical clusters, overlapping subpopulations, and density-based anomaly scoring.
@@ -23,6 +25,8 @@ Use `Mixture` models when:
 | [`Mixture.BayesianGaussianMixture`](/docs/apis/mixture/bayesian-gaussian-mixture) | Variational Bayesian inference (Dirichlet Process / Dirichlet Distribution) | `'full'`, `'diag'` | Automatic pruning of redundant components when the true cluster count is unknown |
 
 Both classes extend `ClusterBase`, support reproducible `randomState` seeds, multiple restarts (`nInit`), and full JSON serialization with `toJSON()` / [`loadModel()`](/docs/apis/serialization).
+
+<AlgorithmDemo id="mixture-models" />
 
 ## Quick start example
 

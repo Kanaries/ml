@@ -30,6 +30,12 @@ markdown_url: "https://ml.kanaries.net/docs/apis/discriminant-analysis/index.htm
 
 Both classes extend `ClassifierBase`, use SVD-based numerical solvers that stay well-behaved in pure TypeScript without external linear-algebra binaries, work seamlessly inside [`Pipeline`](/docs/apis/pipeline/index.html.md), and serialize via `toJSON()` / [`loadModel()`](/docs/apis/serialization/index.html.md).
 
+## Discriminant analysis decision boundary
+
+Shrink the shared covariance of LDA and watch its straight boundary rotate. Then select Quadratic Discriminant Analysis on the same blobs: with one covariance per class, the boundary can curve.
+
+> In the interactive decision map, change the training points or classifier parameters to see the fitted regions and holdout accuracy. [Open the HTML page](https://ml.kanaries.net/docs/apis/discriminant-analysis).
+
 ## Quick start example
 
 ```ts

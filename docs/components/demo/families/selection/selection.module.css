@@ -1,0 +1,27 @@
+.bars { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; font-size: 0.78rem; }
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(5rem, 34%) minmax(3rem, 1fr) minmax(3.2rem, auto);
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+}
+.bars small { display: block; color: var(--color-fd-muted-foreground); font-size: 0.72rem; line-height: 1.25; }
+.track { position: relative; height: 0.85rem; }
+.track::before {
+  position: absolute;
+  inset: -0.15rem auto -0.15rem var(--zero);
+  width: 1px;
+  background: var(--color-fd-muted-foreground);
+  content: '';
+}
+.bar { position: absolute; inset-block: 0; box-sizing: border-box; border: 1.5px solid var(--bar); border-radius: 0.15rem; background: var(--bar); }
+.bar[data-hollow] { background: transparent; }
+.spread { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--color-fd-foreground); }
+.value { text-align: right; font-variant-numeric: tabular-nums; }
+.note { margin-top: 0.5rem; }
+.mapping { display: block; width: 100%; max-width: 34rem; height: auto; margin-inline: auto; font: 11px ui-sans-serif, system-ui, sans-serif; }
+.mapping text { fill: var(--color-fd-foreground); }
+.mapping .muted { fill: var(--color-fd-muted-foreground); }
+.mapping rect { fill: var(--color-fd-background); }

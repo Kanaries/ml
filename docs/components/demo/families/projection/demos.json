@@ -1,0 +1,50 @@
+[
+  {
+    "id": "kernel-pca",
+    "page": "decomposition/kernelPCA",
+    "title": "Unrolling concentric circles with an RBF kernel",
+    "summary": "Change the kernel, gamma and the noise, and compare how well one threshold on the first component separates the two groups after PCA and after KernelPCA. The threshold is also drawn back into the original plane."
+  },
+  {
+    "id": "incremental-pca",
+    "page": "decomposition/incrementalPCA",
+    "title": "Principal axes that update batch by batch",
+    "summary": "Feed 120 rows to partialFit one batch at a time and watch the first axis turn toward the axis of a PCA on all rows. Change the batch size, the order of the rows and the number of components kept."
+  },
+  {
+    "id": "sparse-pca",
+    "page": "decomposition/sparsePCA",
+    "title": "Loadings of PCA and SparsePCA on three groups of variables",
+    "summary": "Raise alpha and see loadings become exactly zero, so that a component is about one group of variables instead of all of them. Compare how much variance PCA and SparsePCA keep."
+  },
+  {
+    "id": "truncated-svd",
+    "page": "decomposition/truncatedSVD",
+    "title": "A matrix rebuilt from a few components",
+    "summary": "Choose how many components to keep and compare the original matrix with its reconstruction. A few components already show the picture; in random noise nothing stands out beyond the average level, so its error falls slowly."
+  },
+  {
+    "id": "factor-analysis",
+    "page": "decomposition/factorAnalysis",
+    "title": "Six sensors, one hidden signal, one noisy sensor",
+    "summary": "Raise the noise of sensor 6 and compare the loadings and noise variances that FactorAnalysis and PCA find with the true ones behind the data."
+  },
+  {
+    "id": "fast-ica",
+    "page": "decomposition/fastICA",
+    "title": "Separating mixed signals with FastICA and PCA",
+    "summary": "Three source signals are added together in three recordings. Compare the signals that FastICA and PCA recover with the true sources, add noise, or switch to Gaussian sources, which cannot be separated."
+  },
+  {
+    "id": "nmf",
+    "page": "decomposition/nmf",
+    "title": "Finding the parts of 80 small images",
+    "summary": "Every image is a sum of up to six bars. Choose the number of components and compare the parts that NMF learns with the components of PCA, which use negative pixels to cancel each other."
+  },
+  {
+    "id": "random-projection",
+    "page": "random_projection/index",
+    "title": "Pairwise distances after a random projection",
+    "summary": "Project 30 rows from 500 features to a few random components and compare every pairwise distance before and after. Switch between GaussianRandomProjection and SparseRandomProjection and see how many components nComponents: 'auto' picks for a tolerance."
+  }
+]

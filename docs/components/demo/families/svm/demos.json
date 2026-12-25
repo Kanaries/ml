@@ -1,0 +1,8 @@
+[
+  {
+    "id": "support-vector-machine",
+    "page": "playground/svm",
+    "title": "Support vectors, margin and kernels of an SVC",
+    "summary": "Change the kernel, C and gamma, or add points of either class, and see the decision line, the two margin lines and the ringed support vectors move. Then remove every point that is not a support vector and read off how far the refitted boundary moves."
+  }
+]

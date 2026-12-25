@@ -56,7 +56,13 @@ Full documentation snapshot: https://ml.kanaries.net/llms-full.txt
 - [Confusion Matrix & F1 Calculator](https://ml.kanaries.net/tools/confusion-matrix-calculator): Compute accuracy, precision, recall, specificity, F1 (macro/micro/weighted), MCC, and Cohen kappa for 2-class or multiclass predictions.
 - [ROC-AUC & PR Curve Calculator](https://ml.kanaries.net/tools/roc-auc-calculator): Plot ROC and Precision-Recall curves from CSV scores, tune thresholds, find Youden J and Best F1, and compute Brier score.
 - [Customer Segmentation & RFM Tool](https://ml.kanaries.net/tools/customer-segmentation): Segment numeric customer CSVs or raw transaction logs (RFM) using K-Means directly in the browser.
-- [Classifier Decision Boundaries](https://ml.kanaries.net/playground/classifier-boundaries): Fit SVC, discriminant analysis, and ensemble classifiers to the same labeled points and compare their decision regions and holdout accuracy.
+- [Neural network playground](https://ml.kanaries.net/playground/neural-network): Train a small network on 2D points, change its layers and neurons, and watch the boundary, the loss curve and the weights respond.
+- [Gradient boosting and XGBoost visualization](https://ml.kanaries.net/playground/gradient-boosting): Add one tree at a time, see the residuals it is fitted to, and find the round where the holdout error is lowest.
+- [SVM visualization](https://ml.kanaries.net/playground/svm): Change the kernel, C and gamma, and see the margin and the support vectors that alone decide the boundary.
+- [DBSCAN visualization](https://ml.kanaries.net/playground/dbscan): Replay DBSCAN one neighborhood at a time, choose eps from a k-distance plot, and compare the clusters with K-Means and HDBSCAN.
+- [Isolation Forest visualization](https://ml.kanaries.net/playground/isolation-forest): Step through the random cuts that isolate an outlier or a typical point, and see how trees and contamination change the scores.
+- [Manifold learning visualization](https://ml.kanaries.net/playground/manifold-learning): Unroll a swiss roll with Isomap, LLE, t-SNE, MDS and spectral embedding, and measure which neighborhoods survive.
+- [Classifier Decision Boundaries](https://ml.kanaries.net/playground/classifier-boundaries): Fit more than twenty classifiers to the same labeled points and compare their decision regions and holdout accuracy.
 - [PCA Visualization Playground](https://ml.kanaries.net/playground/pca): Inspect explained variance, principal axes, and interactive 2D projections on multivariate data.
 - [KNN Visualization Playground](https://ml.kanaries.net/playground/knn): Draw labeled points and inspect live k-Nearest Neighbors decision boundaries, metrics, and weighted voting.
 - [Gradient Descent Visualization](https://ml.kanaries.net/playground/gradient-descent): Compare SGD, Momentum, and Adam optimization trajectories on convex and non-convex surfaces.

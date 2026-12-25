@@ -4,6 +4,7 @@ description: Run nonlinear dimensionality reduction with RBF, polynomial, and co
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { AlgorithmDemo } from '@/components/demo/AlgorithmDemo';
 
 ## Algorithm overview
 
@@ -20,6 +21,8 @@ Use Kernel PCA when:
 `Decomposition.KernelPCA` in `@kanaries/ml` supports `'linear'`, `'poly'`, `'rbf'`, `'sigmoid'`, and `'cosine'` kernels in pure TypeScript for browser and Node.js workflows. It composes directly inside [`Pipeline`](/docs/apis/pipeline) and serializes via `toJSON()` / [`loadModel()`](/docs/apis/serialization).
 
 **Memory & scaling note**: Because Kernel PCA builds and eigendecomposes an `O(n²)` Gram matrix (`n × n`), keep browser datasets under roughly 1,000–1,500 rows, or approximate RBF kernels at scale with [`Kernel.Nystroem`](/docs/apis/kernel/nystroem) or [`Kernel.RBFSampler`](/docs/apis/kernel/rbfSampler) followed by linear PCA.
+
+<AlgorithmDemo id="kernel-pca" />
 
 ## Quick start example
 

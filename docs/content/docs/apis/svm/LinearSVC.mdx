@@ -4,6 +4,7 @@ description: Learn what Linear SVC does, when to use it, and how to run LinearSV
 ---
 
 import { AlgorithmComparison } from '@/components/algorithmComparison';
+import { ClassifierBoundaryPlayground } from '@/components/demo/lazyPlaygrounds';
 
 # Linear SVC in JavaScript
 
@@ -24,6 +25,12 @@ This algorithm is especially useful when:
 @kanaries/ml includes Linear SVC in JavaScript for classification tasks that need margin-based decision boundaries but still want the simplicity of a linear model. This is useful for TypeScript services and browser tools working with high-dimensional but still relatively lightweight feature vectors.
 
 Because it stays in the JS runtime, teams can integrate feature extraction, decision logic, and linear classification into the same application layer without additional serving infrastructure.
+
+## Linear SVC decision boundary
+
+Circled points lie inside the margin or on the wrong side, and only they add loss. With `C` at 1, add two or three class 1 points in the lower right corner, far on their own side. They get no circle, and the boundary hardly moves. Select Ridge Classifier with the same points to see a line that they do pull.
+
+<ClassifierBoundaryPlayground algorithm="linearSvc" />
 
 ## Quick start
 

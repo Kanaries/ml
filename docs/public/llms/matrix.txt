@@ -30,6 +30,8 @@ import { Matrix } from '@kanaries/ml';
 
 Existing `Algebra` exports retain their original behavior. New matrix operations use the contracts below; they do not change legacy error or return-value conventions.
 
+> The HTML version includes an interactive demo, Matrix calculations with the Algebra module, powered by @kanaries/ml. Release 1.2.0 of @kanaries/ml does not contain the Matrix module yet, so this cell does two of its tasks with Algebra and KMath, which 1.2.0 has: a least-squares line and a covariance matrix. Edit the numbers and run the code again. [Open the HTML page](https://ml.kanaries.net/docs/apis/matrix).
+
 ## Quick start
 
 Compute a feature cross-product and column statistics without modifying the input:
