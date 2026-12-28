@@ -2811,12 +2811,7 @@ semver@^6.3.1:
   resolved "https://registry.npmjs.org/semver/-/semver-6.3.1.tgz#556d2ef8689146e46dcea4bfdd095f3434dffcb4"
   integrity sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==
 
-semver@^7.5.3, semver@^7.5.4, semver@^7.7.2:
-  version "7.7.2"
-  resolved "https://registry.npmjs.org/semver/-/semver-7.7.2.tgz#67d99fdcd35cec21e6f8b87a7fd515a33f982b58"
-  integrity sha512-RF0Fw+rO5AMf9MAyaRXI4AV0Ulj5lMHqVxxdSgiVbixSCXoEmmX/jk0CuJw4+3SqroYO9VoUh+HcuJivvtJemA==
-
-semver@^7.8.5:
+semver@^7.5.3, semver@^7.5.4, semver@^7.7.2, semver@^7.8.5:
   version "7.8.6"
   resolved "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
@@ -3105,10 +3100,10 @@ vega-dataflow@^6.1.3, vega-dataflow@~6.1.3:
     vega-loader "^5.1.3"
     vega-util "^2.1.3"
 
-vega-embed@^7.4.0:
-  version "7.4.0"
-  resolved "https://registry.npmjs.org/vega-embed/-/vega-embed-7.4.0.tgz#498b48ffab68a1ba05ff64d1e741c1921680f2da"
-  integrity sha512-Jc1jWOoF+UEmFbzVKAwTeenJTqTVJXWTBJP/w/owJ8Nokrbx1Zx4xTk7spNR2m6BqItvPgKRBigJgahdscaCoQ==
+vega-embed@^8.0.0:
+  version "8.0.0"
+  resolved "https://registry.yarnpkg.com/vega-embed/-/vega-embed-8.0.0.tgz#1664ab02d736279c9951724e8b10dfe2708e4bcd"
+  integrity sha512-dP0DfeevnqXhqKH4MYL3UUb6hxamLmGDuKE5t4PWSBKiuyVFHquAvIrVyI3R4J9MYO0kPG2Pe40nn+mWPHHpMw==
   dependencies:
     fast-json-patch "^3.1.1"
     json-stringify-pretty-compact "^4.0.0"
@@ -3117,7 +3112,7 @@ vega-embed@^7.4.0:
     vega-interpreter "^2.3.2"
     vega-schema-url-parser "^3.0.2"
     vega-themes "3.0.0"
-    vega-tooltip "1.1.0"
+    vega-tooltip "^2.0.1"
 
 vega-encode@~5.2.2:
   version "5.2.2"
@@ -3142,6 +3137,14 @@ vega-expression@^6.2.2, vega-expression@~6.2.2:
   dependencies:
     "@types/estree" "^1.0.9"
     vega-util "^2.1.3"
+
+vega-expression@^6.2.6:
+  version "6.2.6"
+  resolved "https://registry.yarnpkg.com/vega-expression/-/vega-expression-6.2.6.tgz#3ea483a6c40b22e260898daa47c101220fadadf9"
+  integrity sha512-6dduCGAEZny8UUUkYgC/H7qQIVEIMTC4CQ6a20b8gnayVDQu6o0rMwbHIoXTz1na+AAutKn++tlq4wTvPJa5Gg==
+  dependencies:
+    "@types/estree" "^1.0.9"
+    vega-util "^2.1.7"
 
 vega-expression@~6.0.0:
   version "6.0.0"
@@ -3348,11 +3351,12 @@ vega-time@^3.3.0, vega-time@~3.3.0:
     d3-time "^3.1.0"
     vega-util "^2.1.3"
 
-vega-tooltip@1.1.0:
-  version "1.1.0"
-  resolved "https://registry.npmjs.org/vega-tooltip/-/vega-tooltip-1.1.0.tgz#d5b29e1be9fb696b3ecae42105dd324c5746499a"
-  integrity sha512-PP4CxC8gX//SBUtlcJkwffmvdZBvzAsqS0EANBKvImJ9PxV/KtJkcs7RCqp+A7nh2cjWdVzyOBWAvqKhXJStTQ==
+vega-tooltip@^2.0.1:
+  version "2.0.1"
+  resolved "https://registry.yarnpkg.com/vega-tooltip/-/vega-tooltip-2.0.1.tgz#33567addbfb92f7f9f70192e20b3cb628c5489d5"
+  integrity sha512-xvZdk9gJl8nixZinua8u5vLwavoAJHeOBD1OaP+dadyzTeK4MFZxglKObt5lBhv16NqYmtw0Z19ommxD0p/Z7Q==
   dependencies:
+    vega-typings "^2.1.0"
     vega-util "^2.1.0"
 
 vega-transforms@~5.2.2:
@@ -3365,6 +3369,16 @@ vega-transforms@~5.2.2:
     vega-statistics "^2.0.0"
     vega-time "^3.3.0"
     vega-util "^2.1.3"
+
+vega-typings@^2.1.0:
+  version "2.3.5"
+  resolved "https://registry.yarnpkg.com/vega-typings/-/vega-typings-2.3.5.tgz#3464262b7f5482fe1d2a83a201a779af14945b27"
+  integrity sha512-G95wd3MQWAwIiFQ235m0Pjz+HDU+s768KzBKIypuI8/8+iKWRDHWGA32X+vGUJnsnCCM2QqD02stOJ/NHr/MGA==
+  dependencies:
+    "@types/geojson" "7946.0.16"
+    vega-event-selector "^4.0.0"
+    vega-expression "^6.2.6"
+    vega-util "^2.1.7"
 
 vega-typings@~2.3.0:
   version "2.3.0"
@@ -3385,6 +3399,11 @@ vega-util@^2.1.0, vega-util@^2.1.3, vega-util@~2.1.3:
   version "2.1.3"
   resolved "https://registry.npmjs.org/vega-util/-/vega-util-2.1.3.tgz#eda86af73b61501b630cbfd43a8af1a08ed3862e"
   integrity sha512-Znj01Gj5XVUw/U7QvwjMhl+XCGs09UF5KDyMXZz9NtjhoKP04anWjcbA7hqoVH+eEigO92KlTi+Yai6Roo1n0A==
+
+vega-util@^2.1.7:
+  version "2.1.7"
+  resolved "https://registry.yarnpkg.com/vega-util/-/vega-util-2.1.7.tgz#b4a4274e9b03a27ade05e0841c2f4f32601bcc7c"
+  integrity sha512-bMs51mtCjUqj77oVON/tIX1N1/ukzvCMXfC+4Et7/l6s8rOaVG6GsCnXWOTwOaUOiR5ttsh6J2ec7vlY9tK0gg==
 
 vega-view-transforms@~5.2.2:
   version "5.2.2"
